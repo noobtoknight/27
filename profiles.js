@@ -71,12 +71,18 @@ function paintSelf(){
 function setChannelProfile(){
  const title=$('title')
  if(dmName){
-  title.textContent='گفت‌وگو با '+displayName(dmName)
+  const info=node('span',displayName(dmName))
+  info.dir='auto'
+  const face=avatar(dmName)
+  face.classList.add(me.friends.some(f=>f.name===dmName&&f.online)?'online':'offline')
+  title.replaceChildren(face,info)
   profileLink(title,dmName)
  }else{
   title.classList.remove('profileLink');title.onclick=title.onkeydown=null
+  title.prepend(symbol('volume-2'))
   for(const key of ['tabindex','role','aria-label','title'])title.removeAttribute(key)
  }
+ $('text').placeholder=can(4)?(dmName?'پیام به '+displayName(dmName)+'…':room?'پیام در '+room.title+'…':'پیام بنویس…'):'سطح دسترسی کافی نیست'
 }
 function paintTile(x,tile){
  const label=tile.querySelector(':scope>span')
@@ -119,6 +125,7 @@ function profileEvent(m){
  }
  if(m.type==='noteSaved')return toast('یادداشت ذخیره شد.')
  if(m.type==='profileChanged'){
+  if(m.card&&m.person.name===dmName)peerCard=m.card
   remember([m.person],false)
   if(m.local)remember([m.local],true)
   repaintPerson(m.person.name)

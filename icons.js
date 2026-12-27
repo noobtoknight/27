@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const recent=()=>{try{return JSON.parse(localStorage.getItem('27-emotes-'+me.name)||'[]').filter(x=>emojiSet.has(x)).slice(0,24)}catch{return []}}
  function add(c){
   if(field.disabled||field.value.length+c.length-(field.selectionEnd-field.selectionStart)>field.maxLength)return
-  field.setRangeText(c,field.selectionStart,field.selectionEnd,'end')
+  field.setRangeText(c,field.selectionStart,field.selectionEnd,'end');field.dispatchEvent(new Event('input'))
   try{localStorage.setItem('27-emotes-'+me.name,JSON.stringify([c,...recent().filter(v=>v!==c)].slice(0,24)))}catch{}
   if(!matchMedia('(pointer:coarse)').matches)field.focus({preventScroll:true})
  }

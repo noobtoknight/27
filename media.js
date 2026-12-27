@@ -30,6 +30,9 @@ async function toggle(kind,id,bit){
 function createTile(x){
  const t=node('div',null,'tile'),v=node('video')
  v.autoplay=true;v.playsInline=true;v.muted=x.name===me.name
+ v.onresize=()=>{
+  if(v.videoWidth&&v.videoHeight)t.style.setProperty('--feed',v.videoWidth/v.videoHeight)
+ }
  t.append(profileLink(avatar(x.name,true),x.name,true),v,profileLink(node('span'),x.name,true))
  if((me.admin||me.name===room.owner)&&x.name!==me.name&&x.rank!=='Admin')t.append(btn('خارج کردن',()=>send('eject',{name:x.name})))
  tiles.set(x.name,t);$('tiles').append(t)
@@ -130,10 +133,14 @@ async function capture(){
  const chunks=[]
  const draw=()=>{
   const cols=Math.ceil(Math.sqrt(people.length)),w=960/cols,h=540/Math.ceil(people.length/cols)
-  ctx.fillStyle='#191924';ctx.fillRect(0,0,960,540)
+  ctx.fillStyle='#000';ctx.fillRect(0,0,960,540)
   people.forEach((x,i)=>{
    const v=tiles.get(x.name)?.querySelector('video'),left=i%cols*w,top=Math.floor(i/cols)*h
-   if(v?.readyState>=2&&x.video)ctx.drawImage(v,left,top,w,h)
+   if(v?.readyState>=2&&v.videoWidth&&v.videoHeight&&x.video){
+    const scale=Math.min(w/v.videoWidth,h/v.videoHeight)
+    const width=v.videoWidth*scale,height=v.videoHeight*scale
+    ctx.drawImage(v,left+(w-width)/2,top+(h-height)/2,width,height)
+   }
    ctx.fillStyle='white';ctx.font='16px sans-serif';ctx.fillText(displayName(x.name,true),left+12,top+h-16)
    const track=x.name===me.name?local.audio:peers.get(x.name)?.stream.getAudioTracks()[0]
    if(track&&!sources.has(track)){

@@ -16,12 +16,9 @@ input,textarea,[contenteditable=true],#messages,#messages *,.glassMessage,.glass
 #channel:has(#tiles.balanced):not(.folded) #tiles{flex:1}
 #channel #call #tiles.balanced>.tile{height:100%;width:100%;min-height:0;min-width:0;grid-column:auto}
 #tiles .leading{order:-1}
-#dash.fullCall #tiles video.cover.on{object-fit:cover}
+#tiles .tile video.on{object-fit:contain;object-position:center;background:#000}
 #tiles.balanced .tile:only-child .avatar,#tiles.balanced .leading .avatar{width:clamp(44px,22cqi,106px);height:clamp(44px,22cqi,106px);font-size:clamp(20px,7cqi,40px)}
 #dash.fullCall .tile.leading>button{right:10px;left:auto}
-#dash.fullCall #channel .line #fitVideo{width:40px;height:42px;padding:0;background:none;color:var(--sub)}
-#dash.fullCall #channel .line #fitVideo[aria-pressed=true]{color:white;background:#49497c}
-@media(max-width:480px){#dash.fullCall #channel .line:has(#fitVideo:not([hidden])) #share{display:none}}
 #tiles.balanced .tile{container-type:size}
 #tiles.balanced .tile>span{font-size:clamp(10px,6cqi,14px)}
 @container (max-width:155px) or (max-height:100px){
@@ -40,13 +37,12 @@ input,textarea,[contenteditable=true],#messages,#messages *,.glassMessage,.glass
 #channel:not(.folded) #tiles.pairFocus{height:clamp(145px,26dvh,390px)}
 #channel #call #tiles.pairFocus>.tile{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;grid-column:auto;grid-row:auto}
 #channel #call #tiles.pairFocus>.tile:not(.leading){
- inset:10px auto auto 10px;width:clamp(64px,min(22cqw,20cqh),152px);height:auto;aspect-ratio:3/4;
+ inset:10px auto auto 10px;width:clamp(58px,min(26cqw,46cqh * var(--feed,1.333)),180px);height:auto;aspect-ratio:var(--feed,1.333);
  max-height:58%;border-radius:13px;border:1px solid #ffffff80;box-shadow:0 3px 16px #0007;z-index:2
 }
 @container (aspect-ratio > 1/1){
- #channel #call #tiles.pairFocus>.tile:not(.leading){width:clamp(78px,min(21cqw,31cqh),180px);aspect-ratio:4/3}
+ #channel #call #tiles.pairFocus>.tile:not(.leading){width:clamp(64px,min(21cqw,32cqh * var(--feed,1.333)),180px)}
 }
-#tiles.pairFocus .tile:not(.leading) video.on,#tiles.pairFocus .leading video.cover{object-fit:cover}
 #tiles.pairFocus .tile:not(.leading)>:is(span,button:not(.swapView)){display:none}
 #channel #call #tiles.pairFocus .swapView{
  position:absolute;inset:0;z-index:1;display:flex;align-items:flex-end;justify-content:flex-end;
@@ -106,3 +102,68 @@ input,textarea,[contenteditable=true],#messages,#messages *,.glassMessage,.glass
  dialog[open],#picker:not([hidden]),#people:not([hidden]),#chat:not([hidden]),.pfGroup:not([hidden]),#privacy:not([hidden]),#prefsMain:not([hidden]),.glassMessage{animation:panel27 .15s ease-out}
  dialog[open]::backdrop,aside.show+#scrim{animation:reveal27 .14s ease-out}
 }
+
+#title>.avatar,#title>.ico,#dash.fullCall #findUser{display:none}
+#title>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tiles:not(.pairFocus) .tile{min-width:0}
+#chatForm:has(#text:focus){border-color:#858bc8}
+@media(min-width:801px){
+ #content:has(#channel:not([hidden]))>header{display:none}
+ #dash:not(.fullCall) #channel>.line{gap:4px;padding:6px 15px;min-height:55px;flex-wrap:nowrap;background:#25262d;box-shadow:0 1px 3px #0002;z-index:2}
+ #channel>.line #title{display:flex;align-items:center;gap:12px;line-height:24px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-inline-end:12px}
+ #title>.avatar{display:grid;width:29px;height:29px;font-size:13px;margin:4px}
+ #title>.ico{display:inline-block;color:var(--sub);width:23px;height:23px}
+ #channel .line :is(#callFriend,#back,#share,#findUser){font-size:0;gap:0;min-height:40px;width:40px;flex:none;padding:0;background:transparent;color:#c7c9d4}
+ #channel .line :is(#callFriend,#back,#share,#findUser):hover{background:#ffffff10;color:white}
+ #channel .line #callFriend{color:#c7cdff}
+ #workspace:has(#channel:not([hidden])) #people{background:#222329;padding:18px 10px}
+ #workspace:has(#channel:not([hidden])) .person{border-radius:7px;gap:8px;padding:8px}
+ #workspace:has(#channel:not([hidden])) .person:hover{background:#ffffff09}
+ #workspace:has(#channel:not([hidden])) .person small{font-size:11px}
+ #workspace:has(#channel:not([hidden])) .person b{font-size:14px}
+ #personList h4{font-size:12px;margin-inline:8px}
+ #dash:not(.fullCall) #channel:not(.folded) #tiles:not(.pairFocus):has(>.tile:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dash:not(.fullCall) #channel:not(.folded) #call{padding:10px 14px;background:#131419}
+ #dash:not(.fullCall) #channel:not(.folded) #controls{margin-top:8px}
+ #dash:not(.fullCall) #channel:not(.folded) #controls button{font-size:0;gap:0;min-width:40px;min-height:40px;padding:9px}
+ #chat{background:#282930;padding:0 0 18px;min-height:0}
+ #messages{display:flex;flex-direction:column;padding:0 0 8px;overflow-anchor:none}
+ #messages:not(:empty):before{content:'';margin-top:auto}
+ #messages:empty:after{margin:auto;align-self:center}
+ #messages .bubble{position:relative;flex:none;gap:15px;margin-top:12px;padding:4px 18px 3px}
+ #messages .bubble:hover{background:#1d1e243d}
+ #messages .bubble>.avatar{width:39px;height:39px;margin-top:3px}
+ #messages .bubble b{font-size:15px;font-weight:700;line-height:23px}
+ #messages .bubble time{font-size:11px;color:#a8abb7}
+ #messages .bubble p{line-height:1.62;font-size:15px;color:#ebebef}
+ #messages .continuation{margin-top:0;padding:1px 72px 1px 18px}
+ #messages .continuation>.avatar,#messages .continuation b{display:none}
+ #messages .continuation time{position:absolute;inset-inline-start:10px;top:3px;width:54px;margin:0;text-align:center;visibility:hidden}
+ #messages .continuation:hover time{visibility:visible}
+ #messages .dayStart{margin-top:45px}
+ #messages .dayStart:before{content:attr(data-day);position:absolute;inset-inline:18px;top:-30px;line-height:20px;text-align:center;font-size:12px;font-weight:600;color:#b5b7c4;background:linear-gradient(to left,#ffffff1a calc(50% - 78px),transparent calc(50% - 78px) calc(50% + 78px),#ffffff1a calc(50% + 78px)) center/100% 1px no-repeat}
+ #chatForm{margin:6px 16px 0;padding:6px 9px;min-height:54px;border-radius:12px;background:#363740;gap:6px;align-items:flex-end}
+ #chatForm #text{order:-1;font-size:15px;padding-inline:8px}
+ #chatForm #sendMsg,#chatForm #emojiBtn{background:none;color:#c2c5cf;width:40px;min-height:40px;padding:0;gap:0;font-size:0}
+ #chatForm #sendMsg{border-radius:0;border-inline-start:1px solid #ffffff20}
+ #chatForm #sendMsg .ico{transform:scaleX(-1)}
+ #chatForm #sendMsg:hover,#chatForm #emojiBtn:hover{color:white}
+ #chatForm:has(#text:not(:placeholder-shown)) #sendMsg{color:#b4bdff}
+ #chatForm .ico{width:22px;height:22px}
+ #chat #picker{right:auto;left:16px;bottom:80px}
+ .sideList #dms button{gap:10px}
+ #workspace:has(#channel:not([hidden])) #people:has(#dmDetails:not([hidden])){width:clamp(240px,21vw,320px);padding:0;background:#1f2027}
+ #dmDetails:not([hidden])+#personList{display:none}
+ #dmDetails .pfContent{padding-inline:16px}
+ #dmDetails .pfLarge{width:70px;height:70px;font-size:26px;margin-top:-30px}
+ #dmDetails .pfBadge{font-size:11px}
+ #dmDetails .pfCard{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 20%,#1f2027),#1f2027 85%)}
+ #dmDetails .pfContent h2{font-size:19px}
+ #dmDetails>button{margin:0 16px;width:calc(100% - 32px);background:#ffffff0b;color:var(--sub);font-size:13px}
+ #dmDetails>button:hover{background:#ffffff16;color:white}
+ #dmDetails .pfByline{overflow-wrap:anywhere}
+ #dmDetails .pfDescription{grid-template-columns:minmax(0,1fr)}
+ #dmDetails .pfBio{font-size:14px}
+}
+
+@media(max-width:800px){#dmDetails{display:none}}

@@ -126,7 +126,8 @@ header{gap:12px}#connection{font-size:12px;margin-right:auto;color:var(--green)}
 time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-block;direction:rtl;unicode-bidi:isolate}.bubble b{display:inline-block;unicode-bidi:isolate}.bubble>div:nth-child(2){flex:1}
 #chatForm{background:#393b45;border:1px solid #4d4e5b;padding:4px 6px;border-radius:12px;margin-top:10px}
 #chatForm:focus-within{border-color:#9099f5}
-#chatForm input{background:none;outline:none;border:none;flex:1;padding:6px}
+#chatForm #text{font:inherit;line-height:24px;color:inherit;background:none;outline:none;border:none;flex:1;padding:8px 6px;resize:none;min-width:0;min-height:40px;max-height:min(160px,24dvh);scrollbar-width:thin}
+#text::placeholder{color:#acafbc}
 #chatForm button{flex:none}#emojiBtn{color:#cfd1df;background:none;padding:8px}#sendMsg{padding:6px 12px}
 #toast,#tip,#ring{position:fixed;left:50%;transform:translateX(-50%);z-index:50;bottom:22px;background:#121318;color:white;border:1px solid #484956;border-radius:8px;max-width:92vw;width:max-content;padding:12px 18px;box-shadow:0 8px 30px #0005}
 #toast{bottom:auto;top:15px;pointer-events:none}#tip{pointer-events:none;bottom:auto;font-size:13px}#ring{bottom:auto;top:12px}#ring span{margin-left:10px}
@@ -236,7 +237,7 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
  #chat{min-height:0;padding:0 9px max(8px,env(safe-area-inset-bottom))}
  #chatForm{margin-top:4px;padding:2px 3px;gap:2px}
  #chatForm button,#channel #controls button{min-width:44px;min-height:44px}
- #channel #chatForm input{padding:6px;min-height:44px}
+ #channel #chatForm #text{padding:10px 6px;min-height:44px;font-size:16px}
  .bubble{padding:7px 4px;gap:10px}
  .bubble .avatar{width:33px;height:33px;font-size:15px}
  .bubble p{line-height:1.75}

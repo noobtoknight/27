@@ -46,7 +46,7 @@ function page(id){
 }
 function navigate(id){
  if(room){toast('برای جابه‌جایی، ابتدا تماس را ترک کن.');return}
- if(id!=='channel'){channel=dmName=null;$('messages').replaceChildren();send('home')}
+ if(id!=='channel'){peerCard=null;$('dmDetails').hidden=true;$('dmDetails').replaceChildren();channel=dmName=null;$('messages').replaceChildren();send('home')}
  page(id);highlight()
 }
 $('home').onclick=()=>navigate('lobby')
@@ -68,13 +68,14 @@ const handset=matchMedia('(max-width:800px)')
 function alignChannelTools(){
  if($('dash').classList.contains('fullCall'))return
  const head=document.querySelector('#content>header'),bar=document.querySelector('#channel>.line')
- const target=handset.matches&&!$('channel').hidden?bar:head
- if($('menu').parentNode!==target||$('togglePeople').parentNode!==target){
-  target.prepend($('menu'))
-  target.append($('togglePeople'))
- }
+ const inChat=!$('channel').hidden
+ const target=inChat?bar:head
+ if($('menu').parentNode!==target)target.prepend($('menu'))
+ const searchTarget=inChat&&!handset.matches?bar:head
+ if($('findUser').parentNode!==searchTarget)searchTarget.append($('findUser'))
+ target.append($('togglePeople'))
 }
-handset.onchange=alignChannelTools
+handset.onchange=()=>{alignChannelTools();fitComposer()}
 const compact=matchMedia('(max-width:1060px)')
 membersOpen(!compact.matches)
 compact.onchange=()=>membersOpen(!compact.matches)
@@ -91,7 +92,7 @@ $('create').onsubmit=e=>{
 }
 $('enter').onsubmit=e=>{e.preventDefault();send('enter',{id:digits($('roomId').value),password:$('roomKey').value})}
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(room.id);toast('کد اتاق کپی شد')}catch{toast(room.id)}}
-let scope='all'
+let scope='all',peerCard=null
 const number=n=>n.toLocaleString('fa-IR')
 const avatar=(name,scoped=false)=>profileAvatar(identity(name,scoped))
 function empty(where,title,help){
@@ -133,7 +134,21 @@ for(const button of document.querySelectorAll('#tabs button'))button.onclick=()=
  for(const el of button.parentNode.children)el.setAttribute('aria-pressed',String(el===button))
  list()
 }
+function renderPeer(){
+ const host=$('dmDetails'),friend=me.friends.find(f=>f.name===dmName&&f.accepted)
+ host.hidden=!!room||!friend||!peerCard
+ host.replaceChildren()
+ if(host.hidden)return
+ const p={...identity(dmName),...peerCard}
+ if(!friend.online)p.presence='offline'
+ drawCard(host,p)
+ profileLink(host.querySelector('.pfLarge'),dmName)
+ profileLink(host.querySelector('.pfName'),dmName)
+ const more=pfAction('نمایش پروفایل','user-round',()=>openProfile(p.name))
+ host.append(more)
+}
 function directory(){
+ renderPeer()
  const box=$('personList')
  box.replaceChildren()
  const group=room?people:me.friends.filter(f=>f.accepted&&f.online)
@@ -195,29 +210,56 @@ function openChannel(m){
  $('callFriend').hidden=!!room;$('rec').hidden=!me.admin||!room||room.private
  closeEmoji();$('text').value='';$('title').textContent=room&&!room.private?m.title+' · '+m.id:'گفت‌وگو با '+displayName(dmName)
  setChannelProfile();setupCallView()
- $('text').placeholder=can(4)?'پیام بنویس…':'سطح دسترسی کافی نیست'
- page('channel');highlight();access()
+ page('channel');highlight();access();fitComposer()
 }
+const messageDay=new Intl.DateTimeFormat('fa-IR',{dateStyle:'long'})
+const messageTime=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit',hour12:false})
 function messageRow(m){
  const el=node('div',null,'bubble'),body=node('div')
- el.dataset.sender=m.sender
- body.append(profileLabel(m.sender),node('time',new Date(m.at).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'})),richMessage(m.body))
+ el.dataset.sender=m.sender;el.dataset.at=m.at;el.dataset.day=messageDay.format(m.at)
+ const stamp=node('time',messageTime.format(m.at))
+ stamp.dateTime=new Date(m.at).toISOString()
+ stamp.title=el.dataset.day+' · '+stamp.textContent
+ body.append(profileLabel(m.sender),stamp,richMessage(m.body))
  el.append(profileLink(avatar(m.sender,true),m.sender,true),body)
  return el
 }
+function groupRow(row){
+ if(!row)return
+ const prev=row.previousElementSibling
+ const sameDay=prev?.dataset.day===row.dataset.day
+ row.classList.toggle('dayStart',!sameDay)
+ row.classList.toggle('continuation',sameDay&&row.dataset.sender===prev.dataset.sender&&row.dataset.at-prev.dataset.at<5*60000)
+}
 function showMessages(items,older=false){
  const box=$('messages'),stick=box.scrollHeight-box.scrollTop-box.clientHeight<70
- const height=box.scrollHeight,top=box.scrollTop
- const batch=document.createDocumentFragment()
- for(const m of items)batch.append(messageRow(m))
- if(older){box.prepend(batch);box.scrollTop=top+box.scrollHeight-height}
- else{box.append(batch);if(stick)box.scrollTop=box.scrollHeight}
+ const height=box.scrollHeight,top=box.scrollTop,firstRow=box.firstElementChild
+ const rows=items.map(messageRow)
+ if(older)box.prepend(...rows)
+ else box.append(...rows)
+ for(const row of rows)groupRow(row)
+ if(older){groupRow(firstRow);box.scrollTop=top+box.scrollHeight-height}
+ else if(stick)box.scrollTop=box.scrollHeight
+}
+function fitComposer(){
+ const field=$('text'),box=$('messages')
+ const stick=box.scrollHeight-box.scrollTop-box.clientHeight<70
+ field.style.height='auto'
+ if(field.value)field.style.height=field.scrollHeight+'px'
+ if(stick)box.scrollTop=box.scrollHeight
+}
+$('text').oninput=fitComposer
+$('text').onkeydown=e=>{
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+  e.preventDefault()
+  if(!e.repeat)$('chatForm').requestSubmit()
+ }
 }
 $('chatForm').onsubmit=e=>{
  e.preventDefault();closeEmoji()
  if(!can(4)||!$('text').value.trim())return
  send('message',{text:$('text').value,channel})
- $('text').value=''
+ $('text').value='';fitComposer()
  $('messages').scrollTop=$('messages').scrollHeight
  $('text').focus({preventScroll:true})
 }
@@ -238,14 +280,14 @@ function receive(m){
   me=m;$('panelOpen').hidden=$('prefsAdmin').hidden=!me.admin;$('gate').hidden=true;$('dash').hidden=false;$('key').value=''
   paintSelf();$('greet').textContent='اتاق‌ها'
   list();friends();directory();access();break
- case 'dm':dmName=m.name;openChannel(m);break
+ case 'dm':dmName=m.name;peerCard=m.card;openChannel(m);renderPeer();break
  case 'entered':
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   $('create').reset();$('enter').reset();$('ring').hidden=true
-  room=m;dmName=m.private?m.title:null;openChannel(m);break
+  peerCard=null;room=m;dmName=m.private?m.title:null;openChannel(m);renderPeer();break
  case 'roomRemoved':$('removeRoom').close();toast('اتاق «'+m.title+'» حذف شد.');break
  case 'left':
-  mediaReset();room=dmName=channel=null;$('messages').replaceChildren();page('lobby');break
+  mediaReset();room=dmName=channel=peerCard=null;renderPeer();$('messages').replaceChildren();page('lobby');break
  case 'ring':
   $('reject').onclick=()=>{send('decline',{name:m.name});$('ring').hidden=true}
   $('ring').hidden=false;$('ring').querySelector('span').textContent='تماس از '+displayName(m.name)
@@ -306,7 +348,7 @@ function connectAccount(){
    $('panelBox').close();mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
    $('dash').hidden=true;$('gate').hidden=false;$('accountLine').replaceChildren();$('threadList').replaceChildren();$('ring').hidden=true
    $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren()
-   clearProfiles();me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
+   clearProfiles();peerCard=null;$('dmDetails').replaceChildren();$('dmDetails').hidden=true;me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
   }
   $('sessionExit').hidden=[4009,4011,4013].includes(e.code)
   loginError(e.code)

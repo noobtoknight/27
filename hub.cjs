@@ -182,7 +182,7 @@ async function handle(s,m,all){
   const id=dm(s.name,n)
   if(m.type==='dm'){
    if(!allowed(s,4))return deny(s)
-   s.dm=n;send(s,'dm',{name:n,id});history(s,id);return
+   s.dm=n;send(s,'dm',{name:n,id,card:profiles.cardDetails(n)});history(s,id);return
   }
   if(!allowed(s,68)||(profile(n).rights&68)!==68)return deny(s)
   if(peer&&profiles.read(n)?.presence==='dnd'&&!peer.space)return deny(s,'دوستت در حالت مزاحم نشو است.')

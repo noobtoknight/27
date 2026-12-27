@@ -27,6 +27,10 @@ function summary(name,room=''){
  const {display,handle,avatar,frame,theme,accent,font,status,until,presence,rank}=p
  return {name,display,handle,avatar,frame,theme,accent,font,status,until,rank,presence:presence==='invisible'?'offline':presence}
 }
+function cardDetails(name){
+ const {banner,cover,effect,bio,pronouns,tags,links,created}=read(name)
+ return {banner,cover,effect,bio,pronouns,tags,links,created}
+}
 function include(names,room=''){
  return [...new Set(names)].filter(Boolean).map(n=>summary(n,room))
 }
@@ -124,11 +128,11 @@ function handle(s,m,all,refresh){
     if(scope&&user.space?.id!==scope)continue
     if(user.known?.has(name)||user.localKnown?.has(name)){
      const active=user.space?.permanent&&!user.space.private?user.space.id:''
-     emit(user,{type:'profileChanged',person:summary(name),local:active?summary(name,active):null})
+     emit(user,{type:'profileChanged',person:summary(name),card:user.dm===name&&!user.space?cardDetails(name):undefined,local:active?summary(name,active):null})
     }
    }
    refresh(all)
   }
  }catch(e){emit(s,{type:'profileError',text:/[آ-ی]/.test(e.message)?e.message:'ذخیره انجام نشد. ورودی‌ها را بررسی کن.'})}
 }
-module.exports={include,read,resolve,handle,prune,summary}
+module.exports={cardDetails,include,read,resolve,handle,prune,summary}

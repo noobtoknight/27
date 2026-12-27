@@ -26,14 +26,14 @@
 <section hidden id="social"><h1>دوستان</h1><form id="request" class="line"><input aria-label="آیدی دوست" id="friend" dir="ltr" autocapitalize="none" placeholder="@username" required maxlength="25"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
 <section id="inbox" hidden><h1>پیام‌های خصوصی</h1><div id="threadList"></div></section>
 <section hidden id="channel">
-<div class="line"><h2 id="title"></h2><button id="foldChat" aria-controls="chat" aria-expanded="true" hidden></button><button id="fitVideo" hidden aria-pressed="false"></button><button id="fullCall" aria-pressed="false" hidden></button><button id="share">کپی کد</button><button id="callFriend" title="تماس خصوصی" class="primary" data-bit="64" hidden>تماس خصوصی</button><button id="back">بازگشت</button></div>
+<div class="line"><h2 id="title"></h2><button id="foldChat" aria-controls="chat" aria-expanded="true" hidden></button><button id="fullCall" aria-pressed="false" hidden></button><button id="share" aria-label="کپی کد" title="کپی کد">کپی کد</button><button id="callFriend" title="تماس خصوصی" class="primary" data-bit="64" hidden>تماس خصوصی</button><button id="back" title="بازگشت" aria-label="بازگشت">بازگشت</button></div>
 <div id="call"><div id="tiles"></div><div id="floatFeed" aria-live="polite"></div><div id="controls">
 <button id="mic" title="میکروفون" data-bit="1">میکروفون خاموش</button><button id="cam" title="وب‌کم" data-bit="2">وب‌کم خاموش</button><button id="play" title="پخش صدا" hidden>پخش صدا</button>
 <button id="rec" title="درخواست ضبط" hidden>درخواست ضبط</button><button id="leave" title="ترک تماس" class="danger">ترک تماس</button></div>
 <div hidden id="consent" role="status" aria-live="assertive"><span id="question"></span> <button id="yes">موافقم</button> <button id="no">توقف / رد</button></div></div>
 <div id="chat"><div id="picker" hidden><div id="categories"></div><div id="choices"></div><div class="credit"><span id="categoryName"></span><a href="/credits.txt" target="_blank" rel="noopener">Twemoji · CC BY 4.0</a></div></div><button id="older" hidden>پیام‌های قبلی</button><div id="messages"></div>
-<form id="chatForm" data-bit="4"><button type="button" id="emojiBtn" data-bit="4" aria-label="ایموجی" aria-expanded="false"></button><input aria-label="متن پیام" id="text" enterkeyhint="send" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"><button id="sendMsg" data-bit="4" class="primary">ارسال</button></form></div>
-</section></div><div id="people"><div id="personList"></div></div></div>
+<form id="chatForm" data-bit="4"><button type="button" id="emojiBtn" data-bit="4" aria-label="ایموجی" aria-expanded="false"></button><textarea aria-label="متن پیام" rows="1" id="text" enterkeyhint="send" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"></textarea><button id="sendMsg" title="ارسال پیام" aria-label="ارسال پیام" data-bit="4" class="primary">ارسال</button></form></div>
+</section></div><div id="people"><div id="dmDetails" hidden></div><div id="personList"></div></div></div>
 <nav id="mobileNav" aria-label="دسترسی سریع">
 <button id="navRooms" aria-current="page">اتاق‌ها</button>
 <button id="navInbox" data-bit="36">پیام‌ها</button>
