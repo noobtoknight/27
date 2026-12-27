@@ -110,7 +110,7 @@ dialog textarea{display:block;color:white;font:inherit;width:100%;margin-top:6px
 #findUser{width:40px}
 @media(max-width:720px){
  #profileEdit{margin:auto auto 0;width:100%;max-width:100%;max-height:100dvh;border-radius:18px 18px 0 0}
- #profileForm{max-height:min(96dvh,var(--visibleHeight,96dvh))}
+ #profileForm{max-height:min(calc(100dvh - 48px),var(--visibleHeight,94dvh))}
  #pfBody{display:block;overflow:auto}
  #pfFields{padding:0 16px 18px;min-height:0;overflow:visible}
  #pfPreview{padding:12px 16px}

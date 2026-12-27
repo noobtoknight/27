@@ -81,14 +81,17 @@ function stopRecording(){
  if(recording?.state==='recording')recording.stop()
  recording=null;requesting=false;$('consent').hidden=true;$('yes').hidden=false
 }
-function mediaReset(){
+function mediaReset(keepMic=false){
  speech.stop()
  voicePing.stop()
  resetCallView()
  stopRecording()
  for(const p of peers.values())p.close()
  peers.clear();people=[];tiles.clear();$('tiles').replaceChildren()
- for(const k of Object.keys(local)){local[k].stop();delete local[k]}
+ for(const k of Object.keys(local)){
+  if(k==='audio'&&keepMic&&local.audio.readyState==='live')continue
+  local[k].stop();delete local[k]
+ }
  $('play').hidden=true
  for(const [id,t] of [['mic',tr('میکروفون')],['cam',tr('وب‌کم')]]){$(id).textContent=t+tr(' خاموش');$(id).classList.remove('on');decorate($(id),id==='mic'?'mic-off':'video-off')}
 }
@@ -150,6 +153,7 @@ async function capture(){
  const rec=recording=new MediaRecorder(out,{videoBitsPerSecond:1400000})
  const chunks=[]
  const draw=()=>{
+  if(recording!==rec||rec.state==='inactive')return
   const cols=Math.ceil(Math.sqrt(people.length)),w=960/cols,h=540/Math.ceil(people.length/cols)
   ctx.fillStyle='#000';ctx.fillRect(0,0,960,540)
   people.forEach((x,i)=>{

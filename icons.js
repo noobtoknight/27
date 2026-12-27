@@ -1,3 +1,37 @@
+// Modal backdrops report the dialog itself as the target. Dismiss on click
+// rather than pointerdown so the underlying page never receives the tap.
+;(()=>{
+ let press=null
+ function outside(e,box){
+  if(e.target!==box||!box.open)return false
+  const r=box.getBoundingClientRect()
+  return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom
+ }
+ document.addEventListener('pointerdown',e=>{
+  press=null
+  if(e.isPrimary&&e.button===0&&e.target instanceof HTMLDialogElement&&outside(e,e.target)){
+   press={box:e.target,id:e.pointerId,x:e.clientX,y:e.clientY}
+  }
+ },true)
+ function moved(e){
+  return Math.hypot(e.clientX-press.x,e.clientY-press.y)>10
+ }
+ document.addEventListener('pointermove',e=>{
+  if(press&&press.id===e.pointerId&&moved(e))press=null
+ },true)
+ document.addEventListener('pointerup',e=>{
+  if(press&&press.id===e.pointerId)press.released=outside(e,press.box)&&!moved(e)
+ },true)
+ document.addEventListener('pointercancel',()=>{press=null},true)
+ document.addEventListener('click',e=>{
+  const tap=press
+  press=null
+  if(!tap?.released||!outside(e,tap.box))return
+  e.preventDefault();e.stopPropagation()
+  tap.box.close()
+ },true)
+})()
+
 // Only editable fields and the actual message body participate in selection.
 const selectableContent='input:not([type=button],[type=submit],[type=checkbox],[type=radio],[type=file],[type=color],[type=range],[type=reset]),textarea,[contenteditable=true],#messages .bubble p,.glassMessage p'
 function acceptsSelection(target){

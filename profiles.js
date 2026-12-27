@@ -14,21 +14,6 @@ const pfAction=(label,icon,fn,bit)=>{
 }
 for(const el of document.querySelectorAll('[data-icon]'))decorate(el,el.dataset.icon)
 for(const el of document.querySelectorAll('.pfClose'))el.onclick=()=>el.closest('dialog').close()
-// A modal backdrop targets the dialog itself. Check both ends of a click
-// so dragging from the card or clicking its padding does not dismiss it.
-const profileView=$('profileView')
-function onProfileBackdrop(event){
- if(event.target!==profileView)return false
- const r=profileView.getBoundingClientRect()
- return event.clientX<r.left||event.clientX>=r.right||event.clientY<r.top||event.clientY>=r.bottom
-}
-let backdropStart=false
-profileView.addEventListener('pointerdown',e=>{backdropStart=e.isPrimary&&e.button===0&&onProfileBackdrop(e)})
-profileView.addEventListener('pointercancel',()=>{backdropStart=false})
-profileView.addEventListener('click',e=>{
- if(backdropStart&&onProfileBackdrop(e))profileView.close()
- backdropStart=false
-})
 function pfColors(el,p){
  el.style.setProperty('--tone',p.theme||'#8571eb')
  el.style.setProperty('--tint',p.accent||'#e5a5d6')

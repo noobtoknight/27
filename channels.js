@@ -10,7 +10,7 @@ const community=(()=>{
   if(id)button.id=id
   return button
  }
- const request=(type,data={})=>send(type,{gid:current?.id,...data})
+ const request=(type,data={})=>send(type,{gid:current?.id,switchFrom:type==='groupVoice'?room?.id:undefined,...data})
  const forms={
   groupCreate:['ساخت کانال','با کد دعوت، دوستانت را به این کانال اضافه کن.','ساخت کانال'],
   groupJoin:['پیوستن به کانال','کد را از مالک یا مدیر کانال بگیر.','پیوستن'],
@@ -18,7 +18,6 @@ const community=(()=>{
   groupVoice:['ساخت ویس','با خروج آخرین نفر، تماس بسته می‌شود.','ساخت و ورود']
  }
  function form(type){
-  if(room&&type==='groupVoice')return toast(tr('اول از تماس فعلی خارج شوید.'))
   drawer(false);mode=type
   const [title,help,button]=forms[type].map(tr)
   $('groupSubmit').reset()
@@ -365,7 +364,7 @@ const community=(()=>{
   for(const v of g.calls){
    const entry=act(v.title,'volume-2',()=>request('groupVoice',{id:v.id}))
    entry.className='voiceLink';entry.classList.toggle('active',v.id===room?.id)
-   entry.disabled=!!room||v.names.length>=v.cap
+   entry.disabled=v.id===room?.id||v.names.length>=v.cap
    lifetimeTag(entry,v)
    entry.append(node('small',v.names.length+'/'+v.cap))
    side.append(entry)
@@ -376,14 +375,14 @@ const community=(()=>{
     side.append(profileLink(row,name))
    }
   }
-  if(!room)side.append(act(tr('ساخت ویس'),'circle-plus',()=>form('groupVoice'),'addVoice'))
+  side.append(act(tr('ساخت ویس'),'circle-plus',()=>form('groupVoice'),'addVoice'))
   const t=g.topics.find(x=>x.id===channel)
   if(t){
    $('title').textContent='# '+t.title
    $('text').placeholder=tr('پیام در ')+'#'+t.title+'…'
   }
   $('groupDrawer').textContent=inCallView()?room.title:g.title;decorate($('groupDrawer'),inCallView()?'volume-2':'hash')
-  $('quickVoice').hidden=!!room
+  $('quickVoice').hidden=false
   if($('groupPanel').open)panel()
   if(viewing(room?.gid))for(const [name,tile] of tiles)updateEject(tile,people.find(p=>p.name===name))
  }

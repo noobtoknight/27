@@ -153,7 +153,7 @@ module.exports=function({live,send,deny,identities,enter,leave,history}){
    return open(s,gid,id,all,true)
   }
   if(m.type==='groupVoice'){
-   if(s.space)return deny(s,'اول از تماس فعلی خارج شوید.')
+   if(s.working)return
    if(typeof m.id==='string'){
     const existing=live.get(m.id)||sql('SELECT *,1 AS saved FROM channel_voice WHERE gid=? AND id=?').get(gid,m.id)
     if(!existing||existing.gid!==gid)return deny(s,'اتاق پیدا نشد.')

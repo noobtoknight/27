@@ -5,7 +5,10 @@ const digits=t=>t.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16)
 let ws,me,room,dmName,channel,reg=false,toastTimer,first
 const mod=location.pathname==='/moderator'
 const can=bit=>(me.rights&bit)===bit
-const send=(type,data={})=>{if(ws?.readyState===1)ws.send(JSON.stringify({type,...data}))}
+const callEvents=new Set(['media','ice','offer','answer','eject','leave','record','stopRecord','yes'])
+const send=(type,data={})=>{
+ if(ws?.readyState===1)ws.send(JSON.stringify({type,room:callEvents.has(type)?room?.id:undefined,...data}))
+}
 function toast(text){
  const t=$('toast');(document.querySelector('dialog[open]')||document.body).append(t)
  t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4200)
@@ -121,9 +124,14 @@ $('new').onclick=()=>$('make').showModal()
 $('join').onclick=()=>$('find').showModal()
 document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 $('create').onsubmit=e=>{
- e.preventDefault();send('create',{title:$('roomName').value,cap:Number($('cap').value),password:$('pass').value})
+ e.preventDefault();send('create',{switchFrom:room?.id,title:$('roomName').value,cap:Number($('cap').value),password:$('pass').value})
 }
-$('enter').onsubmit=e=>{e.preventDefault();send('enter',{id:digits($('roomId').value),password:$('roomKey').value})}
+$('enter').onsubmit=e=>{
+ e.preventDefault()
+ const id=digits($('roomId').value)
+ if(room?.id===id){$('find').close();return resumeVoice()}
+ send('enter',{switchFrom:room?.id,id,password:$('roomKey').value})
+}
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(room.id);toast(tr('کد اتاق کپی شد'))}catch{toast(room.id)}}
 let scope='all',peerCard=null
 const number=n=>n.toLocaleString(uiLocale)
@@ -138,7 +146,14 @@ function list(){
  rooms.replaceChildren();mine.replaceChildren();rail.replaceChildren()
  const q=digits($('filter').value).toLowerCase()
  for(const x of me.rooms){
-  const join=()=>x.id===room?.id?resumeVoice():room?toast(tr('ابتدا تماس فعلی را ترک کن.')):send('enter',{id:x.id,password:''})
+  const join=()=>{
+   if(x.id===room?.id)return resumeVoice()
+   if(x.locked&&x.owner!==me.name&&!me.admin){
+    $('roomId').value=x.id;$('roomKey').value='';$('find').showModal();$('roomKey').focus()
+    return
+   }
+   send('enter',{switchFrom:room?.id,id:x.id,password:''})
+  }
   const quick=btn(Array.from(x.title)[0],join)
   quick.title=x.title;quick.setAttribute('aria-label',x.title);quick.classList.toggle('selected',x.id===room?.id)
   rail.append(quick)
@@ -335,7 +350,9 @@ function receive(m){
  case 'entered':
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   $('create').reset();$('enter').reset();incomingCall.stop()
+  if(room)mediaReset(!!m.keepMic)
   peerCard=null;room=m;dmName=m.private?m.title:null
+  if(m.switched)paint()
   if(m.gid)community.voice(true)
   else openChannel(m)
   voicePing.start();renderPeer();break

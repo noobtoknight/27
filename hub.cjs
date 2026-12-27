@@ -83,7 +83,7 @@ function clearRing(r){
  if(call.target.incoming===call)call.target.incoming=null
  send(call.target,'ringEnded',{id:call.id})
 }
-function leave(s,all){
+function leave(s,all,switching=false){
  if(!all.has(s))groups.clear(s,all)
  if(s.incoming){
   const caller=s.incoming.caller
@@ -94,7 +94,7 @@ function leave(s,all){
  setSpeaking(s,all,false)
  clearRing(r);cancel(r);r.members.delete(s);s.space=null;s.audio=s.video=false
  if(r.private&&s.dm&&dm(s.name,s.dm)===r.id)s.dm=null
- send(s,'left',{gid:s.gid,topic:s.topic})
+ if(!switching)send(s,'left',{gid:s.gid,topic:s.topic})
  if(r.private&&r.members.size===1){
   const remaining=[...r.members][0]
   setSpeaking(remaining,all,false)
@@ -107,7 +107,7 @@ function leave(s,all){
   if(!r.gid&&!r.private)sql('DELETE FROM rooms WHERE id=? AND permanent=0').run(r.id)
  }else members(r)
  groups.update(r.gid,all)
- refresh(all)
+ if(!switching)refresh(all)
 }
 function history(s,channel,before=Number.MAX_SAFE_INTEGER){
  if(!Number.isSafeInteger(before))return
@@ -115,15 +115,23 @@ function history(s,channel,before=Number.MAX_SAFE_INTEGER){
  send(s,'history',{channel,items,profiles:identities(s,items.map(x=>x.sender)),older:before!==Number.MAX_SAFE_INTEGER})
 }
 function enter(s,row,all){
- if(s.space)return deny(s,'اول از تماس فعلی خارج شوید.')
+ const previous=s.space
+ if(previous?.id===row.id)return
+ if(previous&&row.private)return deny(s,'اول از تماس فعلی خارج شوید.')
  const r=live.get(row.id)||{...row,members:new Set(),recent:[]}
  if(r.members.size>=r.cap)return deny(s,'ظرفیت اتاق تکمیل است.')
  if(r.rec)return deny(s,'تا پایان ضبط، ورود بسته است.')
+ // Switch only after validating the destination. No awaits between
+ // removing this member and adding them to the new room.
+ const keepMic=!!(previous&&!previous.private&&s.audio&&allowed(s,1))
+ if(previous)leave(s,all,true)
+ if(!r.private)s.dm=null
+ s.audio=keepMic;s.video=false
  if(s.incoming&&s.incoming!==r.ring)leave(s.incoming.caller,all)
  clearRing(r)
  if(!r.gid)groups.clear(s,all)
  live.set(r.id,r);s.space=r;r.members.add(s)
- send(s,'entered',{id:r.id,title:r.private?s.dm:r.title,owner:r.owner,gid:r.gid,topic:s.topic,private:!!r.private,cap:r.cap})
+ send(s,'entered',{switched:!!previous,keepMic,id:r.id,title:r.private?s.dm:r.title,owner:r.owner,gid:r.gid,topic:s.topic,private:!!r.private,cap:r.cap})
  members(r)
  if(allowed(s,4)){
   if(r.gid)groups.update(r.gid,all)
@@ -158,6 +166,9 @@ async function handle(s,m,all){
  }
  const r=s.space,n=m.type==='friend'&&m.action==='add'&&m.handle!==undefined?profiles.resolve(m.handle):m.name,peer=typeof n==='string'?byName(all,n):null
  if(m.type==='latency'&&r&&Number.isSafeInteger(m.seq))return send(s,'latency',{seq:m.seq})
+ // Ignore stale room clicks and media events from an earlier connection.
+ if(['create','enter','groupVoice'].includes(m.type)&&m.switchFrom!==r?.id)return
+ if(m.room!==undefined&&m.room!==r?.id)return
  if(m.type.startsWith('group'))return groups.handle(s,m,all)
  if(m.type==='sounds'){
   if(typeof m.calls!=='boolean'||typeof m.messages!=='boolean')return deny(s)
@@ -179,7 +190,6 @@ async function handle(s,m,all){
  }
  if(m.type==='deleteRoom')return deny(s)
  if(m.type==='create'||m.type==='enter'){
-  if(r)return deny(s,'اول از تماس فعلی خارج شوید.')
   if(s.working||typeof m.password!=='string'||m.password.length>128)return
   s.working=true
   try{
@@ -189,7 +199,7 @@ async function handle(s,m,all){
     if(m.password&&m.password.length<6)return deny(s,'رمز حداقل ۶ کاراکتر باشد.')
     if(sql('SELECT count(*) AS n FROM rooms WHERE owner=? AND permanent=0').get(s.name).n>=20)return deny(s,'سقف ۲۰ اتاق برای هر حساب')
     const secret=m.password?await pass(m.password):null
-    if(s.readyState!==1||s.space)return
+    if(s.readyState!==1||s.space!==r)return
     let id
     do{id=String(crypto.randomInt(100000,1000000))}while(sql('SELECT 1 FROM rooms WHERE id=?').get(id))
     sql('INSERT INTO rooms VALUES(?,?,?,?,?,?)').run(id,m.title.trim(),s.name,m.cap,secret,0)
@@ -204,7 +214,9 @@ async function handle(s,m,all){
     failures.set(k,num+1)
     if(await pass(m.password,row.secret.split(':')[0])!==row.secret)return deny(s,'رمز اتاق درست نیست.')
    }
-   if(s.readyState===1&&!s.space&&sql('SELECT 1 FROM rooms WHERE id=?').get(row.id)){s.dm=null;enter(s,row,all)}
+   if(s.readyState!==1||s.space!==r)return
+   if(!sql('SELECT 1 FROM rooms WHERE id=?').get(row.id))return deny(s,'اتاق پیدا نشد.')
+   enter(s,row,all)
   }finally{s.working=false}
   return
  }
