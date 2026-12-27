@@ -160,7 +160,11 @@ function directory(){
   const p=identity(f.name,!!room)
   info.append(styledName('b',p),node('small',room?(f.audio?tr('میکروفون روشن'):tr('میکروفون خاموش')):statusLine(p,true)))
   item.append(profileLink(avatar(f.name,!!room),f.name,!!room),profileLink(info,f.name,!!room))
-  if(room)item.append(pinButton(f),symbol(f.audio?'mic':'mic-off'))
+  if(room){
+   item.dataset.voice=f.name
+   item.classList.toggle('speaking',!!f.speaking)
+   item.append(pinButton(f),symbol(f.audio?'mic':'mic-off'))
+  }
   else{
    const go=btn('',()=>send('dm',{name:f.name}),36)
    go.setAttribute('aria-label',tr('پیام به ')+displayName(f.name));decorate(go,'messages-square');item.append(go)
@@ -274,7 +278,8 @@ function receive(m){
  if(m.type==='entered'||m.type==='left')localPeople.clear()
  if(m.profiles)remember(m.profiles,m.type!=='home'&&!!profileScope())
  switch(m.type){
- case 'groups':case 'groupState':case 'topic':case 'groupClosed':return community.receive(m)
+ case 'speaking':speech.activity(m);community.speaker(m);return
+ case 'groups':case 'groupState':case 'topic':case 'groupClosed':case 'groupSaved':return community.receive(m)
  case 'latency':return voicePing.reply(m.seq)
  case 'profileData':case 'profileChanged':case 'profileError':case 'noteSaved':return profileEvent(m)
  case 'panelTicket':

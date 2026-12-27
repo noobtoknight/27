@@ -382,11 +382,11 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
 #login .loginLinks .switchLanguage{color:var(--link)}
 :lang(en) .prefRow input[role=switch]:checked:before{transform:translateX(18px)}
 html[dir=ltr] #privacyOpen:after,html[dir=ltr] #prefsAdmin:after{content:'›'}
-html[dir=ltr] #sendMsg .ico{transform:scaleX(-1)}
+html[dir=rtl] #sendMsg .ico{transform:scaleX(-1)}
 html[dir=ltr] #messages:empty:after{content:'Write the first message.'}
 html[dir=ltr] #rail #logoHome:after,html[dir=ltr] #rail .selected:after{left:-13px;right:auto}
 html[dir=ltr] #people{border-right:0;border-left:1px solid var(--edge)}
-html[dir=ltr] #back .ico,html[dir=ltr] #prefsBack .ico,html[dir=ltr] #accountLine>.ico{transform:scaleX(-1)}
+html[dir=ltr] #panelClose .ico,html[dir=ltr] #back .ico,html[dir=ltr] #prefsBack .ico,html[dir=ltr] #accountLine>.ico{transform:scaleX(-1)}
 html[dir=ltr] .bubble time{direction:ltr}
 html[dir=ltr] .bubble p{text-align:start}
 @media(max-width:1060px){html[dir=ltr] #people{left:auto;right:0}}

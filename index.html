@@ -12,7 +12,7 @@
 <aside aria-label="ناوبری">
 <div id="rail"><button id="logoHome" title="خانه" aria-label="خانه"><img src="/cat27.svg" width="46" height="46" alt="27"></button><div id="groupRail"></div><button id="quickGroup" title="ساخت کانال" aria-label="ساخت کانال" data-icon="circle-plus"></button><div id="shortcuts"></div><button id="quickMake" data-bit="8" aria-label="ساخت اتاق" title="ساخت اتاق"></button><button id="quickJoin" aria-label="ورود با کد" title="ورود با کد"></button></div>
 <div class="directory">
-<div class="brand"><b>فضای من</b><button id="closeNav" aria-label="بستن فهرست"></button></div>
+<div class="brand"><b id="spaceLabel">فضای من</b><button type="button" id="groupManage" hidden><bdi></bdi></button><button id="closeNav" aria-label="بستن فهرست"></button></div>
 <div class="sideList" id="groupNav" hidden></div>
 <div class="sideList" id="normalNav"><button id="home" class="active">اتاق‌ها</button><button id="groupsBtn" data-icon="hash">کانال‌ها</button><button id="friendsBtn" data-bit="32">دوستان</button>
 <button id="myProfile" data-icon="user-round">پروفایل من</button><button id="settingsOpen">تنظیمات</button><button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
@@ -83,7 +83,7 @@
 <label id="groupCapField" hidden>ظرفیت (۲ تا ۱۲ نفر)<input id="groupCap" type="number" min="2" max="12" value="6"></label>
 <p id="groupHelp"></p><div class="groupButtons"><button type="button" class="cancel">انصراف</button><button id="submitGroup" class="primary"></button></div></form></dialog>
 <dialog id="groupPanel" aria-labelledby="groupPanelTitle">
-<div class="line"><h2 id="groupPanelTitle"></h2><button class="cancel" aria-label="بستن" data-icon="x"></button></div><div id="groupPanelBody"></div></dialog>
+<div class="line panelHeading"><span id="channelMark"></span><h2 id="groupPanelTitle"></h2><small id="panelSaved" role="status" hidden></small><button class="cancel" aria-label="بستن" data-icon="x"></button></div><div id="panelTabs"></div><div id="groupPanelBody"></div></dialog>
 <dialog id="make"><form id="create"><h2>ساخت اتاق</h2>
 <label>نام اتاق<input id="roomName" maxlength="48" required></label>
 <label>ظرفیت (۲ تا ۱۲ نفر)<input type="number" id="cap" min="2" max="12" value="4" required></label>

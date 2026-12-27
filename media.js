@@ -10,10 +10,12 @@ function paint(){
   v.srcObject=new MediaStream(local.video?[local.video]:[]);v.className=local.video?'on':''
  }
  if(room)send('media',{audio:!!local.audio,video:!!local.video})
+ speech.listen(local.audio)
 }
 async function toggle(kind,id,bit){
  if(!room||!can(bit))return
  const session=room
+ if(kind==='audio'&&!local.audio)speech.prepare()
  $(id).disabled=true
  try{
   if(local[kind]){local[kind].stop();delete local[kind]}
@@ -77,6 +79,7 @@ function stopRecording(){
  recording=null;requesting=false;$('consent').hidden=true;$('yes').hidden=false
 }
 function mediaReset(){
+ speech.stop()
  voicePing.stop()
  resetCallView()
  stopRecording()
@@ -96,6 +99,7 @@ async function mediaReceive(m){
    if(!tiles.has(x.name))createTile(x)
    const tile=tiles.get(x.name)
    paintTile(x,tile)
+   tile.classList.toggle('speaking',!!x.speaking)
    tile.querySelector('video').classList.toggle('on',!!x.video)
    if(x.name!==me.name&&!peers.has(x.name))await connect(x)
   }
@@ -178,3 +182,59 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('rec').onclick=()=>send('record');$('yes').onclick=()=>{send('yes');$('yes').hidden=true;$('question').textContent=tr('در انتظار رضایت دیگران')}
  $('no').onclick=()=>{stopRecording();send('stopRecord')}
 })
+
+// Only measure the already-enabled microphone. Never connect it to speakers.
+const speech=(()=>{
+ let ctx,source,timer,track
+ function activity(m){
+  if(room?.id!==m.room)return
+  const p=people.find(x=>x.name===m.name)
+  if(p)p.speaking=m.on
+  tiles.get(m.name)?.classList.toggle('speaking',m.on)
+  for(const el of $('personList').children)if(el.dataset.voice===m.name)el.classList.toggle('speaking',m.on)
+ }
+ function prepare(){
+  try{
+   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
+   if(ctx.state!=='running')ctx.resume().catch(()=>{})
+  }catch{}
+ }
+ function stop(){
+  clearInterval(timer)
+  source?.disconnect();source=track=null
+  ctx?.close().catch(()=>{});ctx=null
+ }
+ function listen(next){
+  if(!next){stop();return}
+  if(next===track)return
+  prepare()
+  if(!ctx)return
+  try{
+   track=next
+   const meter=ctx.createAnalyser()
+   meter.fftSize=2048
+   const sample=new Float32Array(meter.fftSize)
+   source=ctx.createMediaStreamSource(new MediaStream([track]))
+   source.connect(meter)
+   let active=false,hold=0,lastSent=0,noise=.002,frames=0
+   function measure(){
+    if(!room||track!==next||next.readyState!=='live')return stop()
+    meter.getFloatTimeDomainData(sample)
+    let sum=0
+    for(const x of sample)sum+=x*x
+    const level=Math.sqrt(sum/sample.length)
+    const now=performance.now()
+    const above=level>Math.max(active ? .009 : .015,noise*3)
+    if(!active&&!above)noise+=.04*(level-noise)
+    frames=above?frames+1:0
+    if(frames>=2||active&&above)hold=now+360
+    const on=next.enabled&&!next.muted&&ctx.state==='running'&&now<hold
+    if(on===active&&(!on||now-lastSent<1600))return
+    active=on;lastSent=now
+    send('speaking',{room:room.id,on})
+   }
+   timer=setInterval(measure,55)
+  }catch{stop()}
+ }
+ return {activity,prepare,listen,stop}
+})()

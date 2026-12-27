@@ -13,7 +13,7 @@ html[dir=ltr] #groupList>button .ico,html[dir=ltr] #groupBack .ico{transform:sca
 #rail button{flex:none}
 #groupNav>*{flex:none}
 #groupNav button{min-height:38px;gap:9px}
-#groupNav #groupManage{font-size:16px;font-weight:700;color:white}
+#panelSaved{color:var(--green);font-size:12px;flex:none}
 #groupNav #groupBack{color:var(--sub)}
 #groupNav .topicLink span{font:500 21px Arial;color:#b1b3c5}
 #groupNav bdi,#groupDrawer,#channel.inGroup #title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -23,7 +23,7 @@ html[dir=ltr] #groupList>button .ico,html[dir=ltr] #groupBack .ico{transform:sca
 #groupNav .voiceLink.active{opacity:1;color:var(--green)}
 .voiceMember{display:flex;align-items:center;gap:8px;min-height:32px;padding-inline-start:25px;font-size:13px;color:var(--sub)}
 .voiceMember .avatar{width:24px;height:24px;font-size:12px}
-#groupPanel{width:min(470px,94vw);padding:16px 20px;overscroll-behavior:contain}
+#groupPanel{overscroll-behavior:contain}
 #groupPanel>.line{margin-bottom:12px}
 #groupPanel h4{margin:16px 0 8px}
 #groupPanel button{padding:7px 10px}
@@ -67,3 +67,73 @@ html[dir=ltr] #groupList>button .ico,html[dir=ltr] #groupBack .ico{transform:sca
  #channel.inGroup:has(#call:not([hidden])) #groupBar{display:none}
 }
 @media(max-width:360px){#mobileNav button{font-size:10px}#groups .actions button{font-size:13px}#inviteToken{letter-spacing:0;font-size:13px}}
+
+/* Channel header and settings */
+.brand #groupManage{flex:1;min-width:0;background:none;justify-content:space-between;font-size:16px;font-weight:700;padding:4px 0}
+#groupManage bdi,#groupPanelTitle,.roleTag{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#groupManage .ico{width:18px;color:var(--sub);flex:none}
+#groupManage:hover .ico{color:white}
+#rail #groupRail button,#groupList .roomIcon{background:color-mix(in srgb,var(--accent) 42%,var(--side));color:white}
+#rail #groupRail button:is(.selected,:hover),.channelIcon,#channelMark{background:var(--accent);color:white;text-shadow:0 1px 3px #0009}
+#rail #groupRail button.longMark,.roomIcon.longMark,#channelMark.longMark{font-size:13px}
+#groupPanel{width:min(556px,95vw);max-height:90dvh;padding:0;overflow:hidden}
+#groupPanel[open]{display:flex;flex-direction:column}
+#groupPanel .panelHeading{padding:16px 18px 6px;margin:0}
+#channelMark,.channelIcon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;font-weight:800;font-size:18px}
+#panelTabs{display:flex;padding-inline:14px;gap:8px;box-shadow:inset 0 -1px var(--edge)}
+#panelTabs button{background:none;color:var(--sub);border-radius:0;font-size:13px;min-height:44px;border-bottom:2px solid transparent}
+#panelTabs button:hover,#panelTabs button[aria-pressed=true]{color:white}
+#panelTabs button[aria-pressed=true]{border-bottom-color:#909aff}
+#groupPanelBody{padding:20px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#groupPanelBody>h4:first-child,#groupPanelBody form h4,#groupPanelBody .sectionHead h4{margin:0}
+#groupPanelBody>h4:first-child{margin-bottom:8px}
+#groupPanelBody form{grid-template-columns:minmax(0,1fr)}
+#groupPanelBody .channelPreview{display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--edge);font-size:18px}
+.channelIcon{width:52px;height:52px;border-radius:17px;font-size:23px}
+.channelIcon.longMark{font-size:16px}
+.settingsPair{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px}
+#channelDescription{display:block;width:100%;margin-top:6px;resize:vertical;min-height:64px;max-height:146px;font:inherit;color:inherit;background:#191a20;border:1px solid #40414a;border-radius:7px;padding:9px 12px}
+.groupDescription{margin-top:14px;white-space:pre-wrap}
+.accentPicker{display:flex;gap:9px;flex-wrap:wrap}
+#groupPanel .accentPicker :is(button,input){padding:0;width:34px;height:34px;min-height:0;border-radius:10px;border:1px solid #ffffff24;cursor:pointer}
+#groupPanel .accentPicker button[aria-pressed=false] svg{visibility:hidden}
+#groupPanel .accentPicker button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+.accentPicker input[type=color]{background:conic-gradient(#ee5c80,#f2cf66,#62d492,#62aaff,#a167de,#ee5c80)}
+.accentPicker input::-webkit-color-swatch-wrapper{padding:5px}
+.accentPicker input::-webkit-color-swatch{border-radius:5px;border:1px solid #fff9}
+#groupPanel #saveChannel{justify-self:end;padding-inline:20px}
+#groupPanel #exitGroup{width:100%;justify-content:start;padding:14px 0 0;border-radius:0;border-top:1px solid var(--edge);margin-top:20px}
+#groupPanel #deleteRole{color:var(--red);background:none;margin-inline-end:auto}
+#groupPanel .memberRow select{max-width:min(36vw,170px)}
+#groupPanel .memberRow>div b,#groupPanel .memberRow>div small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#groupPanel .roleLine>div small{white-space:normal}
+#groupPanel .roleLine{gap:12px;min-height:64px}
+.roleLine i,.roleTag:before{display:inline-block;width:10px;height:10px;flex:none;border-radius:50%;box-shadow:0 0 0 1px #ffffff20}
+.roleTag{max-width:100%}
+.roleTag:before{content:'';margin-inline-end:6px;background:var(--role);width:8px;height:8px}
+.sectionHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#groupPanel #addRole{background:var(--blue)}
+#groupPanel #rolesBack{background:none;color:var(--link);flex:none}
+html[dir=ltr] #rolesBack .ico{transform:scaleX(-1)}
+.permissionList label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:10px;border-top:1px solid var(--edge);cursor:pointer}
+.permissionList small{font-weight:500}
+#groupPanel .permissionList input{appearance:none;flex:none;width:38px;height:22px;min-height:0;padding:2px;margin:0;border:0;border-radius:14px;background:#555967;cursor:pointer}
+.permissionList input:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
+#groupPanel .permissionList input:checked{background:var(--blue)}
+.permissionList input:checked:before{margin-inline-start:auto}
+#groupPanel .topicForm{display:flex;gap:8px;margin-top:12px}
+#groupPanel .topicForm button{flex:none}
+@media(max-width:520px){
+ #groupPanelBody{padding:14px}
+ #groupPanel .panelHeading{padding:12px 12px 4px}
+ #panelTabs{padding-inline:8px;gap:0;justify-content:space-between}
+ #groupPanel #panelTabs button{padding-inline:5px;font-size:12px}
+ .settingsPair{grid-template-columns:minmax(0,1fr) 80px;gap:8px}
+ .accentPicker{display:grid;grid-template-columns:repeat(8,minmax(0,36px));gap:6px;justify-content:space-between}
+ #groupPanel .accentPicker :is(input,button){width:100%;height:auto;aspect-ratio:1}
+ #groupPanel .memberRow{gap:5px}
+ #groupPanel .memberRow select{max-width:30vw}
+ #groupPanel .memberRow button{padding:6px}
+ #groupPanelBody :is(input,textarea,select){font-size:16px}
+ #groupPanelBody .memberRow select{font-size:13px}
+}

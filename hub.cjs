@@ -58,8 +58,18 @@ function refresh(all,changed){
 }
 function broadcast(r,type,data){for(const x of r.members)send(x,type,data)}
 function members(r){
- const people=[...r.members].map(x=>({name:x.name,rights:x.rights,rank:x.rank,audio:x.audio,video:x.video}))
+ const people=[...r.members].map(x=>({name:x.name,rights:x.rights,rank:x.rank,audio:x.audio,video:x.video,speaking:!!x.speaking}))
  for(const s of r.members)send(s,'members',{people,profiles:identities(s,people.map(p=>p.name))})
+}
+function setSpeaking(s,all,on){
+ const r=s.space
+ if(!r)return
+ clearTimeout(s.speechTimeout)
+ if(on)s.speechTimeout=setTimeout(()=>setSpeaking(s,all,false),4200).unref()
+ if(!!s.speaking===on)return
+ s.speaking=on
+ for(const p of all)if(p.space===r||r.gid&&p.gid===r.gid)
+  send(p,'speaking',{room:r.id,name:s.name,on})
 }
 function cancel(r){
  if(!r.rec)return
@@ -80,10 +90,12 @@ function leave(s,all){
  }
  const r=s.space
  if(!r)return
+ setSpeaking(s,all,false)
  clearRing(r);cancel(r);r.members.delete(s);s.space=null;s.dm=null;s.audio=s.video=false
  send(s,'left',{gid:s.gid,topic:s.topic})
  if(r.private&&r.members.size===1){
   const remaining=[...r.members][0]
+  setSpeaking(remaining,all,false)
   r.members.clear();remaining.space=null;remaining.dm=null;remaining.audio=remaining.video=false
   send(remaining,'left');deny(remaining,'تماس پایان یافت.')
  }
@@ -249,8 +261,16 @@ async function handle(s,m,all){
  if(m.type==='eject'&&!r.private&&peer?.space===r&&peer!==s&&!peer.admin&&(s.admin||(r.gid?groups.moderate(s,peer):r.owner===s.name))){
   leave(peer,all);return deny(peer,'از اتاق خارج شدید.')
  }
+ if(m.type==='speaking'){
+  if(!s.audio||typeof m.on!=='boolean'||m.room!==r.id)return
+  if(m.on&&Date.now()-s.lastSpeech<120)return
+  if(m.on)s.lastSpeech=Date.now()
+  return setSpeaking(s,all,m.on)
+ }
  if(m.type==='media'){
-  s.audio=!!m.audio&&allowed(s,1);s.video=!!m.video&&allowed(s,2);members(r);return
+  s.audio=!!m.audio&&allowed(s,1);s.video=!!m.video&&allowed(s,2)
+  if(!s.audio)setSpeaking(s,all,false)
+  members(r);return
  }
  if(['offer','answer','ice'].includes(m.type)&&peer&&peer!==s&&peer.space===r){
   if(m.type!=='ice'&&!validSdp(s,m))return deny(s)

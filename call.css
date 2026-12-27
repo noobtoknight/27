@@ -165,7 +165,6 @@ body :is(img,svg,a,video){-webkit-user-drag:none}
  #chatForm #text{order:-1;font-size:15px;padding-inline:8px}
  #chatForm #sendMsg,#chatForm #emojiBtn{background:none;color:#c2c5cf;width:40px;min-height:40px;padding:0;gap:0;font-size:0}
  #chatForm #sendMsg{border-radius:0;border-inline-start:1px solid #ffffff20}
- #chatForm #sendMsg .ico{transform:scaleX(-1)}
  #chatForm #sendMsg:hover,#chatForm #emojiBtn:hover{color:white}
  #chatForm:has(#text:not(:placeholder-shown)) #sendMsg{color:#b4bdff}
  #chatForm .ico{width:22px;height:22px}
@@ -205,3 +204,15 @@ body :is(img,svg,a,video){-webkit-user-drag:none}
 #accept{background:#138047;color:white}
 #accept:hover{background:#0d703d}
 #reject:hover{background:#a62d40}
+
+/* Voice activity is independent of the presence dot and microphone state. */
+.voiceMember.speaking>.avatar,#personList .person.speaking>.avatar{outline:2px solid #45e699;outline-offset:2px}
+#tiles .tile.speaking:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px #52e89f}
+#tiles .tile.speaking:not(:has(video.on))>.avatar{outline:3px solid #56edaa;outline-offset:3px;box-shadow:0 0 28px 6px #65f8bf40}
+@media(prefers-reduced-motion:no-preference){
+ #tiles .tile.speaking:not(:has(video.on))>.avatar{animation:voicePulse 1.15s ease-in-out infinite alternate}
+ @keyframes voicePulse{
+  from{box-shadow:0 0 0 6px #55e8a821,0 0 20px 4px #65f8bf25}
+  to{box-shadow:0 0 0 13px #55e8a836,0 0 42px 12px #65f8bf55;outline-color:#a1ffda}
+ }
+}
