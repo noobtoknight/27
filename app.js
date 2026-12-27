@@ -30,8 +30,40 @@ function tooltip(e){
 for(const ev of ['mouseover','focusin'])document.addEventListener(ev,tooltip)
 for(const ev of ['mouseout','focusout'])document.addEventListener(ev,()=>$('tip').hidden=true)
 document.addEventListener('click',e=>{if(e.target.closest('.locked')){e.preventDefault();e.stopImmediatePropagation();tooltip(e);setTimeout(()=>$('tip').hidden=true,1800)}},true)
+// The selected conversation and the active WebRTC session are independent.
+function inCallView(){
+ return !!room&&!$('channel').hidden&&(room.gid?community.viewing(room.gid):channel===room.id)
+}
+function resumeVoice(){
+ if(!room)return
+ if(room.gid)send('groupOpen',{gid:room.gid,id:room.topic,resume:true})
+ else if(room.private)send('dm',{name:room.title})
+ else send('resumeRoom')
+}
+$('resumeVoice').onclick=resumeVoice
+function syncCallView(){
+ const active=inCallView(),dock=$('voiceDock'),away=!!room&&!active
+ if(!active&&focusCall)setFull(false)
+ if(!active&&$('chat').hidden)foldChat(false)
+ $('call').hidden=!active
+ $('foldChat').hidden=$('fullCall').hidden=!active
+ $('share').hidden=!active||!!room.private||!!room.gid
+ $('back').hidden=active
+ $('rec').hidden=!active||!me?.admin||room.private
+ $('callFriend').hidden=!!room||!dmName
+ dock.hidden=!away
+ const target=away?dock:$('call')
+ if($('controls').parentElement!==target)target.append($('controls'),$('consent'))
+ if(away){
+  dock.querySelector('bdi').textContent=room.private?displayName(room.title):room.title
+  $('resumeVoice').title=tr('بازگشت به تماس')+' · '+dock.querySelector('bdi').textContent
+ }else dock.querySelector('bdi').textContent=''
+ if(active&&room.gid)room.topic=channel
+ if(active)requestAnimationFrame(arrangeCall)
+}
 function page(id){
  for(const p of ['lobby','channel','social','inbox','groups'])$(p).hidden=p!==id
+ syncCallView()
  $('breadcrumb').textContent=({groups:tr('کانال‌ها'),lobby:tr('خانه'),social:tr('دوستان'),inbox:tr('پیام‌ها'),channel:tr('گفت‌وگو')})[id]
  $('mobileNav').hidden=id==='channel'
  for(const [section,key] of [['groups','navGroups'],['lobby','navRooms'],['inbox','navInbox'],['social','navFriends']]){
@@ -47,7 +79,6 @@ function page(id){
  mobileBack.remember(id)
 }
 function navigate(id){
- if(room){toast(tr('برای جابه‌جایی، ابتدا تماس را ترک کن.'));return}
  if(id!=='channel'){community.clear();peerCard=null;$('dmDetails').hidden=true;$('dmDetails').replaceChildren();channel=dmName=null;$('messages').replaceChildren();send('home')}
  page(id);highlight();directory()
 }
@@ -84,7 +115,7 @@ compact.onchange=()=>membersOpen(!compact.matches)
 $('togglePeople').onclick=()=>membersOpen($('people').hidden)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){drawer(false);if(compact.matches)membersOpen(false)}})
 $('primary').addEventListener('pointerdown',e=>{if(!e.target.closest('#togglePeople')&&(compact.matches||$('dash').classList.contains('fullCall')))membersOpen(false)})
-$('sessionExit').onclick=$('logout').onclick=signOut
+$('sessionExit').onclick=signOut
 $('back').onclick=()=>community.active()?navigate('groups'):mobileBack.enabled()?mobileBack.back():navigate('lobby')
 $('new').onclick=()=>$('make').showModal()
 $('join').onclick=()=>$('find').showModal()
@@ -107,7 +138,7 @@ function list(){
  rooms.replaceChildren();mine.replaceChildren();rail.replaceChildren()
  const q=digits($('filter').value).toLowerCase()
  for(const x of me.rooms){
-  const join=()=>room?toast(tr('ابتدا تماس فعلی را ترک کن.')):send('enter',{id:x.id,password:''})
+  const join=()=>x.id===room?.id?resumeVoice():room?toast(tr('ابتدا تماس فعلی را ترک کن.')):send('enter',{id:x.id,password:''})
   const quick=btn(Array.from(x.title)[0],join)
   quick.title=x.title;quick.setAttribute('aria-label',x.title);quick.classList.toggle('selected',x.id===room?.id)
   rail.append(quick)
@@ -123,7 +154,7 @@ function list(){
   const count=node('span',number(x.count)+' / '+number(x.cap),'count')
   count.dir='ltr';count.title=tr('تعداد حاضر / ظرفیت')
   if(x.count)count.classList.add('present')
-  const go=btn(x.count>=x.cap?tr('تکمیل'):uiLanguage==='en'?'Join':'ورود',join);go.disabled=x.count>=x.cap
+  const go=btn(x.count>=x.cap?tr('تکمیل'):uiLanguage==='en'?'Join':'ورود',join);go.disabled=x.count>=x.cap&&room?.id!==x.id
   row.append(icon,info,count,go)
   rooms.append(row)
  }
@@ -137,7 +168,7 @@ for(const button of document.querySelectorAll('#tabs button'))button.onclick=()=
 }
 function renderPeer(){
  const host=$('dmDetails'),friend=me.friends.find(f=>f.name===dmName&&f.accepted)
- host.hidden=!!room||!friend||!peerCard
+ host.hidden=inCallView()||!friend||!peerCard
  host.replaceChildren()
  if(host.hidden)return
  const p={...identity(dmName),...peerCard}
@@ -150,28 +181,38 @@ function renderPeer(){
 }
 function directory(){
  renderPeer()
- const box=$('personList')
+ const box=$('personList'),active=inCallView()
  box.replaceChildren()
- if(!room&&community.active())return community.members(box)
- const group=room?people:me.friends.filter(f=>f.accepted&&f.online)
- box.append(node('h4',(room?tr('اعضای تماس'):tr('دوستان آنلاین'))+' — '+number(group.length)))
- for(const f of group){
-  const item=node('div',null,'person'),info=node('div')
-  const p=identity(f.name,!!room)
-  info.append(styledName('b',p),node('small',room?(f.audio?tr('میکروفون روشن'):tr('میکروفون خاموش')):statusLine(p,true)))
-  item.append(profileLink(avatar(f.name,!!room),f.name,!!room),profileLink(info,f.name,!!room))
-  if(room){
+ if(active){
+  const voice=node('section',null,'voiceRoster')
+  voice.append(node('h4',tr('اعضای تماس')+' — '+number(people.length)))
+  for(const f of people){
+   const item=node('div',null,'person'),info=node('div')
+   const state=f.speaking?tr('در حال صحبت'):f.audio?tr('میکروفون روشن'):tr('میکروفون خاموش')
+   info.append(styledName('b',identity(f.name,true)),node('small',state))
+   item.append(profileLink(avatar(f.name,true),f.name,true),profileLink(info,f.name,true),pinButton(f),symbol(f.audio?'mic':'mic-off'))
    item.dataset.voice=f.name
    item.classList.toggle('speaking',!!f.speaking)
-   item.append(pinButton(f),symbol(f.audio?'mic':'mic-off'))
+   voice.append(item)
   }
-  else{
-   const go=btn('',()=>send('dm',{name:f.name}),36)
-   go.setAttribute('aria-label',tr('پیام به ')+displayName(f.name));decorate(go,'messages-square');item.append(go)
-  }
-  box.append(item)
+  box.append(voice)
  }
- if(!group.length)box.append(node('p',can(32)?tr('وقتی دوستانت آنلاین شوند، اینجا می‌بینی‌شان.'):tr('دسترسی دوستان برای این حساب فعال نیست.')))
+ if(community.active()){
+  const roster=node('section',null,'channelRoster')
+  community.members(roster);box.append(roster)
+ }else if(!active){
+  const group=me.friends.filter(f=>f.accepted&&f.online)
+  box.append(node('h4',tr('دوستان آنلاین')+' — '+number(group.length)))
+  for(const f of group){
+   const item=node('div',null,'person'),info=node('div'),p=identity(f.name)
+   info.append(styledName('b',p),node('small',statusLine(p,true)))
+   const go=btn('',()=>send('dm',{name:f.name}),36)
+   go.setAttribute('aria-label',tr('پیام به ')+displayName(f.name));decorate(go,'messages-square')
+   item.append(profileLink(avatar(f.name),f.name),profileLink(info,f.name),go)
+   box.append(item)
+  }
+  if(!group.length)box.append(node('p',can(32)?tr('وقتی دوستانت آنلاین شوند، اینجا می‌بینی‌شان.'):tr('دسترسی دوستان برای این حساب فعال نیست.')))
+ }
  access()
 }
 $('filter').oninput=list
@@ -180,7 +221,7 @@ function friends(){
  const contacts=$('contacts'),dms=$('dms')
  contacts.replaceChildren();dms.replaceChildren();$('threadList').replaceChildren()
  for(const f of me.friends){
-  const name=f.name,open=()=>room?toast(tr('ابتدا تماس را ترک کن.')):send('dm',{name})
+  const name=f.name,open=()=>send('dm',{name})
   const row=node('div',null,'user')
   const manage=action=>send('friend',{name,action})
   const p=identity(name),label=node('b',p.display)
@@ -214,11 +255,9 @@ function openChannel(m){
  community.clear()
  channel=m.id;first=null
  $('toast').hidden=true;$('messages').replaceChildren();$('older').hidden=true
- $('call').hidden=!room;$('back').hidden=!!room;$('share').hidden=!room||!!room.private
- $('callFriend').hidden=!!room;$('rec').hidden=!me.admin||!room||room.private
- closeEmoji();$('text').value='';$('title').textContent=room&&!room.private?m.title+' · '+m.id:tr('گفت‌وگو با ')+displayName(dmName)
+ closeEmoji();$('text').value='';$('title').textContent=!dmName?m.title+' · '+m.id:tr('گفت‌وگو با ')+displayName(dmName)
  setChannelProfile();setupCallView()
- page('channel');highlight();access();fitComposer()
+ page('channel');highlight();directory();access();fitComposer()
 }
 const messageDay=new Intl.DateTimeFormat(uiLocale,{dateStyle:'long'})
 const messageTime=new Intl.DateTimeFormat(uiLocale,{hour:'2-digit',minute:'2-digit',hour12:false})
@@ -290,6 +329,8 @@ function receive(m){
   me=m;$('panelOpen').hidden=$('prefsAdmin').hidden=!me.admin;$('gate').hidden=true;$('dash').hidden=false;$('key').value=''
   paintSelf();$('greet').textContent=tr('اتاق‌ها')
   list();friends();directory();access();break
+ case 'dmClosed':if(channel===m.id)navigate('inbox');break
+ case 'roomView':if(room?.id===m.id){dmName=peerCard=null;openChannel(m)}break
  case 'dm':dmName=m.name;peerCard=m.card;openChannel(m);renderPeer();break
  case 'entered':
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
@@ -298,10 +339,15 @@ function receive(m){
   if(m.gid)community.voice(true)
   else openChannel(m)
   voicePing.start();renderPeer();break
- case 'left':
-  mediaReset();room=dmName=peerCard=null;renderPeer()
-  if(m.gid&&community.active()){mobileBack.returned();community.voice(false)}
-  else{community.clear();channel=null;$('messages').replaceChildren();mobileBack.left()}
+ case 'left':{
+  const keep=!inCallView()||community.active()
+  mediaReset();room=null;syncCallView()
+  if(keep){
+   $('leavePrompt').close();mobileBack.returned()
+   if(community.active())community.voice(false)
+   else directory()
+  }else{dmName=peerCard=null;renderPeer();community.clear();channel=null;$('messages').replaceChildren();mobileBack.left()}
+  }
   if(languagePending)location.reload();break
  case 'sounds':incomingCall.configure(m);break
  case 'ring':incomingCall.start(m);break
@@ -407,7 +453,7 @@ function showSettings(privacy=false){
 $('loginPrivacy').onclick=$('privacyOpen').onclick=()=>showSettings(true)
 $('prefsBack').onclick=$('navSettings').onclick=$('settingsOpen').onclick=()=>showSettings()
 $('prefsClose').onclick=()=>$('settings').close()
-$('prefsLogout').onclick=()=>$('logout').click()
+$('prefsLogout').onclick=signOut
 $('prefsAdmin').onclick=()=>{$('settings').close();$('panelOpen').click()}
 $('navRooms').onclick=()=>$('home').click()
 $('navFriends').onclick=()=>$('friendsBtn').click()

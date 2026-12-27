@@ -150,7 +150,7 @@ function openProfile(name,scope='',edit=false){
  send('getProfile',{name,scope,edit})
 }
 $('myProfile').onclick=()=>openProfile(me.name)
-$('editMe').onclick=()=>openProfile(me.name,'',true)
+$('profileSettings').onclick=$('editMe').onclick=()=>openProfile(me.name,'',true)
 $('findUser').onclick=()=>{$('searchHandle').value='';$('profileFind').showModal();$('searchHandle').focus()}
 $('lookup').onsubmit=e=>{e.preventDefault();send('getProfile',{handle:$('searchHandle').value})}
 window.addEventListener('hashchange',()=>{if(me)paintSelf()})
@@ -241,7 +241,7 @@ function showProfile(p,scope){
   const f=me.friends.find(x=>x.name===p.name)
   const friend=action=>{send('friend',{action,name:p.name});close()}
   if(f?.accepted){
-   act(tr('پیام'),'messages-square',()=>{if(room)return toast(tr('ابتدا تماس را ترک کن.'));close();send('dm',{name:p.name})},36).className='primary'
+   act(tr('پیام'),'messages-square',()=>{close();send('dm',{name:p.name})},36).className='primary'
    act(tr('تماس'),'phone',()=>{if(room)return toast(tr('ابتدا تماس را ترک کن.'));close();send('callFriend',{name:p.name})},68)
   }else if(!f){
    const b=act(tr('درخواست دوستی'),'user-plus',()=>friend('add'),32);b.disabled=!p.canFriend

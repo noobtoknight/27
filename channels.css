@@ -137,3 +137,40 @@ html[dir=ltr] #rolesBack .ico{transform:scaleX(-1)}
  #groupPanelBody :is(input,textarea,select){font-size:16px}
  #groupPanelBody .memberRow select{font-size:13px}
 }
+
+/* Keep the same media controls and recording notice while browsing. */
+#voiceDock{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;background:#191e23;border-bottom:1px solid var(--edge);padding:5px 16px}
+#resumeVoice{flex:1;min-width:0;background:none;color:var(--green);justify-content:flex-start;text-align:start;padding:2px 6px;gap:12px}
+#resumeVoice:hover{background:#ffffff08}
+#resumeVoice span{min-width:0;line-height:1.45}
+#resumeVoice small{font-size:11px;color:inherit}
+#resumeVoice bdi{color:white;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+#voiceDock #controls{margin:0;gap:6px}
+#voiceDock #controls button{font-size:0;gap:0;padding:0;width:40px;height:40px}
+#voiceDock #consent{flex-basis:100%;margin:0}
+#roomLifetime{min-width:0;margin:0;padding:0;border:0}
+#roomLifetime legend{font-size:13px;font-weight:600;margin-bottom:6px}
+#roomLifetime>div{display:flex;gap:4px;padding:4px;background:var(--base);border-radius:10px}
+#roomLifetime label{flex:1;position:relative;text-align:center;padding:9px 4px;cursor:pointer;border-radius:7px;color:var(--sub)}
+#roomLifetime label:has(:checked){color:white;background:var(--blue)}
+#roomLifetime input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;min-height:0;width:100%;height:100%}
+#roomLifetime label:has(:focus-visible){outline:2px solid var(--link)}
+#groupNav .tempClock{width:14px;height:14px;opacity:.8}
+#groupNav .topicLink .tempClock{margin-inline-start:auto}
+#groupNav #groupInbox{color:var(--sub)}
+.voiceRoster+.channelRoster{margin-top:16px;border-top:1px solid var(--edge);padding-top:18px}
+#personList .voiceRoster .person{gap:6px}
+#personList .voiceRoster .person small{font-size:11px}
+#personList .voiceRoster .person.speaking small{color:var(--green)}
+#personList .voiceRoster .person>.ico{width:16px}
+#personList .voiceRoster .person .pinCamera{width:30px}
+#personList .voiceRoster h4,#personList .channelRoster h4{margin-bottom:8px}
+@media(max-width:800px){
+ #voiceDock{padding:3px 8px;gap:4px}
+ #voiceDock #controls{gap:3px}
+ #voiceDock #controls button{width:42px;height:42px}
+ #resumeVoice{gap:7px;font-size:13px}
+ #voiceDock #resumeVoice small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #personList .voiceRoster .person .pinCamera{width:40px}
+}
+@media(max-width:360px){#resumeVoice .ico{display:none}}

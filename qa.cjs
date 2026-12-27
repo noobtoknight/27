@@ -75,7 +75,7 @@ const url='http://127.0.0.1:8976'
  await admin.click('[data-tab=users]');await admin.locator('.row').filter({hasText:'limited'}).getByText('نشان حساب').click()
  await admin.selectOption('dialog select','Darling');await admin.getByText('ثبت تغییرات').click()
  await low.waitForSelector('#login');await low.reload();await low.waitForSelector('#login');console.log('role revocation OK')
- await c.click('#logout');await c.waitForSelector('#login');await c.reload();await c.waitForSelector('#login')
+ await c.click('#settingsOpen');await c.click('#prefsLogout');await c.waitForSelector('#login');await c.reload();await c.waitForSelector('#login')
  assert(!(await c.context().cookies()).some(c=>c.name===session.name))
  await admin.click('#exit');await admin.waitForSelector('#auth');await admin.reload();await admin.waitForSelector('#auth')
  console.log('logout OK')

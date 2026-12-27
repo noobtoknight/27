@@ -17,8 +17,9 @@
 <div class="sideList" id="normalNav"><button id="home" class="active">اتاق‌ها</button><button id="groupsBtn" data-icon="hash">کانال‌ها</button><button id="friendsBtn" data-bit="32">دوستان</button>
 <button id="myProfile" data-icon="user-round">پروفایل من</button><button id="settingsOpen">تنظیمات</button><button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
 <h4>اتاق‌های من</h4><div id="mine"></div></div>
-<div class="profile"><div class="avatar" id="initial"></div><div><b id="username"></b><small id="rank"></small></div><button aria-label="خروج از حساب" id="logout" title="خروج از حساب">خروج</button></div></div></aside><button id="scrim" aria-label="بستن فهرست"></button>
+<div class="profile"><div class="avatar" id="initial"></div><div><b id="username"></b><small id="rank"></small></div><button aria-label="ویرایش پروفایل" id="profileSettings" title="ویرایش پروفایل" data-icon="settings"></button></div></div></aside><button id="scrim" aria-label="بستن فهرست"></button>
 <main id="content"><header><button id="menu" aria-label="منو" aria-expanded="false"></button><b id="breadcrumb">خانه</b><span id="connection">متصل</span><button id="findUser" data-icon="search" aria-label="جست‌وجوی کاربر با آیدی" title="جست‌وجوی کاربر با آیدی"></button><button id="togglePeople" title="فهرست اعضا" aria-label="فهرست اعضا" aria-expanded="true"></button></header>
+<div id="voiceDock" hidden><button id="resumeVoice" title="بازگشت به تماس" data-icon="volume-2"><span><small>بازگشت به تماس</small><bdi></bdi></span></button></div>
 <div id="workspace"><div id="primary">
 <section id="lobby">
 <div class="line"><h1 id="greet">اتاق‌ها</h1><div class="actions"><button id="join">ورود با کد</button><button id="new" data-bit="8" class="primary">ساخت اتاق</button></div></div>
@@ -63,7 +64,7 @@
 <h3>پروفایل</h3>
 <p>اعضای واردشده با آیدی می‌توانند پروفایل تو را ببینند. لینک‌ها و علایق هم نمایش داده می‌شوند. یادداشت‌ها فقط برای نویسنده دیده می‌شوند. عکس‌های اخیر برای انتخاب دوباره روی سرور می‌مانند. نامرئی بودن وضعیت آنلاین را پنهان می‌کند، اما حضورت در تماس برای اعضای اتاق مشخص است.</p>
 <h3>پیام‌ها</h3>
-<p>پیام‌های خصوصی و پیام‌های متنی کانال‌ها روی سرور می‌مانند. ارتباط با سایت رمزگذاری شده، اما متن پیام‌ها در پایگاه داده برای کسی که به فایل آن دسترسی دارد خواندنی است.</p>
+<p>پیام‌های خصوصی و پیام‌های چت‌های دائمی کانال روی سرور می‌مانند. ارتباط با سایت رمزگذاری شده، اما متن پیام‌ها در پایگاه داده برای کسی که به فایل آن دسترسی دارد خواندنی است.</p>
 <p>در اتاق موقت فقط ۶۰ پیام آخر در حافظهٔ سرور می‌ماند. با خروج آخرین نفر یا راه‌اندازی دوبارهٔ سرور، این تاریخچه پاک می‌شود.</p>
 <h3>اعضا و مدیر</h3>
 <p>دوستانت وضعیت آنلاین تو را می‌بینند. مدیر به فهرست حساب‌ها، آخرین ورود و سابقهٔ استفاده از دعوت‌ها دسترسی دارد. او می‌تواند به اتاق‌های رمزدار هم وارد شود و نامش با نشان مدیر در فهرست اعضا دیده می‌شود. از پنل مدیریت به پیام‌های خصوصی دسترسی ندارد.</p>
@@ -81,6 +82,9 @@
 <label id="groupTitleField">نام<input id="groupTitle" maxlength="42" autocomplete="off" dir="auto"></label>
 <label id="groupCodeField" hidden>کد دعوت کانال<input id="groupCode" dir="ltr" minlength="12" maxlength="12" autocomplete="off" placeholder="A3B4D82C7E9F"></label>
 <label id="groupCapField" hidden>ظرفیت (۲ تا ۱۲ نفر)<input id="groupCap" type="number" min="2" max="12" value="6"></label>
+<fieldset id="roomLifetime" hidden><legend>نوع اتاق</legend><div>
+<label><input name="lifetime" type="radio" value="temp">موقت</label>
+<label><input name="lifetime" type="radio" value="saved">دائمی</label></div></fieldset>
 <p id="groupHelp"></p><div class="groupButtons"><button type="button" class="cancel">انصراف</button><button id="submitGroup" class="primary"></button></div></form></dialog>
 <dialog id="groupPanel" aria-labelledby="groupPanelTitle">
 <div class="line panelHeading"><span id="channelMark"></span><h2 id="groupPanelTitle"></h2><small id="panelSaved" role="status" hidden></small><button class="cancel" aria-label="بستن" data-icon="x"></button></div><div id="panelTabs"></div><div id="groupPanelBody"></div></dialog>

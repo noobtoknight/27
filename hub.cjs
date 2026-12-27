@@ -84,6 +84,7 @@ function clearRing(r){
  send(call.target,'ringEnded',{id:call.id})
 }
 function leave(s,all){
+ if(!all.has(s))groups.clear(s,all)
  if(s.incoming){
   const caller=s.incoming.caller
   if(caller.space?.ring===s.incoming)leave(caller,all)
@@ -91,12 +92,14 @@ function leave(s,all){
  const r=s.space
  if(!r)return
  setSpeaking(s,all,false)
- clearRing(r);cancel(r);r.members.delete(s);s.space=null;s.dm=null;s.audio=s.video=false
+ clearRing(r);cancel(r);r.members.delete(s);s.space=null;s.audio=s.video=false
+ if(r.private&&s.dm&&dm(s.name,s.dm)===r.id)s.dm=null
  send(s,'left',{gid:s.gid,topic:s.topic})
  if(r.private&&r.members.size===1){
   const remaining=[...r.members][0]
   setSpeaking(remaining,all,false)
-  r.members.clear();remaining.space=null;remaining.dm=null;remaining.audio=remaining.video=false
+  r.members.clear();remaining.space=null;remaining.audio=remaining.video=false
+  if(remaining.dm&&dm(remaining.name,remaining.dm)===r.id)remaining.dm=null
   send(remaining,'left');deny(remaining,'تماس پایان یافت.')
  }
  if(!r.members.size){
@@ -118,7 +121,7 @@ function enter(s,row,all){
  if(r.rec)return deny(s,'تا پایان ضبط، ورود بسته است.')
  if(s.incoming&&s.incoming!==r.ring)leave(s.incoming.caller,all)
  clearRing(r)
- if(!r.gid)groups.clear(s)
+ if(!r.gid)groups.clear(s,all)
  live.set(r.id,r);s.space=r;r.members.add(s)
  send(s,'entered',{id:r.id,title:r.private?s.dm:r.title,owner:r.owner,gid:r.gid,topic:s.topic,private:!!r.private,cap:r.cap})
  members(r)
@@ -167,10 +170,17 @@ async function handle(s,m,all){
   return soundSettings(s)
  }
  if(m.type==='leave')return leave(s,all)
- if(m.type==='home'){if(!r){s.dm=null;groups.clear(s)}return sync(s,all)}
+ if(m.type==='home'){s.dm=null;groups.clear(s,all);return sync(s,all)}
+ if(m.type==='resumeRoom'&&r&&!r.private&&!r.gid){
+  groups.clear(s,all);s.dm=null
+  send(s,'roomView',{id:r.id,title:r.title})
+  const items=r.recent
+  return send(s,'history',{channel:r.id,items,profiles:identities(s,items.map(x=>x.sender))})
+ }
  if(m.type==='deleteRoom')return deny(s)
  if(m.type==='create'||m.type==='enter'){
-  if(r||s.working||typeof m.password!=='string'||m.password.length>128)return
+  if(r)return deny(s,'اول از تماس فعلی خارج شوید.')
+  if(s.working||typeof m.password!=='string'||m.password.length>128)return
   s.working=true
   try{
    if(m.type==='create'){
@@ -209,9 +219,10 @@ async function handle(s,m,all){
   if(m.action==='accept')sql('UPDATE friends SET accepted=1 WHERE a=? AND b=? AND initiator=?').run(...names,n)
   if(m.action==='remove'){
    sql('DELETE FROM friends WHERE a=? AND b=?').run(...names)
-   for(const p of [s,peer])if(p&&p.dm&&dm(p.name,p.dm)===dm(...names)){
-    if(p.space?.private)leave(p,all)
-    p.dm=null;send(p,'left')
+   const id=dm(...names)
+   for(const p of [s,peer])if(p){
+    if(p.space?.private&&p.space.id===id)leave(p,all)
+    if(p.dm&&dm(p.name,p.dm)===id){p.dm=null;send(p,'dmClosed',{id})}
    }
   }
   refresh(all);return
@@ -220,11 +231,12 @@ async function handle(s,m,all){
   leave(peer,all);return deny(peer,'تماس رد شد.')
  }
  if(m.type==='dm'||m.type==='callFriend'){
-  if(r||typeof n!=='string'||!connected(s,n))return deny(s)
+  if(typeof n!=='string'||!connected(s,n))return deny(s)
+  if(r&&m.type==='callFriend')return deny(s,'اول از تماس فعلی خارج شوید.')
   const id=dm(s.name,n)
   if(m.type==='dm'){
    if(!allowed(s,4))return deny(s)
-   groups.clear(s);s.dm=n;send(s,'dm',{name:n,id,card:profiles.cardDetails(n)});history(s,id);return
+   groups.clear(s,all);s.dm=n;send(s,'dm',{name:n,id,card:profiles.cardDetails(n)});history(s,id);return
   }
   if(!allowed(s,68)||(profile(n).rights&68)!==68)return deny(s)
   if(m.ringId!==undefined&&(!s.incoming||s.incoming.caller!==peer||s.incoming.id!==m.ringId))return deny(s,'تماس پایان یافت.')
@@ -244,11 +256,11 @@ async function handle(s,m,all){
  }
  if(m.type==='message'||m.type==='history'){
   if(s.topic)return groups.chat(s,m,all)
-  const privateChat=!r||r.private
-  if(!allowed(s,4)||(privateChat&&(!s.dm||!connected(s,s.dm))))return deny(s)
-  const channel=r?.id||dm(s.name,s.dm)
+  const privateChat=!!s.dm
+  if(!allowed(s,4)||(privateChat?!connected(s,s.dm):!r||r.private||r.gid))return deny(s)
+  const channel=privateChat?dm(s.name,s.dm):r.id
   if(m.channel!==channel)return
-  if(m.type==='history')return history(s,channel,m.before)
+  if(m.type==='history')return privateChat?history(s,channel,m.before):undefined
   if(typeof m.text!=='string'||!m.text.trim()||m.text.length>2000||Date.now()-s.lastText<350)return
   s.lastText=Date.now()
   const msg={channel,body:m.text.trim(),sender:s.name,at:Date.now()}

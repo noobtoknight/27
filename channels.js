@@ -1,6 +1,7 @@
 const community=(()=>{
  let groups=[],current=null,mode
  const active=()=>!!current
+ const viewing=gid=>current?.id===gid
  const manager=()=>current?.role==='owner'||current?.role==='mod'
  const roleLabel=r=>({owner:tr('مالک'),mod:tr('مدیر کانال'),member:tr('عضو')})[r]
  const act=(label,icon,fn,id)=>{
@@ -17,12 +18,19 @@ const community=(()=>{
   groupVoice:['ساخت ویس','با خروج آخرین نفر، تماس بسته می‌شود.','ساخت و ورود']
  }
  function form(type){
-  if(room&&type!=='groupText')return toast(tr('اول از تماس فعلی خارج شوید.'))
+  if(room&&type==='groupVoice')return toast(tr('اول از تماس فعلی خارج شوید.'))
   drawer(false);mode=type
   const [title,help,button]=forms[type].map(tr)
   $('groupSubmit').reset()
   $('groupFormTitle').textContent=title;$('groupHelp').textContent=help;$('submitGroup').textContent=button
   const joining=type==='groupJoin'
+  const lifetime=$('roomLifetime')
+  lifetime.hidden=lifetime.disabled=!['groupText','groupVoice'].includes(type)
+  if(!lifetime.hidden){
+   $('groupSubmit').elements.lifetime.value=type==='groupText'?'saved':'temp'
+   lifetime.onchange=lifetimeHelp
+   lifetimeHelp()
+  }
   $('groupTitleField').hidden=$('groupTitle').disabled=joining
   $('groupCodeField').hidden=$('groupCode').disabled=!joining
   $('groupCapField').hidden=$('groupCap').disabled=type!=='groupVoice'
@@ -30,9 +38,15 @@ const community=(()=>{
   $('groupForm').showModal()
   $(joining?'groupCode':'groupTitle').focus()
  }
+ function lifetimeHelp(){
+  const saved=$('groupSubmit').elements.lifetime.value==='saved'
+  $('groupHelp').textContent=tr(mode==='groupText'?
+   (saved?'چت و پیام‌های آن تا زمان حذف باقی می‌مانند.':'با خروج آخرین نفر از این چت، چت و پیام‌هایش پاک می‌شوند.'):
+   (saved?'ویس پس از خالی شدن هم برای تماس بعدی می‌ماند.':'با خروج آخرین نفر، تماس بسته می‌شود.'))
+ }
  $('groupSubmit').onsubmit=e=>{
   e.preventDefault()
-  request(mode,{title:$('groupTitle').value.trim(),code:digits($('groupCode').value),cap:Number($('groupCap').value)})
+  request(mode,{permanent:$('groupSubmit').elements.lifetime.value==='saved',title:$('groupTitle').value.trim(),code:digits($('groupCode').value),cap:Number($('groupCap').value)})
  }
  $('quickGroup').onclick=$('createGroup').onclick=()=>form('groupCreate')
  $('joinGroup').onclick=()=>form('groupJoin')
@@ -43,7 +57,7 @@ const community=(()=>{
   const rail=$('groupRail'),box=$('groupList')
   rail.replaceChildren();box.replaceChildren()
   for(const g of groups){
-   const open=()=>room&&room.gid!==g.id?toast(tr('اول از تماس فعلی خارج شوید.')):send('groupOpen',{gid:g.id})
+   const open=()=>room?.gid===g.id?resumeVoice():send('groupOpen',{gid:g.id})
    const initial=markOf(g)
    const quick=mark(btn(initial,open),g)
    quick.title=g.title;quick.setAttribute('aria-label',g.title);quick.classList.toggle('selected',current?.id===g.id)
@@ -69,7 +83,7 @@ const community=(()=>{
  function reset(){groups=[];clear();list()}
  function members(box){
   const g=current
-  box.append(node('h4',tr('اعضا')+' · '+number(g.members.length)))
+  box.append(node('h4',tr('اعضای کانال')+' — '+number(g.members.length)))
   for(const p of g.members){
    const row=node('div',null,'person'),info=node('div'),face=avatar(p.name)
    face.classList.add(p.online?'online':'offline')
@@ -258,19 +272,31 @@ const community=(()=>{
   box.append(form)
  }
  function chats(box,g){
-  box.append(node('h4',tr('گفت‌وگوها')))
-  for(const t of g.topics){
+  if(permits(2))box.append(node('h4',tr('گفت‌وگوها')))
+  for(const t of permits(2)?g.topics:[]){
    const row=node('form',null,'topicForm'),title=input('',t.title,42)
    title.required=true;title.setAttribute('aria-label',tr('نام گفت‌وگو'))
    const save=node('button',tr('ذخیره'),'primary')
    row.append(title,save)
-   if(g.topics.length>1){
+   if(!t.permanent||g.topics.filter(x=>x.permanent).length>1){
     const remove=act('','x',()=>{
      if(confirm(t.title+' · '+tr('گفت‌وگو و همهٔ پیام‌هایش حذف شوند؟')))request('groupDeleteText',{id:t.id})
     })
     remove.title=tr('حذف');remove.setAttribute('aria-label',remove.title);row.append(remove)
    }
    row.onsubmit=e=>{e.preventDefault();request('groupRenameText',{id:t.id,title:title.value.trim()})}
+   box.append(row)
+  }
+  const saved=g.calls.filter(v=>v.permanent&&(manager()||v.owner===me.name))
+  if(saved.length)box.append(node('h4',tr('ویس‌های دائمی')))
+  for(const v of saved){
+   const row=node('div',null,'memberRow')
+   const remove=act(tr('حذف'),null,()=>{
+    if(confirm(v.title+' · '+tr('ویس دائمی حذف شود؟')))request('groupDeleteVoice',{id:v.id})
+   })
+   remove.disabled=!!v.names.length
+   if(remove.disabled)remove.title=tr('فقط ویس خالی را می‌توان حذف کرد.')
+   row.append(node('b',v.title),node('small',v.names.length+'/'+v.cap),remove)
    box.append(row)
   }
  }
@@ -282,11 +308,11 @@ const community=(()=>{
   const g=current,box=$('groupPanelBody'),dialog=$('groupPanel')
   const tabs=[['overview','نمای کلی',overview],['members','اعضا',roster]]
   if(manager())tabs.push(['roles','نقش‌ها',roleEditor])
-  if(permits(2))tabs.push(['chats','گفت‌وگوها',chats])
+  if(permits(2)||g.calls.some(v=>v.permanent&&v.owner===me.name))tabs.push(['chats','اتاق‌ها',chats])
   if(!tabs.some(t=>t[0]===section))section='overview'
   // Don't discard an in-progress edit when someone joins or starts a call.
   const scoped=section==='overview'?[g.description,g.mark,g.accent]:
-   section==='chats'?g.topics:section==='roles'&&editing!==null?g.roles.find(r=>r.id===editing):
+   section==='chats'?[g.topics,g.calls.filter(v=>v.permanent).map(v=>[v.id,v.owner,v.names.length])]:section==='roles'&&editing!==null?g.roles.find(r=>r.id===editing):
    [g.code,g.roles,g.members.map(p=>[p.name,p.role,p.badge])]
   const snapshot=JSON.stringify([g.id,g.role,g.flags,g.title,section,editing,scoped])
   if(!force&&snapshot===signature)return
@@ -306,6 +332,15 @@ const community=(()=>{
  }
  $('groupManage').onclick=()=>showSettingsTab('overview')
 
+ function lifetimeTag(el,item){
+  const label=tr(item.permanent?'دائمی':'موقت')
+  el.title=item.title+' · '+label
+  el.dataset.lifetime=item.permanent?'saved':'temp'
+  if(!item.permanent){
+   const clock=symbol('clock-3');clock.classList.add('tempClock')
+   el.append(clock)
+  }
+ }
  function paint(){
   const g=current
   if(!g)return
@@ -317,13 +352,13 @@ const community=(()=>{
   const manage=$('groupManage')
   manage.hidden=false;manage.title=g.title+' · '+tr('اعضا و تنظیمات')
   manage.replaceChildren(node('bdi',g.title),symbol('settings'))
-  side.append(back)
+  side.append(back,act(tr('پیام‌های خصوصی'),'messages-square',()=>navigate('inbox'),'groupInbox'))
   if(g.code)side.append(act(tr('دعوت و نقش‌ها'),'user-plus',()=>showSettingsTab('members'),'inviteMembers'))
   side.append(node('h4',tr('گفت‌وگوها')))
   for(const t of g.topics){
    const button=btn('',()=>request('groupOpen',{id:t.id}))
    button.className='topicLink';button.classList.toggle('active',t.id===channel)
-   button.append(node('span','#'),node('bdi',t.title));side.append(button)
+   button.append(node('span','#'),node('bdi',t.title));lifetimeTag(button,t);side.append(button)
   }
   side.append(act(tr('ساخت چت‌روم'),'circle-plus',()=>form('groupText'),'addText'))
   side.append(node('h4',tr('صوتی و تصویری')))
@@ -331,6 +366,7 @@ const community=(()=>{
    const entry=act(v.title,'volume-2',()=>request('groupVoice',{id:v.id}))
    entry.className='voiceLink';entry.classList.toggle('active',v.id===room?.id)
    entry.disabled=!!room||v.names.length>=v.cap
+   lifetimeTag(entry,v)
    entry.append(node('small',v.names.length+'/'+v.cap))
    side.append(entry)
    for(const name of v.names){
@@ -346,15 +382,13 @@ const community=(()=>{
    $('title').textContent='# '+t.title
    $('text').placeholder=tr('پیام در ')+'#'+t.title+'…'
   }
-  $('groupDrawer').textContent=room?.gid?room.title:g.title;decorate($('groupDrawer'),room?.gid?'volume-2':'hash')
+  $('groupDrawer').textContent=inCallView()?room.title:g.title;decorate($('groupDrawer'),inCallView()?'volume-2':'hash')
   $('quickVoice').hidden=!!room
   if($('groupPanel').open)panel()
-  if(room?.gid)for(const [name,tile] of tiles)updateEject(tile,people.find(p=>p.name===name))
+  if(viewing(room?.gid))for(const [name,tile] of tiles)updateEject(tile,people.find(p=>p.name===name))
  }
  function voice(on){
-  $('call').hidden=!on;$('back').hidden=on
-  $('share').hidden=$('callFriend').hidden=true
-  $('rec').hidden=!on||!me.admin
+  syncCallView()
   drawer(false);setupCallView();paint();directory();fitComposer()
  }
  function speaker(m){
@@ -365,7 +399,7 @@ const community=(()=>{
   for(const row of $('groupNav').querySelectorAll('.voiceMember')){
    if(row.dataset.call===v.id&&row.dataset.voice===m.name)row.classList.toggle('speaking',m.on)
   }
-  if(!room)for(const row of $('personList').querySelectorAll('.person')){
+  for(const row of $('personList').querySelectorAll('.channelRoster .person')){
    if(row.dataset.voice===m.name)row.classList.toggle('speaking',m.on)
   }
  }
@@ -396,19 +430,17 @@ const community=(()=>{
   }
   channel=m.id;dmName=peerCard=null
   $('channel').classList.add('inGroup');$('groupBar').hidden=false
-  $('callFriend').hidden=$('share').hidden=true;$('call').hidden=!room
-  $('back').hidden=!!room
   $('title').classList.remove('profileLink');$('title').onclick=$('title').onkeydown=null
   for(const attr of ['title','tabindex','aria-label','role'])$('title').removeAttribute(attr)
   closeEmoji();setupCallView();page('channel')
   paint();list();directory();highlight();fitComposer()
  }
  function canRemove(name){
-  if(!current||!room?.gid)return false
+  if(!current||!room?.gid||!viewing(room.gid))return false
   const other=current.members.find(m=>m.name===name)
   return current.role==='owner'||other?.role==='member'&&(manager()||!other.badge&&(permits(4)||room.owner===me.name))
  }
- return {speaker,receive,active,members,clear,reset,voice,canRemove}
+ return {speaker,receive,active,viewing,members,clear,reset,voice,canRemove}
 })()
 
 // WebRTC measures a different path for each peer. Show the median, or

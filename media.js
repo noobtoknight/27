@@ -61,7 +61,10 @@ async function connect(x){
   if(peers.get(name)!==p||!(x.rights&(e.track.kind==='audio'?1:2))){e.track.stop();return}
   p.stream.addTrack(e.track)
   const v=tiles.get(name).querySelector('video')
-  v.srcObject=p.stream;v.play().catch(()=>{$('play').hidden=false})
+  if(v.srcObject!==p.stream)v.srcObject=p.stream
+  v.play().catch(()=>{
+   if(peers.get(name)===p&&v.paused)$('play').hidden=false
+  })
  }
  p.onconnectionstatechange=()=>{if(p.connectionState==='failed')toast(tr('ارتباط مستقیم با ')+displayName(name,true)+tr(' برقرار نشد.'))}
  if(me.name<name){
@@ -191,7 +194,10 @@ const speech=(()=>{
   const p=people.find(x=>x.name===m.name)
   if(p)p.speaking=m.on
   tiles.get(m.name)?.classList.toggle('speaking',m.on)
-  for(const el of $('personList').children)if(el.dataset.voice===m.name)el.classList.toggle('speaking',m.on)
+  for(const el of $('personList').querySelectorAll('.voiceRoster .person'))if(el.dataset.voice===m.name){
+   el.classList.toggle('speaking',m.on)
+   el.querySelector('small').textContent=m.on?tr('در حال صحبت'):tr('میکروفون روشن')
+  }
  }
  function prepare(){
   try{

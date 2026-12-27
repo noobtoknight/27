@@ -40,7 +40,7 @@ const mobileBack=(()=>{
   else if(listOpen())membersOpen(false)
   else if(focusCall)setFull(false)
   else if(room&&$('chat').hidden)foldChat(false)
-  else if(room)$('leavePrompt').showModal()
+  else if(inCallView()&&!room.gid)$('leavePrompt').showModal()
   else if(me&&!$('channel').hidden)navigate(trail.at(-1))
   else if(me&&trail.length>1)navigate(trail.at(-2))
   else if(!me&&reg)$('mode').click()
