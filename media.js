@@ -1,0 +1,158 @@
+const peers=new Map(),local={},tiles=new Map()
+let people=[],recording,requesting=false
+function paint(){
+ for(const [kind,id,label] of [['audio','mic','میکروفون'],['video','cam','وب‌کم']]){
+  $(id).textContent=label+(local[kind]?' روشن':' خاموش')
+  $(id).classList.toggle('on',!!local[kind])
+ }
+ if(me&&tiles.has(me.name)){
+  const v=tiles.get(me.name).querySelector('video')
+  v.srcObject=new MediaStream(local.video?[local.video]:[]);v.className=local.video?'on':''
+ }
+ if(room)send('media',{audio:!!local.audio,video:!!local.video})
+}
+async function toggle(kind,id,bit){
+ if(!room||!can(bit))return
+ const session=room
+ $(id).disabled=true
+ try{
+  if(local[kind]){local[kind].stop();delete local[kind]}
+  else{
+   const stream=await navigator.mediaDevices.getUserMedia({[kind]:kind==='video'?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:18,max:24}}:{echoCancellation:true,noiseSuppression:true}})
+   const t=stream.getTracks()[0]
+   if(room!==session){t.stop();return}
+   local[kind]=t;t.onended=()=>{if(local[kind]===t){delete local[kind];paint()}}
+  }
+  await Promise.all([...peers.values()].map(p=>p.senders[kind]?.replaceTrack(local[kind]||null)))
+ }catch{local[kind]?.stop();delete local[kind];toast('اتصال دستگاه و مجوز مرورگر را بررسی کن.')}
+ finally{$(id).disabled=false;paint()}
+}
+function createTile(x){
+ const t=node('div',null,'tile'),v=node('video')
+ v.autoplay=true;v.playsInline=true;v.muted=x.name===me.name
+ t.append(node('div',x.name[0],'avatar'),v,node('span'))
+ if((me.admin||me.name===room.owner)&&x.name!==me.name&&x.rank!=='Admin')t.append(btn('خارج کردن',()=>send('eject',{name:x.name})))
+ tiles.set(x.name,t);$('tiles').append(t)
+}
+function direction(bit,other){
+ return can(bit)?(other&bit?'sendrecv':'sendonly'):(other&bit?'recvonly':'inactive')
+}
+async function connect(x){
+ const name=x.name
+ const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]})
+ peers.set(name,p);p.senders={};p.stream=new MediaStream();p.rights=x.rights
+ p.onicecandidate=e=>{if(e.candidate&&peers.get(name)===p)send('ice',{name,value:e.candidate})}
+ p.ontrack=e=>{
+  if(peers.get(name)!==p||!(x.rights&(e.track.kind==='audio'?1:2))){e.track.stop();return}
+  p.stream.addTrack(e.track)
+  const v=tiles.get(name).querySelector('video')
+  v.srcObject=p.stream;v.play().catch(()=>{$('play').hidden=false})
+ }
+ p.onconnectionstatechange=()=>{if(p.connectionState==='failed')toast('ارتباط مستقیم با '+name+' برقرار نشد.')}
+ if(me.name<name){
+  for(const kind of ['audio','video']){
+   const t=p.addTransceiver(kind,{direction:direction(kind==='audio'?1:2,x.rights)})
+   p.senders[kind]=t.sender
+   if(local[kind])await t.sender.replaceTrack(local[kind])
+  }
+  await p.setLocalDescription(await p.createOffer())
+  if(peers.get(name)===p)send('offer',{name,value:p.localDescription})
+ }
+}
+function stopRecording(){
+ if(recording?.state==='recording')recording.stop()
+ recording=null;requesting=false;$('consent').hidden=true;$('yes').hidden=false
+}
+function mediaReset(){
+ stopRecording()
+ for(const p of peers.values())p.close()
+ peers.clear();people=[];tiles.clear();$('tiles').replaceChildren()
+ for(const k of Object.keys(local)){local[k].stop();delete local[k]}
+ $('play').hidden=true
+ for(const [id,t] of [['mic','میکروفون'],['cam','وب‌کم']]){$(id).textContent=t+' خاموش';$(id).classList.remove('on')}
+}
+async function mediaReceive(m){
+ if(m.type==='members'){
+  people=m.people
+  for(const [n,t] of tiles)if(!people.some(x=>x.name===n)){
+   peers.get(n)?.close();peers.delete(n);t.remove();tiles.delete(n)
+  }
+  for(const x of people){
+   if(!tiles.has(x.name))createTile(x)
+   const tile=tiles.get(x.name)
+   tile.querySelector('span').textContent=(x.rank==='Darling'?'♥ ':'')+x.name+(x.name===me.name?' (شما)':'')+(x.audio?'':' · بی‌صدا')
+   tile.querySelector('video').classList.toggle('on',!!x.video)
+   if(x.name!==me.name&&!peers.has(x.name))await connect(x)
+  }
+  return
+ }
+ if(m.type==='ask'){
+  requesting=true;$('consent').hidden=false;$('yes').hidden=me.admin
+  $('question').textContent=me.admin?'در انتظار رضایت همهٔ اعضا':'مدیر درخواست ضبط صدا و تصویر دارد. موافقی؟'
+  return
+ }
+ if(m.type==='recordEnd'){stopRecording();return}
+ if(m.type==='recording'){
+  requesting=true;$('consent').hidden=false
+  $('question').textContent='🔴 صدا و تصویر این اتاق در حال ضبط است.';$('yes').hidden=true
+  if(me.admin)try{await capture()}catch{send('stopRecord');toast('ضبط در این مرورگر ممکن نشد.')}
+  return
+ }
+ const p=peers.get(m.name)
+ if(!p)return
+ if(m.type==='ice')return p.addIceCandidate(m.value)
+ if(m.type==='offer'||m.type==='answer'){
+  await p.setRemoteDescription(m.value)
+  if(m.type==='offer'){
+   for(const t of p.getTransceivers()){
+    const k=t.receiver.track.kind
+    t.direction=direction(k==='audio'?1:2,p.rights)
+    p.senders[k]=t.sender
+    if(local[k])await t.sender.replaceTrack(local[k])
+   }
+   await p.setLocalDescription(await p.createAnswer())
+   if(peers.get(m.name)===p)send('answer',{name:m.name,value:p.localDescription})
+  }
+ }
+}
+async function capture(){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ canvas.width=960;canvas.height=540
+ const audio=new AudioContext(),mix=audio.createMediaStreamDestination(),sources=new Map()
+ await audio.resume()
+ if(!requesting){audio.close();return}
+ const out=canvas.captureStream(15);out.addTrack(mix.stream.getAudioTracks()[0])
+ const rec=recording=new MediaRecorder(out,{videoBitsPerSecond:1400000})
+ const chunks=[]
+ const draw=()=>{
+  const cols=Math.ceil(Math.sqrt(people.length)),w=960/cols,h=540/Math.ceil(people.length/cols)
+  ctx.fillStyle='#191924';ctx.fillRect(0,0,960,540)
+  people.forEach((x,i)=>{
+   const v=tiles.get(x.name)?.querySelector('video'),left=i%cols*w,top=Math.floor(i/cols)*h
+   if(v?.readyState>=2&&x.video)ctx.drawImage(v,left,top,w,h)
+   ctx.fillStyle='white';ctx.font='16px sans-serif';ctx.fillText(x.name,left+12,top+h-16)
+   const track=x.name===me.name?local.audio:peers.get(x.name)?.stream.getAudioTracks()[0]
+   if(track&&!sources.has(track)){
+    const input=audio.createMediaStreamSource(new MediaStream([track]))
+    input.connect(mix);sources.set(track,input)
+   }
+  })
+ }
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+ rec.onerror=()=>send('stopRecord')
+ rec.onstop=()=>{
+  clearInterval(loop);clearTimeout(limit);audio.close();out.getTracks().forEach(t=>t.stop())
+  if(!chunks.length){toast('ضبط خیلی کوتاه بود و فایلی ذخیره نشد.');return}
+  const a=node('a');a.href=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}))
+  a.download='27-'+Date.now()+(rec.mimeType.includes('mp4')?'.mp4':'.webm');a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ const loop=setInterval(draw,67),limit=setTimeout(()=>send('stopRecord'),1800000)
+ draw();rec.start(1000);draw()
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ $('play').onclick=()=>{for(const t of tiles.values())t.querySelector('video').play().catch(()=>{});$('play').hidden=true}
+ $('mic').onclick=()=>toggle('audio','mic',1);$('cam').onclick=()=>toggle('video','cam',2)
+ $('rec').onclick=()=>send('record');$('yes').onclick=()=>{send('yes');$('yes').hidden=true;$('question').textContent='در انتظار رضایت دیگران'}
+ $('no').onclick=()=>{stopRecording();send('stopRecord')}
+})

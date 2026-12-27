@@ -2,10 +2,23 @@ const fs=require('node:fs')
 const {randomBytes,timingSafeEqual}=require('node:crypto')
 const {db,invite,hash}=require('./accounts.cjs')
 const {file}=require('./tls.cjs')
-const path=file('admin-key.txt')
-if(!fs.existsSync(path))fs.writeFileSync(path,randomBytes(24).toString('base64url'),{flag:'wx'})
-const key=fs.readFileSync(path,'utf8').trim()
-if(key.length<24)throw Error('Invalid admin key')
+const derive=require('node:util').promisify(require('node:crypto').scrypt)
+const opts={N:65536,r:8,p:2,maxmem:96*1024*1024}
+db.exec('CREATE TABLE IF NOT EXISTS administrators(login TEXT PRIMARY KEY,salt BLOB,digest BLOB)')
+if(!db.prepare('SELECT 1 FROM administrators').get()){
+ const password=randomBytes(24).toString('base64url'),salt=randomBytes(16)
+ const digest=require('node:crypto').scryptSync(password,salt,32,opts)
+ fs.writeFileSync(file('27-admin.txt'),'Username: admin27\nPassword: '+password+'\n',{flag:'wx'})
+ db.prepare('INSERT INTO administrators VALUES(?,?,?)').run('admin27',salt,digest)
+}
+let verifying=0
+async function verify(name,token){
+ if(verifying>=2||typeof token!=='string'||typeof name!=='string'||token.length>128)return false
+ const a=db.prepare('SELECT * FROM administrators WHERE login=?').get(name)
+ if(!a)return false
+ verifying++
+ try{return timingSafeEqual(a.digest,await derive(token,a.salt,32,opts))}finally{verifying--}
+}
 if(fs.existsSync(file('invites.txt'))){
  for(const c of fs.readFileSync(file('invites.txt'),'utf8').split(/\s+/)){
   if(/^\d{12}$/.test(c))db.prepare('UPDATE invites SET suffix=? WHERE code=? AND suffix IS NULL').run(c.slice(-4),hash(c))
@@ -14,30 +27,43 @@ if(fs.existsSync(file('invites.txt'))){
 const attempts=new Map()
 setInterval(()=>attempts.clear(),60000)
 function state(room){
- const users=db.prepare('SELECT name,disabled,created,seen FROM users ORDER BY created DESC,name').all()
+ const users=db.prepare('SELECT name,disabled,created,seen,rank,rights FROM users ORDER BY created DESC,name').all()
  for(const u of users)u.online=[...room].some(s=>s.name===u.name)
- return {users,invites:db.prepare('SELECT rowid AS id,used,created,expires,label,suffix,claimed FROM invites ORDER BY rowid DESC').all(),
+ const invites=db.prepare('SELECT rowid AS id,used,created,expires,label,suffix,quota,uses,rank,rights,sealed,code FROM invites ORDER BY rowid DESC').all()
+ for(const i of invites){
+  i.claims=db.prepare('SELECT name,at FROM claims WHERE code=?').all(i.code)
+  i.full=require('./accounts.cjs').reveal(i.sealed)
+  delete i.code;delete i.sealed
+ }
+ return {users,invites,
  events:db.prepare('SELECT * FROM events ORDER BY rowid DESC LIMIT 25').all()}
 }
 module.exports=function admin(s,addr,room,timer){
- let ok=false,idle,windowStart=Date.now(),count=0
+ let ok=false,pending=false,idle,windowStart=Date.now(),count=0
  s.on('close',()=>{clearTimeout(timer);clearTimeout(idle)})
- s.on('message',(buf,binary)=>{
+ s.on('message',async(buf,binary)=>{
   if(s.readyState!==1)return
   if(Date.now()-windowStart>60000){windowStart=Date.now();count=0}
   if(binary||buf.length>1024||++count>90)return s.close(4003)
   try{
-   const {action,token,name,id,hours,label}=JSON.parse(buf)
+   const {action,token,name,id,hours,label,rank,rights,quota}=JSON.parse(buf)
+   const valid=['Member','Darling','Custom'].includes(rank)&&Number.isInteger(rights)&&rights>=0&&rights<=127&&(rank==='Custom'||rights===(rank==='Darling'?127:15))
    let code,target
    if(!ok){
     const n=attempts.get(addr)||0
     if(n>=6)return s.close(4003)
-    if(action!=='login'||typeof token!=='string'||!timingSafeEqual(Buffer.from(hash(token)),Buffer.from(hash(key)))){
-     attempts.set(addr,n+1);return s.close(4001)
-    }
+    if(pending)return s.close(4003)
+    pending=true;attempts.set(addr,n+1)
+    if(action!=='login'||!await verify(name,token))return s.close(4001)
+    if(s.readyState!==1)return
+    attempts.delete(addr)
     clearTimeout(timer);ok=true
-   }else if(action==='create'&&[1,24,168,720].includes(hours)&&typeof label==='string'){
-    code=invite(hours,label.trim().slice(0,40));target='•••• '+code.slice(-4)
+   }else if(action==='create'&&valid&&Number.isInteger(hours)&&hours>=1&&hours<=8760&&Number.isInteger(quota)&&quota>=1&&quota<=1000&&typeof label==='string'){
+    code=invite(hours,label.trim().slice(0,40),quota,rank,rights);target='•••• '+code.slice(-4)
+   }else if(action==='rights'&&valid&&typeof name==='string'){
+    db.prepare('UPDATE users SET rank=?,rights=? WHERE name=?').run(rank,rights,name)
+    for(const p of room)if(p.name===name)p.close(4013)
+    target=name+' / '+rank
    }else if(action==='revoke'&&Number.isSafeInteger(id)){
     if(db.prepare('UPDATE invites SET used=2 WHERE rowid=? AND used=0').run(id).changes)target='#'+id
    }else if(['suspend','restore','kick'].includes(action)&&typeof name==='string'){
@@ -52,3 +78,4 @@ module.exports=function admin(s,addr,room,timer){
   }catch{s.close(4010)}
  })
 }
+module.exports.verify=verify

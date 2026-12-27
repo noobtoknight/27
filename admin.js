@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const titles={create:'ساخت دعوت',revoke:'لغو دعوت',kick:'پایان نشست',suspend:'تعلیق حساب',restore:'فعال‌سازی'}
+const titles={create:'ساخت دعوت',rights:'تغییر دسترسی',revoke:'لغو دعوت',kick:'پایان نشست',suspend:'تعلیق حساب',restore:'فعال‌سازی'}
 let socket,data,tab='invites'
 const date=t=>t?new Date(t).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'}):'—'
 const state=i=>i.used===1?'مصرف شده':i.used===2?'لغو شده':i.expires&&i.expires<=Date.now()?'منقضی':'فعال'
@@ -12,7 +12,7 @@ function hide(){
 function render(){
  if(!data)return
  $('total').textContent=data.users.length
- $('online').textContent=data.users.filter(u=>u.online).length+' / ۲'
+ $('online').textContent=data.users.filter(u=>u.online).length
  $('active').textContent=data.invites.filter(i=>state(i)==='فعال').length
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)))
  const list=$('list')
@@ -32,11 +32,21 @@ function render(){
    info.textContent=x.name+' · '+(x.disabled?'تعلیق شده':x.online?'در تماس':'آفلاین')
    if(x.online)info.className='live'
    sub.textContent='آخرین احراز هویت '+date(x.seen)+' | عضویت '+date(x.created)
+   sub.append(' | '+x.rank)
+   const edit=document.createElement('button')
+   edit.textContent='سطح دسترسی'
+   edit.onclick=()=>editRole(x)
+   buttons.append(edit)
    if(x.online)action('kick',x.name,{name:x.name})
    action(x.disabled?'restore':'suspend',x.name,{name:x.name})
   }else if(tab==='invites'){
-   info.textContent='#'+x.id+' · '+(x.label||'دعوت')+' · '+(x.suffix?'•••• '+x.suffix:'')+' · '+state(x)
-   sub.textContent=x.claimed?'عضو '+x.claimed:x.expires?'انقضا '+date(x.expires):'دعوت قدیمی بدون تاریخ انقضا'
+   info.textContent='#'+x.id+' · '+(x.label||'دعوت')+' · '+(x.full||'•••• '+(x.suffix||''))+' · '+state(x)
+   sub.textContent=x.rank+' | '+x.uses+' از '+x.quota+' | انقضا '+date(x.expires)+' | اعضا '+(x.claims.map(c=>c.name+' ('+date(c.at)+')').join('، ')||'—')
+   if(x.full){
+    const copy=document.createElement('button');copy.textContent='کپی'
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.full);copy.textContent='کپی شد'}catch{copy.textContent='کپی دستی'}}
+    buttons.append(copy)
+   }
    if(state(x)==='فعال')action('revoke','#'+x.id,{id:x.id})
   }else{
    info.textContent=titles[x.action]+' · '+x.target;sub.textContent=date(x.at)
@@ -51,7 +61,7 @@ $('auth').onsubmit=e=>{
  e.preventDefault();if(socket)return
  $('error').textContent=''
  const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/manage')
- s.onopen=()=>{send('login',{token:$('token').value.trim()});$('token').value=''}
+ s.onopen=()=>{send('login',{name:$('loginName').value.trim(),token:$('token').value.trim()});$('token').value=''}
  s.onmessage=e=>{
   data=JSON.parse(e.data)
   $('auth').hidden=true;$('panel').hidden=false
@@ -64,14 +74,39 @@ $('auth').onsubmit=e=>{
  }
  s.onclose=e=>{
   socket=null;data=null;hide();$('list').replaceChildren();$('panel').hidden=true;$('auth').hidden=false
-  $('error').textContent=({4001:'کلید مدیریت اشتباه است.',4003:'یک دقیقه دیگر تلاش کنید.',4012:'نشست پس از ۱۵ دقیقه عدم فعالیت بسته شد.',1000:''})[e.code]??'اتصال قطع شد. دوباره وارد شوید.'
+  $('error').textContent=({4001:'نام کاربری یا رمز اشتباه است.',4003:'یک دقیقه دیگر تلاش کنید.',4012:'نشست پس از ۱۵ دقیقه عدم فعالیت بسته شد.',1000:''})[e.code]??'اتصال قطع شد. دوباره وارد شوید.'
  }
 }
-$('issue').onsubmit=e=>{e.preventDefault();if(!$('result').hidden&&!confirm('کد قبلی را ذخیره کردید؟'))return;send('create',{label:$('label').value,hours:Number($('hours').value)})}
+$('issue').onsubmit=e=>{e.preventDefault();if(!$('result').hidden&&!confirm('کد قبلی را ذخیره کردید؟'))return;send('create',{...defaults(),quota:Number($('quota').value),label:$('label').value,hours:Number($('hours').value)})}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent='کپی شد'}catch{$('copy').textContent='کد را دستی کپی کنید'}}
 $('hide').onclick=hide
 $('refresh').onclick=()=>send('list')
-$('exit').onclick=()=>{socket.close(1000);location.replace('/admin')}
+$('exit').onclick=()=>{socket.close(1000);location.replace('/27-admin')}
 $('search').oninput=render
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render();send('list')})
 window.addEventListener('pagehide',()=>socket?.close())
+function rolePicker(parent,rank='Member',rights=15){
+ const select=document.createElement('select')
+ for(const [v,t] of [['Member','عضو عادی'],['Darling','Darling'],['Custom','سفارشی']])select.add(new Option(t,v))
+ select.value=rank;parent.append(select)
+ const bits=['میکروفون','وب‌کم','چت','ساخت اتاق','اتاق دائمی','دوستان و پیام خصوصی','تماس خصوصی'].map((t,i)=>{
+  const lab=document.createElement('label'),check=document.createElement('input')
+  check.type='checkbox';check.checked=!!(rights&(1<<i))
+  check.onchange=()=>{select.value='Custom'}
+  lab.append(check,t);parent.append(lab);return check
+ })
+ select.onchange=()=>{if(select.value!=='Custom')bits.forEach((b,i)=>b.checked=select.value==='Darling'||i<4)}
+ return ()=>({rank:select.value,rights:bits.reduce((a,b,i)=>a+(b.checked?1<<i:0),0)})
+}
+const defaults=rolePicker($('defaults'))
+function editRole(x){
+ const box=document.createElement('dialog'),title=document.createElement('h2')
+ title.textContent='دسترسی '+x.name;box.append(title)
+ const read=rolePicker(box,x.rank,x.rights)
+ const p=document.createElement('p');p.textContent='اعمال تغییر، نشست فعلی کاربر را پایان می‌دهد. تماس خصوصی به دوستی و چت هم نیاز دارد.'
+ const save=document.createElement('button'),cancel=document.createElement('button')
+ save.textContent='ثبت تغییرات';cancel.textContent='انصراف'
+ save.onclick=()=>{send('rights',{name:x.name,...read()});box.close()}
+ cancel.onclick=()=>box.close()
+ box.append(p,save,cancel);document.body.append(box);box.onclose=()=>box.remove();box.showModal()
+}

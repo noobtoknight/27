@@ -1,15 +1,18 @@
+if(process.argv.includes('--test'))process.env.LOCALAPPDATA=process.env.QA_27_DIR||require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'27-test-'))
 const fs=require('node:fs'),crypto=require('node:crypto'),http=require('node:http')
 const {WebSocketServer}=require('ws')
 const {ip,file,redirect,load,issue}=require('./tls.cjs')
 const {auth}=require('./accounts.cjs')
 const admin=require('./admin.cjs')
-const assets=new Map([['/admin','admin.html','text/html'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
+const hub=require('./hub.cjs')
+const assets=new Map([['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
 function serve(req,res){
  res.setHeader('Cache-Control','no-store')
- res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+ip+" ws://localhost ws://127.0.0.1; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+ res.setHeader('Content-Security-Policy',"default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+ip+" ws://localhost ws://127.0.0.1 ws://127.0.0.1:8976; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
  res.setHeader('Permissions-Policy','camera=(self), microphone=(self), geolocation=()')
  res.setHeader('Referrer-Policy','no-referrer')
  res.setHeader('X-Content-Type-Options','nosniff')
+ if(['/admin','/27-admin/','/wp-admin','/wp-admin/'].includes(req.url))return res.writeHead(302,{Location:'/27-admin'}).end()
  const entry=assets.get(req.url)
  if(!entry||!['GET','HEAD'].includes(req.method))return res.writeHead(404).end()
  res.writeHead(200,{'Content-Type':entry[1]+'; charset=utf-8'}).end(entry[0])
@@ -34,12 +37,11 @@ ws.on('connection',(s,req)=>{
  const timer=setTimeout(()=>s.terminate(),12000)
  let count=0,last=Date.now()
  if(req.url==='/manage')return admin(s,addr,room,timer)
- const other=()=>[...room].find(p=>p!==s)
- s.on('close',()=>{clearTimeout(timer);if(room.delete(s)&&room.size)send([...room][0],{type:'left'})})
+ s.on('close',()=>{clearTimeout(timer);if(room.delete(s)){hub.leave(s,room);hub.refresh(room)}})
  s.on('message',async(buf,binary)=>{
   if(s.readyState!==1)return
   if(Date.now()-last>1000){count=0;last=Date.now()}
-  if(binary||++count>80)return s.terminate()
+  if(binary||++count>180)return s.terminate()
   let m
   try{m=JSON.parse(buf)}catch{return s.terminate()}
   if(!m||typeof m.type!=='string')return s.terminate()
@@ -50,25 +52,29 @@ ws.on('connection',(s,req)=>{
    s.pending=true
    fail.set(addr,n+1)
    let result
-   try{result=await auth(m)}catch{return s.close(4010)}
+   try{
+    if(m.type==='moderator'&&typeof m.key==='string'&&await admin.verify(m.name,m.key)){
+     s.admin=true;result='◆ مدیر'
+    }else result=await auth(m)
+   }catch{return s.close(4010)}
    if(s.readyState!==1)return
    if(typeof result==='number')return s.close(result)
    fail.set(addr,Math.max(0,(fail.get(addr)||1)-1))
    if(m.type==='register')return s.close(4007)
    if([...room].some(p=>p.name===result))return s.close(4008)
-   if(room.size>=2)return s.close(4002)
+   const u=s.admin?{rank:'Admin',rights:31}:hub.profile(result)
+   if(!u||u.disabled)return s.close(4009)
    clearTimeout(timer)
-   s.name=result
-   room.add(s);send(s,{type:'ready'})
-   const p=other()
-   if(p){send(p,{type:'peer',name:s.name,offer:true});send(s,{type:'peer',name:p.name,offer:false})}
-  }else if(other()&&['offer','answer','ice','media'].includes(m.type)){
-   send(other(),{type:m.type,value:m.value})
+   Object.assign(s,{name:result,rank:u.rank,rights:u.rights})
+   room.add(s);hub.refresh(room)
+  }else{
+   try{await hub.handle(s,m,room)}catch{send(s,{type:'notice',text:'درخواست انجام نشد. دوباره تلاش کنید.'})}
   }
  })
 })
-wire(http.createServer(serve),['http://localhost','http://127.0.0.1']).listen(80,'127.0.0.1')
-if(!process.argv.includes('--local')){
+const test=process.argv.includes('--test')
+wire(http.createServer(serve),test?['http://127.0.0.1:8976']:['http://localhost','http://127.0.0.1']).listen(test?8976:80,'127.0.0.1')
+if(!test&&!process.argv.includes('--local')){
  const host='192.168.100.2'
  http.createServer(redirect).listen(80,host)
  let pair=load()

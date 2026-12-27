@@ -1,0 +1,66 @@
+const fs=require('fs'),path=require('path'),os=require('os'),assert=require('assert')
+const {chromium}=require(process.env.TEMP+'/RelayQA/node_modules/playwright-core')
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'27QA-'))
+process.env.QA_27_DIR=dir
+const proc=require('child_process').spawn(process.execPath,['server.cjs','--test'],{stdio:'inherit'})
+const url='http://127.0.0.1:8976'
+;(async()=>{
+ const b=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--no-proxy-server']})
+ try{
+ const pg=async(route='')=>{
+ const p=await b.newPage();p.setDefaultTimeout(4500);p.on('pageerror',e=>console.log('ERR',e.message))
+ p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,120))})
+ await p.goto(url+route);return p}
+ await new Promise(r=>setTimeout(r,1200))
+ const admin=await pg('/27-admin')
+ const k=fs.readFileSync(path.join(dir,'RelayPrivate','27-admin.txt'),'utf8').trim().split('Password: ')[1]
+ await admin.fill('#loginName','admin27');await admin.fill('#token',k);await admin.click('#auth button');await admin.waitForSelector('#panel')
+ console.log('admin OK')
+ await admin.fill('#quota','2');await admin.selectOption('#defaults select','Darling');await admin.click('#issue button');await admin.waitForSelector('#result')
+ const code=await admin.innerText('#code')
+ async function login(name,inv,route=''){
+  const p=await pg(route)
+  if(inv)await p.click('#mode')
+  await p.fill('#name',name);await p.fill('#key',route?k:'fake-password-27')
+  if(inv){await p.fill('#code',inv);await p.click('#submit');await p.waitForSelector('#codeLabel',{state:'hidden'})}
+  await p.click('#submit');await p.waitForSelector('#dash');return p
+ }
+ const a=await login('alpha',code),c=await login('bravo',code)
+ await admin.click('#refresh');await admin.locator('#list').getByText(/alpha.*bravo/).waitFor()
+ console.log('multi invite OK')
+ await a.click('#friendsBtn');await a.fill('#friend','bravo');await a.click('#request button');await c.click('#friendsBtn')
+ await c.getByText('پذیرش',{exact:true}).click()
+ await a.click('#dms button');await a.fill('#text','hi friend');await a.click('#chatForm button')
+ await c.click('#dms button');await c.getByText('hi friend').waitFor()
+ await a.click('#callFriend');await c.click('#accept')
+ await a.waitForSelector('#tiles .tile:nth-child(2)');await c.waitForSelector('#tiles .tile:nth-child(2)')
+ for(const p of [a,c]){await p.click('#mic');await p.click('#cam')}
+ const checkMedia=async p=>{await p.waitForFunction(()=>[...document.querySelectorAll('video')].some(v=>!v.muted&&v.videoWidth>0));console.log('media',await p.evaluate(async()=>Array.from((await [...peers.values()][0].getStats()).values()).filter(s=>s.type==='inbound-rtp').map(s=>[s.kind,s.bytesReceived])))}
+ await checkMedia(a);await checkMedia(c)
+ await a.click('#leave');await c.waitForSelector('#lobby')
+ await a.click('#new');await a.fill('#roomName','test permanent');await a.fill('#pass','testsecret');await a.check('#perm');await a.click('#create button.primary')
+ await a.waitForSelector('#call');const id=(await a.innerText('#title')).match(/\d{6}/)[0]
+ await c.click('#join');await c.fill('#roomId',id);await c.fill('#roomKey','bad');await c.click('#enter button.primary');await c.waitForFunction(()=>document.querySelector('#toast').textContent.includes('رمز اتاق'));console.log('bad pass',await c.innerText('#toast'))
+ await c.fill('#roomKey','testsecret');await c.click('#enter button.primary');await c.waitForSelector('#call')
+ await a.fill('#text','permanent message');await a.click('#chatForm button');await c.getByText('permanent message').waitFor()
+ const mod=await login('admin27',null,'/moderator')
+ await mod.click('#rooms button');await mod.waitForSelector('#tiles .tile:nth-child(3)')
+ await mod.click('#cam');await mod.click('#mic');await mod.waitForSelector('#mic.on');await mod.click('#rec');await c.click('#no');await mod.waitForSelector('#consent',{state:'hidden'});assert(await mod.evaluate(()=>!recording));console.log('decline OK');await mod.click('#rec');await a.click('#yes');await c.click('#yes');await mod.waitForFunction(()=>recording?.state==='recording')
+ await new Promise(r=>setTimeout(r,1600));const done=mod.waitForEvent('download');await mod.click('#no');const d=await done;console.log('record',fs.statSync(await d.path()).size);assert(fs.statSync(await d.path()).size>500)
+ for(const p of [mod,c,a])await p.click('#leave')
+ await a.click('#mine button');await a.getByText('permanent message').waitFor();console.log('history OK')
+ await admin.click('#hide');await admin.selectOption('#defaults select','Member');await admin.locator('#defaults input').nth(1).uncheck();await admin.locator('#defaults input').nth(2).uncheck()
+ await admin.click('#issue button');await admin.waitForSelector('#result')
+ const low=await login('limited',await admin.innerText('#code'))
+ await low.click('#new');await low.fill('#roomName','limited room');await low.click('#create button.primary')
+ await low.hover('#cam');await low.waitForSelector('#tip');assert(await low.isDisabled('#text'));console.log('restricted OK')
+ await low.evaluate(()=>send('message',{channel:room.id,text:'forbidden'}))
+ await low.waitForFunction(()=>document.querySelector('#toast').textContent.includes('سطح دسترسی'))
+ await low.click('#leave')
+ await low.click('#friendsBtn',{force:true}).catch(()=>{})
+ await low.waitForSelector('#lobby');console.log('server permissions OK')
+ await admin.click('[data-tab=users]');await admin.locator('.row').filter({hasText:'limited'}).getByText('سطح دسترسی').click()
+ await admin.selectOption('dialog select','Darling');await admin.getByText('ثبت تغییرات').click()
+ await low.waitForSelector('#gate');console.log('role update OK')
+ }finally{proc.kill();await b.close()}
+})().catch(e=>{console.log(e.message,e.stack?.split('\n').slice(-2));proc.kill();process.exitCode=1})
