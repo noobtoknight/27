@@ -12,3 +12,4 @@ ISC / MIT license text: /lucide-license.txt
 Converted into an SVG symbol sheet from @iconify-json/lucide.
 Persian fallback font: Vazirmatn (SIL Open Font License, /vazir-license.txt).
 IRANYekanX uses local installed fonts only.
+Outfit Latin variable font, Copyright 2021 The Outfit Project Authors. Supplied with the 27 design boards. SIL Open Font License 1.1 at /outfit-license.txt.

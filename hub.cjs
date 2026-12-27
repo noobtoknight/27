@@ -48,9 +48,15 @@ function sync(s,all){
  if(!s.sentSounds)soundSettings(s)
  const list=sql('SELECT id,owner,title,cap,permanent,secret IS NOT NULL AS locked FROM rooms WHERE permanent=0').all()
  const rooms=list.filter(r=>!r.locked||r.owner===s.name||s.admin||s.space?.id===r.id)
- for(const r of rooms)r.count=live.get(r.id)?.members.size||0
+ for(const r of rooms){
+  const users=live.get(r.id)?.members
+  r.count=users?.size||0
+  r.faces=[...users||[]].filter(u=>s.space?.id===r.id||profiles.read(u.name)?.presence!=='invisible').slice(0,4).map(u=>u.name)
+ }
  const friends=allowed(s,32)?contacts(s).map(f=>({...f,online:!!byName(all,f.name)&&profiles.read(f.name)?.presence!=='invisible'})):[]
- send(s,'home',{rooms,friends,profiles:identities(s,[s.name,...friends.map(f=>f.name),...rooms.map(r=>r.owner)]),name:s.name,rank:s.rank,rights:s.rights,admin:!!s.admin})
+ const last=sql('SELECT id,substr(body,1,100) AS body,at,sender FROM messages WHERE channel=? ORDER BY id DESC LIMIT 1')
+ if(allowed(s,4))for(const f of friends)if(f.accepted&&connected(s,f.name))f.last=last.get(dm(s.name,f.name))
+ send(s,'home',{rooms,friends,profiles:identities(s,[s.name,...friends.map(f=>f.name),...rooms.flatMap(r=>[r.owner,...r.faces])]),name:s.name,rank:s.rank,rights:s.rights,admin:!!s.admin})
 }
 function refresh(all,changed){
  for(const s of all)sync(s,all)
@@ -158,7 +164,31 @@ function validSdp(s,m){
   return dirs.length===1&&(allowed(s,i?2:1)||/^a=(recvonly|inactive)/.test(dirs[0]))
  })
 }
+// Scope search to the same friendships and memberships used to open a chat.
+function matches(s,m){
+ if(typeof m.q!=='string'||m.q.length>80||!Number.isSafeInteger(m.seq))return
+ const q=m.q.trim().toLowerCase().replace(/^@/,'')
+ if(!q||Date.now()-(s.lastLookup||0)<120)return
+ s.lastLookup=Date.now()
+ const contactsNow=contacts(s).filter(f=>f.accepted&&connected(s,f.name))
+ const scoped=sql('SELECT t.id,t.title,t.gid,c.title AS groupName FROM topics t JOIN channels c ON t.gid=c.id JOIN channel_members m ON m.gid=t.gid WHERE m.name=?').all(s.name)
+ const exact=profiles.resolve(q)
+ const names=[...new Set([exact,...contactsNow.map(f=>f.name)])].filter(Boolean).filter(n=>{
+  const p=profiles.read(n)
+  return p&&[p.display,p.handle].some(v=>v.toLowerCase().includes(q))
+ }).slice(0,10)
+ const topics=scoped.filter(t=>[t.title,t.groupName].some(v=>v.toLowerCase().includes(q))).slice(0,10)
+ const hits=[]
+ if(q.length>=2&&allowed(s,4)){
+  const find=sql('SELECT id,at,substr(body,1,140) AS body FROM (SELECT id,body,at FROM messages WHERE channel=? ORDER BY id DESC LIMIT 600) WHERE instr(lower(body),?)>0 ORDER BY id DESC LIMIT 3')
+  for(const entry of [...scoped,...contactsNow.map(f=>({id:dm(s.name,f.name),friend:f.name}))]){
+   for(const hit of find.all(entry.id,q))hits.push({...hit,entry})
+  }
+ }
+ send(s,'matches',{seq:m.seq,names,profiles:identities(s,names),topics,hits:hits.sort((a,b)=>b.id-a.id).slice(0,16)})
+}
 async function handle(s,m,all){
+ if(m.type==='search')return matches(s,m)
  if(['getProfile','saveProfile','profileNote','resetRoomProfile'].includes(m.type)){
   if(!s.profileWindow||Date.now()-s.profileWindow>60000){s.profileWindow=Date.now();s.profileOps=0}
   if(++s.profileOps>80)return send(s,'profileError',{text:'یک دقیقه دیگر تلاش کن.'})

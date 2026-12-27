@@ -52,7 +52,7 @@ const url='http://127.0.0.1:8976'
  await c.waitForSelector('#messages .emoji',{state:'visible'})
  await shot(c,'dm')
  assert(await c.isVisible('#channel'))
- await a.tap('#callFriend');await c.tap('#accept');await a.waitForSelector('#tiles .tile:nth-child(2)')
+ await a.tap('#voiceFriend');await c.tap('#accept');await a.waitForSelector('#tiles .tile:nth-child(2)')
  await a.tap('#cam');await a.waitForSelector('#cam.on')
  const video=await a.evaluate(()=>local.video.getSettings())
  console.log('low data camera',video.width,video.height,video.frameRate)

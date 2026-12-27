@@ -150,7 +150,7 @@ async function run(){
  })
  async function incoming(i){
   if(i)await a.click('#dms button')
-  await a.click('#callFriend')
+  await a.click('#voiceFriend')
   await c.waitForSelector('#ring[open]')
   await c.waitForFunction(i=>{
    const sound=rings[i]

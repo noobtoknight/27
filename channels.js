@@ -60,11 +60,12 @@ const community=(()=>{
    const initial=markOf(g)
    const quick=mark(btn(initial,open),g)
    quick.title=g.title;quick.setAttribute('aria-label',g.title);quick.classList.toggle('selected',current?.id===g.id)
-   rail.append(quick)
+   quick.append(node('bdi',g.title));rail.append(quick)
    const row=btn('',open),info=node('div')
    info.append(node('b',g.title),node('small',g.customRole||roleLabel(g.role)))
    row.append(mark(node('span',initial,'roomIcon'),g),info,symbol('chevron-left'));box.append(row)
   }
+  studio.spaces(groups,current?.id)
   if(!groups.length)empty(box,tr('هنوز کانالی نداری'),tr('یک کانال بساز یا با کد دعوت به کانال دوستانت بپیوند.'))
  }
  function clear(){
@@ -78,11 +79,22 @@ const community=(()=>{
   $('groupNav').replaceChildren()
   $('groupRail').querySelector('.selected')?.classList.remove('selected')
   $('channel').classList.remove('inGroup')
+  studio.spaces(groups,null)
  }
- function reset(){groups=[];clear();list()}
+ function reset(){groups=[];collapsed.clear();clear();list()}
+ const collapsed=new Set()
  function members(box){
   const g=current
-  box.append(node('h4',tr('اعضای کانال')+' — '+number(g.members.length)))
+  const heading=node('h4'),toggle=btn(tr('اعضای کانال')+' — '+number(g.members.length),()=>{
+   if(collapsed.has(g.id))collapsed.delete(g.id)
+   else collapsed.add(g.id)
+   render()
+  })
+  function render(){
+   const fold=collapsed.has(g.id)
+   toggle.setAttribute('aria-expanded',String(!fold));box.classList.toggle('foldMembers',fold)
+  }
+  decorate(toggle,'chevron-left');heading.append(toggle);box.append(heading);render()
   for(const p of g.members){
    const row=node('div',null,'person'),info=node('div'),face=avatar(p.name)
    face.classList.add(p.online?'online':'offline')
@@ -184,6 +196,10 @@ const community=(()=>{
     try{await navigator.clipboard.writeText(g.code);toast(tr('کپی شد.'))}catch{toast(g.code)}
    })
    line.append(code,copy)
+   const link=act('','messages-square',async()=>{
+    try{await navigator.clipboard.writeText(location.origin+'/#join/'+g.code);toast(tr('کپی شد.'))}catch{toast(g.code)}
+   })
+   link.title=tr('کپی لینک دعوت');link.setAttribute('aria-label',link.title);line.append(link)
    if(g.role==='owner'){
     const rotate=act('','refresh-cw',()=>{
      if(confirm(tr('کد قبلی کانال باطل شود؟')))request('groupRotate')
@@ -388,7 +404,7 @@ const community=(()=>{
  }
  function voice(on){
   syncCallView()
-  drawer(false);setupCallView();paint();directory();fitComposer()
+  drawer(false);setupCallView();paint();directory();fitComposer();studio.layout()
  }
  function speaker(m){
   const v=current?.calls.find(call=>call.id===m.room)

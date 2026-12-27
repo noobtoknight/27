@@ -43,7 +43,7 @@ async function main(){
  assert((await p.innerText('#toast')).includes('خروج'))
  console.log('Back: drawer, dialogs, settings, editor, emoji, DM, tabs, home OK')
  await p.tap('#navInbox');await p.tap('#threadList button')
- await p.tap('#callFriend');await peer.tap('#accept')
+ await p.tap('#voiceFriend');await peer.tap('#accept')
  const swap='.pairFocus .swapView'
  await p.waitForSelector(swap)
  for(const q of [p,peer]){await q.tap('#cam');await q.waitForSelector('#cam.on')}

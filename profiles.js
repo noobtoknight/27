@@ -136,8 +136,7 @@ function openProfile(name,scope='',edit=false){
 }
 $('myProfile').onclick=()=>openProfile(me.name)
 $('profileSettings').onclick=$('editMe').onclick=()=>openProfile(me.name,'',true)
-$('findUser').onclick=()=>{$('searchHandle').value='';$('profileFind').showModal();$('searchHandle').focus()}
-$('lookup').onsubmit=e=>{e.preventDefault();send('getProfile',{handle:$('searchHandle').value})}
+$('findUser').onclick=()=>studio.search()
 window.addEventListener('hashchange',()=>{if(me)paintSelf()})
 function profileEvent(m){
  if(m.type==='profileError'){
@@ -392,7 +391,8 @@ function editProfile(p,scope){
  $('pfLogin').textContent=tr('نام ورودت ')+me.name+tr(' می‌ماند. آیدی ۳ تا ۲۴ حرف، عدد، خط تیره یا زیرخط است.')
  for(const key of fields)$('pf'+key).value=p[key.toLowerCase()]
  $('pfTags').value=p.tags.join('، ')
- pfLinks.forEach((el,i)=>el.value=p.links[i]||'')
+ pfLinks.forEach((el,i)=>{el.value=p.links[i]||'';el.hidden=i>0&&!el.value})
+ $('moreLink').hidden=pfLinks.every(el=>!el.hidden)
  $('pfMinutes').value=p.until?'-1':'0'
  $('pfMinutes').firstElementChild.hidden=!p.until
  $('resetRoomProfile').hidden=!scope||!p.custom

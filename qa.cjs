@@ -40,7 +40,7 @@ const url='http://127.0.0.1:8976'
  await c.getByText('پذیرش',{exact:true}).click()
  await a.click('#dms button');await a.fill('#text','hi friend');await a.click('#emojiBtn');await a.click('#choices button:first-child');await a.click('#sendMsg')
  await c.click('#dms button');await c.getByText('hi friend').waitFor();await c.waitForSelector('#messages .emoji');console.log('emoji OK');assert(await a.isHidden('#panelOpen'))
- await a.click('#callFriend');await c.click('#accept')
+ await a.click('#voiceFriend');await c.click('#accept')
  await a.waitForSelector('#tiles .tile:nth-child(2)');await c.waitForSelector('#tiles .tile:nth-child(2)')
  for(const p of [a,c]){await p.click('#mic');await p.click('#cam')}
  const checkMedia=async p=>{await p.waitForFunction(()=>[...document.querySelectorAll('video')].some(v=>!v.muted&&v.videoWidth>0));console.log('media',await p.evaluate(async()=>Array.from((await [...peers.values()][0].getStats()).values()).filter(s=>s.type==='inbound-rtp').map(s=>[s.kind,s.bytesReceived])))}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+<defs><path id="star" d="M0-28Q3-2 23 0Q3 2 0 28Q-3 2-23 0Q-3-2 0-28Z"/></defs>
+<g stroke="#11151d" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 194h48m13-24v48m14-75v103m14-70v36m14-52v68m14-43v18m412-36v50m14-74v104m14-89v72m14-49v26m14-14h50" stroke-width="8"/>
+<path d="M164 208C128 1 415-44 477 136Q490 174 480 233" stroke-width="29"/>
+<path d="M164 208C128 1 415-44 477 136Q490 174 480 233" stroke="#f8f6ff" stroke-width="10"/>
+<g transform="rotate(-7 323 210)">
+<path d="M190 209 198 65Q199 46 217 53L283 94Q329 84 373 95L436 54Q455 42 457 65L465 211C477 350 176 349 190 209Z" fill="#b9a2ff" stroke-width="9"/>
+<path d="m219 117 2-38 34 24zm219 0-3-38-33 24z" fill="#ffb5d7" stroke="none"/>
+<g fill="#19152b" stroke="none"><ellipse cx="273" cy="187" rx="12" ry="17"/><ellipse cx="383" cy="187" rx="12" ry="17"/></g>
+<path d="M309 192q8 20 19 3 12 17 20-3" stroke-width="8"/>
+<path d="M245 207h15m136 0h15" stroke="#ff9cba" stroke-width="13"/>
+<path d="M164 167h27q21 0 21 24v54q0 26-23 26h-22q-36 0-36-55t33-49Zm326 0h-24q-21 0-21 24v54q0 26 23 26h22q36 0 36-55t-36-49Z" fill="#2ee6ff" stroke-width="9"/>
+<path d="M185 174v88m285-88v88" stroke-width="8"/>
+<path d="M480 265q-20 27-102 8" stroke-width="9"/><rect x="330" y="254" width="62" height="31" rx="15" fill="#171924" stroke-width="4"/>
+</g></g><g fill="#131621"><use href="#star" x="100" y="65"/><use href="#star" x="546" y="81"/><circle cx="142" cy="92" r="6"/><circle cx="577" cy="39" r="7"/></g></svg>

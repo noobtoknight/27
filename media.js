@@ -3,14 +3,17 @@ let people=[],recording,requesting=false
 function paint(){
  for(const [kind,id,label] of [['audio','mic',tr('میکروفون')],['video','cam',tr('وب‌کم')]]){
   $(id).textContent=label+(local[kind]?tr(' روشن'):tr(' خاموش'))
-  $(id).classList.toggle('on',!!local[kind]);decorate($(id),id==='mic'?(local[kind]?'mic':'mic-off'):(local[kind]?'video':'video-off'))
+  $(id).title=local[kind]?(kind==='audio'?tr('بی‌صدا کردن'):tr('خاموش کردن دوربین')):(kind==='audio'?tr('روشن کردن میکروفون'):tr('روشن کردن دوربین'))
+  $(id).setAttribute('aria-pressed',String(!!local[kind]));$(id).classList.toggle('on',!!local[kind]);decorate($(id),id==='mic'?(local[kind]?'mic':'mic-off'):(local[kind]?'video':'video-off'))
  }
  if(me&&tiles.has(me.name)){
   const v=tiles.get(me.name).querySelector('video')
   v.srcObject=new MediaStream(local.video?[local.video]:[]);v.className=local.video?'on':''
  }
- if(room)send('media',{audio:!!local.audio,video:!!local.video})
+ $('talk').hidden=!soundcheck.ptt()
+ if(room)send('media',{audio:!!local.audio?.enabled,video:!!local.video})
  speech.listen(local.audio)
+ studio.voice()
 }
 async function toggle(kind,id,bit){
  if(!room||!can(bit))return
@@ -20,10 +23,10 @@ async function toggle(kind,id,bit){
  try{
   if(local[kind]){local[kind].stop();delete local[kind]}
   else{
-   const stream=await navigator.mediaDevices.getUserMedia({[kind]:kind==='video'?videoSettings():{echoCancellation:true,noiseSuppression:true}})
+   const stream=await soundcheck.capture(kind)
    const t=stream.getTracks()[0]
    if(room!==session){t.stop();return}
-   local[kind]=t;t.onended=()=>{if(local[kind]===t){delete local[kind];paint()}}
+   local[kind]=t;if(kind==='audio')soundcheck.input(t);t.onended=()=>{if(local[kind]===t){delete local[kind];paint()}}
   }
   await Promise.all([...peers.values()].map(p=>p.senders[kind]?.replaceTrack(local[kind]||null)))
  }catch{local[kind]?.stop();delete local[kind];toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
@@ -61,7 +64,7 @@ async function connect(x){
   if(peers.get(name)!==p||!(x.rights&(e.track.kind==='audio'?1:2))){e.track.stop();return}
   p.stream.addTrack(e.track)
   const v=tiles.get(name).querySelector('video')
-  if(v.srcObject!==p.stream)v.srcObject=p.stream
+  if(v.srcObject!==p.stream){v.srcObject=p.stream;soundcheck.route(v)}
   v.play().catch(()=>{
    if(peers.get(name)===p&&v.paused)$('play').hidden=false
   })
@@ -82,6 +85,7 @@ function stopRecording(){
  recording=null;requesting=false;$('consent').hidden=true;$('yes').hidden=false
 }
 function mediaReset(keepMic=false){
+ soundcheck.resetCall()
  speech.stop()
  voicePing.stop()
  resetCallView()
