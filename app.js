@@ -80,7 +80,7 @@ compact.onchange=()=>membersOpen(!compact.matches)
 $('togglePeople').onclick=()=>membersOpen($('people').hidden)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){drawer(false);if(compact.matches)membersOpen(false)}})
 $('primary').addEventListener('pointerdown',()=>{if(compact.matches)membersOpen(false)})
-$('logout').onclick=()=>location.reload()
+$('sessionExit').onclick=$('logout').onclick=signOut
 $('back').onclick=()=>navigate(matchMedia('(max-width:800px)').matches&&dmName?'inbox':'lobby')
 $('new').onclick=()=>$('make').showModal()
 $('join').onclick=()=>$('find').showModal()
@@ -267,22 +267,40 @@ $('mode').onclick=()=>{
  $('mode').textContent=reg?'قبلاً ثبت‌نام کرده‌ام':'ثبت‌نام با کد دعوت'
 }
 let queue=Promise.resolve()
-$('login').onsubmit=e=>{
- e.preventDefault();if(ws)return
+function loginError(code){
+ $('login').hidden=false
+ toast(({4001:'اطلاعات ورود صحیح نیست.',4003:'یک دقیقه دیگر تلاش کن.',4004:'کد دعوت معتبر نیست یا اعتبار آن تمام شده.',4005:'نام کاربری ۳ تا ۲۴ حرف یا عدد و رمز حداقل ۱۰ کاراکتر باشد.',4006:'نام کاربری قبلاً ثبت شده.',4008:'این حساب روی دستگاه دیگری فعال است.',4009:'حساب تعلیق شده است.',4011:'نشست پایان یافت.',4013:'دسترسی تغییر کرد. دوباره وارد شو.',4014:'حساب در برگهٔ دیگری باز شد.'})[code]||'ارتباط قطع شد. صفحه را دوباره بارگذاری کن.')
+}
+$('login').onsubmit=async e=>{
+ e.preventDefault();if(ws||$('submit').disabled)return
+ $('submit').disabled=$('mode').disabled=true
+ try{
+  const result=await sessionRequest({type:mod?'moderator':reg?'register':'join',name:$('name').value,key:mod?$('key').value.trim():$('key').value,code:digits($('code').value)})
+  $('mode').disabled=false
+  if(result.registered){$('mode').click();$('code').value='';$('hint').textContent='حساب ساخته شد. ورود را بزن.';return}
+  if(!result.signedIn)return loginError(result.error)
+  $('key').value=''
+  connectAccount()
+ }catch{loginError()}finally{$('submit').disabled=$('mode').disabled=false}
+}
+sessionRequest().then(state=>{
+ if(mod?state.admin:state.signedIn)connectAccount()
+ else $('login').hidden=false
+}).catch(()=>loginError())
+function connectAccount(){
  const s=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/call')
- $('submit').disabled=true
- s.onopen=()=>send(mod?'moderator':reg?'register':'join',{name:$('name').value,key:mod?$('key').value.trim():$('key').value,code:digits($('code').value)})
+ s.onopen=()=>send('resume')
  s.onmessage=e=>{queue=queue.then(()=>{if(s===ws)return receive(JSON.parse(e.data))}).catch(()=>toast('ارتباط رسانه برقرار نشد. دوباره وارد اتاق شو.'))}
  s.onclose=e=>{
-  ws=null;$('submit').disabled=false
-  if(e.code===4007){$('mode').click();$('code').value='';$('hint').textContent='حساب ساخته شد. ورود را بزن.';return}
+  ws=null;$('login').hidden=false;$('submit').disabled=false
   if(me){
    $('panelBox').close();mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
    $('dash').hidden=true;$('gate').hidden=false;$('accountLine').replaceChildren();$('threadList').replaceChildren();$('ring').hidden=true
    $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren()
    me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
   }
-  toast(({4001:'اطلاعات ورود صحیح نیست.',4003:'یک دقیقه دیگر تلاش کن.',4004:'کد دعوت معتبر نیست یا اعتبار آن تمام شده.',4005:'نام کاربری ۳ تا ۲۴ حرف یا عدد و رمز حداقل ۱۰ کاراکتر باشد.',4006:'نام کاربری قبلاً ثبت شده.',4008:'این حساب قبلاً وارد شده است.',4009:'حساب تعلیق شده است.',4011:'نشست پایان یافت.',4013:'دسترسی تغییر کرد. دوباره وارد شو.'})[e.code]||'ارتباط قطع شد. دوباره وارد شو.')
+  $('sessionExit').hidden=[4009,4011,4013].includes(e.code)
+  loginError(e.code)
  }
 }
 window.addEventListener('pagehide',()=>{ws?.close();mediaReset()})

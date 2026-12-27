@@ -57,12 +57,28 @@ function render(){
  }
  if(!list.children.length)list.textContent=q?'نتیجه‌ای برای این جست‌وجو پیدا نشد.':'هنوز موردی ثبت نشده است.'
 }
-$('auth').onsubmit=e=>{e.preventDefault();signIn()}
+$('sessionExit').onclick=signOut
+$('auth').onsubmit=async e=>{
+ e.preventDefault()
+ const button=$('auth').querySelector('button')
+ if(button.disabled||socket)return
+ button.disabled=true
+ try{
+  const result=await sessionRequest({type:'moderator',name:$('loginName').value.trim(),key:$('token').value.trim()})
+  if(result.signedIn)signIn()
+  else $('error').textContent=result.error===4003?'یک دقیقه دیگر تلاش کنید.':'نام کاربری یا رمز اشتباه است.'
+ }catch{$('error').textContent='ارتباط با سرور برقرار نشد.'}
+ finally{button.disabled=false;$('token').value=''}
+}
+if(parent===window)sessionRequest().then(state=>{
+ if(state.admin)signIn()
+ else $('auth').hidden=false
+}).catch(()=>{$('auth').hidden=false})
 function signIn(ticket){
  if(socket)return
  $('error').textContent=''
  const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/manage')
- s.onopen=()=>{send('login',{name:$('loginName').value.trim(),token:ticket||$('token').value.trim()});$('token').value=''}
+ s.onopen=()=>ticket?send('login',{token:ticket}):send('resume')
  s.onmessage=e=>{
   data=JSON.parse(e.data)
   $('auth').hidden=true;$('panel').hidden=false
@@ -80,14 +96,15 @@ function signIn(ticket){
  s.onclose=e=>{
   socket=null;data=null;hide();$('list').replaceChildren();$('panel').hidden=true;$('auth').hidden=false
   if(parent!==window){parent.postMessage({closePanel:true},location.origin);return}
-  $('error').textContent=({4001:'نام کاربری یا رمز اشتباه است.',4003:'یک دقیقه دیگر تلاش کنید.',4012:'نشست پس از ۱۵ دقیقه عدم فعالیت بسته شد.',1000:''})[e.code]??'اتصال قطع شد. دوباره وارد شوید.'
+  $('sessionExit').hidden=[4001,4011].includes(e.code)
+  $('error').textContent=({4011:'نشست پایان یافت.',4001:'نام کاربری یا رمز اشتباه است.',4003:'یک دقیقه دیگر تلاش کنید.',4012:'پنل پس از ۱۵ دقیقه عدم فعالیت بسته شد. برای بازگشت صفحه را تازه کنید.',1000:''})[e.code]??'اتصال قطع شد. دوباره وارد شوید.'
  }
 }
 $('issue').onsubmit=e=>{e.preventDefault();if(!$('result').hidden&&!confirm('کد قبلی را ذخیره کردید؟'))return;send('create',{...defaults(),quota:Number($('quota').value),label:$('label').value,hours:Number($('hours').value)})}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent='کپی شد'}catch{$('copy').textContent='کد را دستی کپی کنید'}}
 $('hide').onclick=hide
 $('refresh').onclick=()=>send('list')
-$('exit').onclick=()=>{socket.close(1000);if(parent!==window)parent.postMessage({closePanel:true},location.origin);else location.replace('/27-admin')}
+$('exit').onclick=()=>{if(parent===window)return signOut();parent.postMessage({closePanel:true},location.origin)}
 $('search').oninput=render
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render();send('list')})
 window.addEventListener('pagehide',()=>socket?.close())
@@ -119,7 +136,7 @@ function editRole(x){
 if(parent!==window){
  document.querySelector('header a').hidden=true
  document.querySelector('a[href="/moderator"]').hidden=true
- $('auth').hidden=true
+ $('auth').hidden=true;$('exit').textContent='بستن پنل'
  window.addEventListener('message',e=>{
   if(e.origin===location.origin&&e.source===parent&&typeof e.data?.ticket==='string')signIn(e.data.ticket)
  })

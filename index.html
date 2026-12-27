@@ -1,11 +1,12 @@
 <!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>27 · خانه</title><link rel="icon" href="/27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/app.js"></script>
+<title>27 · خانه</title><link rel="icon" href="/27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script>
 <body><main id="gate">
-<img class="night" src="/night.webp" alt="" fetchpriority="high"><form id="login"><img width="54" height="54" src="/27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای دیدن اتاق‌ها و پیام‌هایت وارد شو.</p>
+<img class="night" src="/night.webp" alt="" fetchpriority="high"><form id="login" hidden><img width="54" height="54" src="/27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای دیدن اتاق‌ها و پیام‌هایت وارد شو.</p>
 <label id="userLabel">نام کاربری<input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" required></label>
 <label><span id="passwordLabel">رمز عبور</span><input id="key" dir="ltr" type="password" minlength="10" maxlength="128" required autocomplete="current-password"></label>
 <label hidden id="codeLabel">کد دعوت ۱۲ رقمی<input id="code" autocomplete="one-time-code" dir="ltr" maxlength="12" inputmode="numeric"></label>
 <button id="submit" class="primary">ورود</button><button type="button" class="ghost" id="mode">ثبت‌نام با کد دعوت</button>
+<button type="button" class="ghost" id="sessionExit" hidden>خروج از حساب در این مرورگر</button>
 <div class="loginLinks"><button type="button" id="loginPrivacy">حریم شخصی</button><a href="/27-admin">ورود مدیر</a></div></form></main>
 <div id="dash" hidden>
 <aside aria-label="ناوبری">
@@ -59,6 +60,7 @@
 <h3>ضبط تماس</h3>
 <p>ضبط داخل برنامه فقط در اتاق و با موافقت همه شروع می‌شود. هنگام ضبط همه نشانگر را می‌بینند و هر عضو می‌تواند ضبط را متوقف کند. فایل روی دستگاه مدیر دانلود می‌شود. این قابلیت در تماس خصوصی وجود ندارد.</p>
 <h3>روی این دستگاه</h3>
+<p>ورودت با کوکی این مرورگر تا ۳۰ روز و برای مدیر تا ۲۴ ساعت معتبر است. در دستگاه مشترک، پیش از بستن صفحه «خروج از حساب» را بزن. با رفرش به داشبورد برمی‌گردی و تماس قطع می‌شود.</p>
 <p>انتخاب مصرف اینترنت و ۲۴ ایموجی اخیر برای حساب تو در همین مرورگر می‌مانند.</p>
 <button id="clearRecent">پاک کردن فهرست ایموجی‌های اخیر</button><small id="clearStatus" role="status"></small>
 </article></dialog>

@@ -42,6 +42,7 @@ const url='http://127.0.0.1:8976'
  await a.tap('#clearRecent');await a.tap('#prefsBack');await a.tap('#prefsClose')
  await a.tap('#navFriends');await a.fill('#friend','admin27');await a.tap('#request button')
  const c=await pg();await c.fill('#name','admin27');await c.fill('#key',k);await c.tap('#submit');await c.waitForSelector('#dash')
+ await c.reload();await c.waitForSelector('#dash')
  await c.tap('#navFriends');await c.getByText('پذیرش',{exact:true}).tap()
  await a.tap('#navInbox');await a.waitForSelector('#threadList button');await a.tap('#threadList button')
  await c.tap('#navInbox');await c.tap('#threadList button')
@@ -71,6 +72,7 @@ const url='http://127.0.0.1:8976'
  await c.tap('#navSettings');await c.tap('#prefsAdmin');await c.frameLocator('#panelFrame').locator('#panel').waitFor()
  await shot(c,'sso');await c.tap('#panelClose')
  await shot(a,'small',['#navSettings','#navRooms','#new'])
+ await a.tap('#navSettings');await a.tap('#prefsLogout');await a.waitForSelector('#login');await a.reload();await a.waitForSelector('#login')
  assert.deepEqual(errors,[])
  console.log('mobile UI OK')
  }finally{proc.kill();await b?.close()}

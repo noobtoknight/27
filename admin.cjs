@@ -20,6 +20,7 @@ UPDATE rooms SET owner='admin27' WHERE owner='◆ مدیر';
 UPDATE messages SET sender='admin27' WHERE sender='◆ مدیر';
 PRAGMA user_version=2;
 COMMIT;`)
+const sessions=require('./sessions.cjs')
 const tickets=new Map()
 function grant(owner){
  if(!owner.admin||owner.readyState!==1)return
@@ -34,6 +35,7 @@ function consume(s,id){
  const owner=tickets.get(id)
  tickets.delete(id)
  if(!owner?.admin||owner.readyState!==1)return false
+ s.session=owner.session
  const end=()=>s.close(4012)
  owner.once('close',end)
  s.once('close',()=>owner.off('close',end))
@@ -66,7 +68,7 @@ function state(room){
  return {users,invites,
  events:db.prepare('SELECT * FROM events ORDER BY rowid DESC LIMIT 25').all()}
 }
-module.exports=function admin(s,addr,room,timer){
+module.exports=function admin(s,addr,room,timer,req){
  let ok=false,pending=false,idle,windowStart=Date.now(),count=0
  s.on('close',()=>{clearTimeout(timer);clearTimeout(idle)})
  s.on('message',async(buf,binary)=>{
@@ -82,22 +84,29 @@ module.exports=function admin(s,addr,room,timer){
     if(n>=6)return s.close(4003)
     if(pending)return s.close(4003)
     pending=true;attempts.set(addr,n+1)
-    if(action!=='login'||!(typeof token==='string'&&consume(s,token)||await verify(name,token)))return s.close(4001)
+    if(action==='resume'){
+     s.session=sessions.current(req)
+     if(s.session?.name!=='admin27')return s.close(4001)
+    }else if(action!=='login'||typeof token!=='string'||!consume(s,token))return s.close(4001)
     if(s.readyState!==1)return
     attempts.delete(addr)
     clearTimeout(timer);ok=true
-   }else if(['suspend','restore','kick','rights'].includes(action)&&name==='admin27')return s.close(4005)
+   }else if(s.session.expires<=Date.now())return s.close(4011)
+   else if(['suspend','restore','kick','rights'].includes(action)&&name==='admin27')return s.close(4005)
    else if(action==='create'&&valid&&Number.isInteger(hours)&&hours>=1&&hours<=8760&&Number.isInteger(quota)&&quota>=1&&quota<=1000&&typeof label==='string'){
     code=invite(hours,label.trim().slice(0,40),quota,rank,rights);target='•••• '+code.slice(-4)
    }else if(action==='rights'&&valid&&typeof name==='string'){
     db.prepare('UPDATE users SET rank=?,rights=? WHERE name=?').run(rank,rights,name)
+    sessions.revoke(name)
     for(const p of room)if(p.name===name)p.close(4013)
     target=name+' / '+rank
    }else if(action==='revoke'&&Number.isSafeInteger(id)){
     if(db.prepare('UPDATE invites SET used=2 WHERE rowid=? AND used=0').run(id).changes)target='#'+id
-   }else if(['suspend','restore','kick'].includes(action)&&typeof name==='string'){
+   }else if(s.session.expires<=Date.now())return s.close(4011)
+   else if(['suspend','restore','kick'].includes(action)&&typeof name==='string'){
     if(!db.prepare('SELECT 1 FROM users WHERE name=?').get(name))return s.close(4005)
     if(action!=='kick')db.prepare('UPDATE users SET disabled=? WHERE name=?').run(Number(action==='suspend'),name)
+    if(action!=='restore')sessions.revoke(name)
     if(action!=='restore')for(const p of room)if(p.name===name)p.close(action==='kick'?4011:4009)
     target=name
    }else if(action!=='list')return s.close(4005)

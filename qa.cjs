@@ -15,7 +15,8 @@ const url='http://127.0.0.1:8976'
  const admin=await pg('/27-admin')
  const k=fs.readFileSync(path.join(dir,'RelayPrivate','27-admin.txt'),'utf8').trim().split('Password: ')[1]
  await admin.fill('#loginName','admin27');await admin.fill('#token',k);await admin.click('#auth button');await admin.waitForSelector('#panel')
- console.log('admin OK')
+ await admin.reload();await admin.waitForSelector('#panel')
+ console.log('admin reload OK')
  await admin.fill('#quota','2');await admin.selectOption('#defaults select','Darling');await admin.click('#issue button');await admin.waitForSelector('#result')
  const code=await admin.innerText('#code')
  async function login(name,inv,route=''){
@@ -26,6 +27,11 @@ const url='http://127.0.0.1:8976'
   await p.click('#submit');await p.waitForSelector('#dash');return p
  }
  const a=await login('alpha',code),c=await login('bravo',code)
+ await a.reload();await a.waitForSelector('#dash');assert.strictEqual(await a.innerText('#username'),'alpha')
+ const session=(await a.context().cookies()).find(c=>c.name==='local27session')
+ assert(session.httpOnly&&session.sameSite==='Strict'&&session.expires>Date.now()/1000)
+ assert(!(await a.evaluate(()=>document.cookie)).includes(session.name))
+ console.log('member refresh and cookie OK')
  await admin.click('#refresh');await admin.locator('#list').getByText(/alpha.*bravo/).waitFor()
  console.log('multi invite OK')
  await a.click('#friendsBtn');await a.fill('#friend','bravo');await a.click('#request button');await c.click('#friendsBtn')
@@ -64,6 +70,10 @@ const url='http://127.0.0.1:8976'
  await low.waitForSelector('#lobby');console.log('server permissions OK')
  await admin.click('[data-tab=users]');await admin.locator('.row').filter({hasText:'limited'}).getByText('سطح دسترسی').click()
  await admin.selectOption('dialog select','Darling');await admin.getByText('ثبت تغییرات').click()
- await low.waitForSelector('#gate');console.log('role update OK')
+ await low.waitForSelector('#login');await low.reload();await low.waitForSelector('#login');console.log('role revocation OK')
+ await c.click('#logout');await c.waitForSelector('#login');await c.reload();await c.waitForSelector('#login')
+ assert(!(await c.context().cookies()).some(c=>c.name===session.name))
+ await admin.click('#exit');await admin.waitForSelector('#auth');await admin.reload();await admin.waitForSelector('#auth')
+ console.log('logout OK')
  }finally{proc.kill();await b.close()}
 })().catch(e=>{console.log(e.message,e.stack?.split('\n').slice(-2));proc.kill();process.exitCode=1})

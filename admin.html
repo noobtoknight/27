@@ -1,8 +1,8 @@
 <!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<link rel="icon" href="/27.svg"><title>مدیریت 27</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/icons.css"><script defer src="/icons.js"></script><script defer src="/admin.js"></script>
+<link rel="icon" href="/27.svg"><title>مدیریت 27</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/icons.css"><script defer src="/icons.js"></script><script defer src="/session.js"></script><script defer src="/admin.js"></script>
 <body><header><a href="/">بازگشت به اتاق</a><img src="/27.svg" width="44" alt="27"></header>
-<main><form id="auth"><img src="/27.svg" width="48" height="48" alt="27"><h1>ورود مدیر</h1><p>با حساب اختصاصی مدیر وارد شوید.</p>
-<label>نام کاربری مدیر<input id="loginName" autocomplete="username" autocapitalize="none" required dir="ltr"></label><label>رمز عبور<input id="token" dir="ltr" type="password" required autocomplete="current-password"></label><button class="accent">ورود به پنل</button></form>
+<main><form id="auth" hidden><img src="/27.svg" width="48" height="48" alt="27"><h1>ورود مدیر</h1><p>با حساب اختصاصی مدیر وارد شوید.</p>
+<label>نام کاربری مدیر<input id="loginName" autocomplete="username" autocapitalize="none" required dir="ltr"></label><label>رمز عبور<input id="token" dir="ltr" type="password" required autocomplete="current-password"></label><button class="accent">ورود به پنل</button><button type="button" id="sessionExit" hidden>خروج از حساب در این مرورگر</button></form>
 <p id="error" role="alert"></p>
 <section id="panel" hidden><div class="line"><h1>مدیریت 27</h1><div><button id="refresh">به‌روزرسانی</button> <button id="exit">خروج</button></div></div>
 <div class="stats"><div>اعضا<strong id="total"></strong></div><div>آنلاین<strong id="online"></strong></div><div>دعوت فعال<strong id="active"></strong></div></div>
