@@ -1,4 +1,13 @@
 const english={
+  "اتاق‌های صوتی": "Voice rooms",
+ "ساخت اتاق صوتی": "Create voice room",
+ "افراد، کانال‌ها، اتاق‌ها و پیام‌ها": "People, channels, rooms and messages",
+ "پیش‌نمایش": "Preview",
+ "آخرین پیام": "Latest message",
+ "گفتگوهای اخیر": "Recent chats",
+ "فعالیت دوستان": "Friend activity",
+ "کانال‌های فعال": "Active channels",
+ "درخواست‌های دوستی": "Friend requests",
  "صحبت": "Talk",
   "دوستات،": "Your people,",
  "فقط یک لمس دورتر.": "one tap away.",

@@ -12,7 +12,10 @@ const url='http://127.0.0.1:8976'
  p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,120))})
  await p.addInitScript(()=>localStorage.setItem('27-language','fa'))
   await p.goto(url+route);return p}
- await new Promise(r=>setTimeout(r,1200))
+ for(let n=0;n<100;n++){
+  try{if((await fetch(url)).ok)break}catch{}
+  await new Promise(r=>setTimeout(r,100))
+ }
  const admin=await pg('/27-admin')
  const k=fs.readFileSync(path.join(dir,'RelayPrivate','27-admin.txt'),'utf8').trim().split('Password: ')[1]
  await admin.fill('#loginName','admin27');await admin.fill('#token',k);await admin.click('#auth button');await admin.waitForSelector('#panel')

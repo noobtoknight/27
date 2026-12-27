@@ -15,7 +15,7 @@ const community=(()=>{
   groupCreate:['ساخت کانال','با کد دعوت، دوستانت را به این کانال اضافه کن.','ساخت کانال'],
   groupJoin:['پیوستن به کانال','کد را از مالک یا مدیر کانال بگیر.','پیوستن'],
   groupText:['ساخت چت‌روم','اعضای این کانال می‌توانند در این گفت‌وگو پیام بنویسند.','ساخت چت‌روم'],
-  groupVoice:['ساخت ویس','با خروج آخرین نفر، تماس بسته می‌شود.','ساخت و ورود']
+  groupVoice:['ساخت اتاق صوتی','با خروج آخرین نفر، تماس بسته می‌شود.','ساخت و ورود']
  }
  function form(type){
   drawer(false);mode=type
@@ -51,7 +51,25 @@ const community=(()=>{
  $('joinGroup').onclick=()=>form('groupJoin')
  $('groupsBtn').onclick=$('navGroups').onclick=()=>navigate('groups')
  $('groupDrawer').onclick=()=>drawer(true)
- $('quickVoice').onclick=()=>form('groupVoice')
+ function voiceOptions(){
+  const list=$('voiceOptions'),focus=document.activeElement?.dataset.call
+  list.replaceChildren()
+  for(const v of current.calls){
+   const b=act(v.title,'volume-2',()=>{
+    $('voicePicker').close()
+    request('groupVoice',{id:v.id})
+   })
+   b.disabled=v.id===room?.id||v.names.length>=v.cap
+   b.dataset.call=v.id
+   lifetimeTag(b,v)
+   b.append(node('small',number(v.names.length)+' / '+number(v.cap)))
+   list.append(b)
+   if(focus===v.id)b.focus({preventScroll:true})
+  }
+  if(!current.calls.length)list.append(node('p',uiLanguage==='fa'?'هنوز اتاق صوتی وجود ندارد.':'No voice rooms yet.'))
+ }
+ $('quickVoice').onclick=()=>{voiceOptions();$('voicePicker').showModal()}
+ $('newVoiceRoom').onclick=()=>{$('voicePicker').close();form('groupVoice')}
  function list(){
   const rail=$('groupRail'),box=$('groupList')
   rail.replaceChildren();box.replaceChildren()
@@ -69,7 +87,7 @@ const community=(()=>{
   if(!groups.length)empty(box,tr('هنوز کانالی نداری'),tr('یک کانال بساز یا با کد دعوت به کانال دوستانت بپیوند.'))
  }
  function clear(){
-  current=null;signature='';editing=null;query=''
+  $('voicePicker').close();current=null;signature='';editing=null;query=''
   $('groupManage').hidden=true;$('spaceLabel').hidden=false
   $('groupManage').replaceChildren();$('groupManage').title=''
   for(const id of ['panelTabs','groupPanelTitle','channelMark'])$(id).replaceChildren()
@@ -391,13 +409,14 @@ const community=(()=>{
     side.append(profileLink(row,name))
    }
   }
-  side.append(act(tr('ساخت ویس'),'circle-plus',()=>form('groupVoice'),'addVoice'))
+  side.append(act(tr('ساخت اتاق صوتی'),'circle-plus',()=>form('groupVoice'),'addVoice'))
   const t=g.topics.find(x=>x.id===channel)
   if(t){
    $('title').textContent='# '+t.title
    $('text').placeholder=tr('پیام در ')+'#'+t.title+'…'
   }
-  $('groupDrawer').textContent=inCallView()?room.title:g.title;decorate($('groupDrawer'),inCallView()?'volume-2':'hash')
+  $('groupDrawer').textContent=g.title;decorate($('groupDrawer'),'hash')
+  if($('voicePicker').open)voiceOptions()
   $('quickVoice').hidden=false
   if($('groupPanel').open)panel()
   if(viewing(room?.gid))for(const [name,tile] of tiles)updateEject(tile,people.find(p=>p.name===name))
@@ -439,7 +458,7 @@ const community=(()=>{
   }
   if(!current||current.id!==m.gid)return
   $('groupForm').close()
-  first=null;$('messages').replaceChildren();$('older').hidden=true
+  first=null;chatPosition.reset();$('messages').replaceChildren();$('older').hidden=true
   if(channel!==m.id){
    $('text').value='';$('floatFeed').replaceChildren()
   }

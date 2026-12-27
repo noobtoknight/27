@@ -251,5 +251,5 @@ module.exports=function({live,send,deny,identities,enter,leave,history}){
   if(!user||!other)return false
   return user.role==='owner'||other.role==='member'&&(user.role==='mod'||!other.badge&&(permits(user,VOICE)||s.space.owner===s.name))
  }
- return {handle,list,update,clear,chat,presence,moderate}
+ return {handle,list,update,clear,chat,presence,moderate,belongs:role}
 }

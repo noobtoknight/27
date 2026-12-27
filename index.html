@@ -20,27 +20,27 @@
 <button id="myProfile" data-icon="user-round">پروفایل من</button><button id="settingsOpen">تنظیمات</button><button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
 <h4>اتاق‌های من</h4><div id="mine"></div></div>
 <div class="profile"><div class="avatar" id="initial"></div><div><b id="username"></b><small id="rank"></small></div><button aria-label="ویرایش پروفایل" id="profileSettings" title="ویرایش پروفایل" data-icon="settings"></button></div></div></aside><button id="scrim" aria-label="بستن فهرست"></button>
-<main id="content"><header><button id="menu" aria-label="منو" aria-expanded="false"></button><b id="breadcrumb">خانه</b><span id="connection">متصل</span><button id="findUser" data-icon="search" aria-label="جست‌وجوی کاربر با آیدی" title="جست‌وجوی کاربر با آیدی"></button><button id="togglePeople" title="فهرست اعضا" aria-label="فهرست اعضا" aria-expanded="true"></button></header>
-<div id="voiceDock" hidden><button id="resumeVoice" title="بازگشت به تماس" data-icon="volume-2"><span><small>بازگشت به تماس</small><bdi></bdi></span></button></div>
+<main id="content"><div id="callAnnouncement" class="aural" role="status" aria-atomic="true"></div><header><button id="menu" aria-label="منو" aria-expanded="false"></button><b id="breadcrumb">خانه</b><span id="connection">متصل</span><button id="findUser" data-icon="search" aria-label="جست‌وجوی کاربر با آیدی" title="جست‌وجوی کاربر با آیدی"></button><button id="togglePeople" title="فهرست اعضا" aria-label="فهرست اعضا" aria-expanded="true"></button></header>
+<div id="voiceDock" hidden><button id="resumeVoice" title="بازگشت به تماس" data-icon="volume-2"><span><small>بازگشت به تماس</small><bdi></bdi><small id="dockStatus"></small></span></button></div>
 <nav id="spaceStrip" aria-label="کانال‌ها"></nav><div id="workspace"><div id="primary">
 <section id="lobby">
 <div class="line"><div><h1 id="greet">اتاق‌ها</h1><p class="roomLead">به یک اتاق بپیوند یا دوستانت را با کد شش‌رقمی دعوت کن.</p></div><div class="actions"><button id="join">ورود با کد</button><button id="new" data-bit="8" class="primary">ساخت اتاق</button></div></div>
 <div class="toolbar"><div id="tabs"><button data-scope="all" aria-pressed="true">همه</button><button data-scope="live" aria-pressed="false">فعال</button><button data-scope="mine" aria-pressed="false">اتاق‌های من</button></div><input placeholder="جست‌وجوی نام یا کد" aria-label="جست‌وجوی اتاق" id="filter"></div>
-<div id="rooms"></div></section>
+<div id="rooms"></div><div id="highlights" hidden></div></section>
 <section id="groups" hidden>
 <div class="line"><h1>کانال‌ها</h1><div class="actions"><button id="joinGroup" data-icon="key-round">پیوستن</button><button id="createGroup" class="primary" data-icon="circle-plus">ساخت کانال</button></div></div>
 <div id="groupList"></div></section>
-<section hidden id="social"><h1>دوستان</h1><div class="segmented" id="friendTabs"><button data-friends="all" aria-pressed="true">همه</button><button data-friends="online">آنلاین</button><button data-friends="pending">درخواست‌ها</button></div><form id="request" class="line"><input aria-label="آیدی دوست" id="friend" dir="ltr" autocapitalize="none" placeholder="@username" required maxlength="25"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
+<section hidden id="social"><h1>دوستان</h1><div class="segmented" id="friendTabs"><button data-friends="all" aria-pressed="true">همه</button><button data-friends="online">آنلاین</button><button data-friends="pending">درخواست‌ها</button></div><form id="request" class="line"><input aria-label="آیدی دوست" id="friend" dir="ltr" autocapitalize="none" placeholder="@username" required maxlength="25"><button class="primary">ارسال درخواست</button></form><section id="pendingBox" hidden><h3>درخواست‌های دوستی</h3><div id="pendingList"></div></section><h3 id="acceptedTitle" hidden>دوستان</h3><div id="contacts"></div></section>
 <section id="inbox" hidden><h1>پیام‌های خصوصی</h1><input type="search" dir="auto" id="filterThread" aria-label="جست‌وجوی گفتگو" placeholder="جست‌وجوی گفتگو"><div id="threadList"></div></section>
 <section hidden id="channel">
 <div class="line"><h2 id="title"></h2><button id="foldChat" aria-controls="chat" aria-expanded="true" hidden></button><button id="fullCall" aria-pressed="false" hidden></button><button id="share" aria-label="کپی کد" title="کپی کد">کپی کد</button><button id="voiceFriend" title="تماس صوتی" aria-label="تماس صوتی" data-icon="phone" hidden></button><button id="callFriend" title="تماس خصوصی" class="primary" data-bit="64" hidden>تماس خصوصی</button><button id="back" title="بازگشت" aria-label="بازگشت">بازگشت</button></div>
-<div id="groupBar" hidden><button id="groupDrawer" data-icon="messages-square"></button><button id="quickVoice" data-icon="volume-2">ساخت ویس</button></div>
-<div id="call"><div id="voiceHeading"><bdi id="voiceTitle"></bdi><small id="liveCount"></small></div><output id="latency" dir="ltr" hidden><i></i><span></span></output><div id="tiles"></div><div id="floatFeed" aria-live="polite"></div><div id="controls">
+<div id="groupBar" hidden><button id="groupDrawer" data-icon="messages-square"></button><button id="quickVoice" aria-haspopup="dialog" data-icon="volume-2">اتاق‌های صوتی</button></div>
+<div id="call"><div id="voiceHeading"><bdi id="voiceTitle"></bdi><small id="liveCount"></small><small id="micState"></small></div><output id="latency" dir="ltr" hidden><i></i><span></span></output><div id="tiles"></div><div id="floatFeed" aria-live="polite"></div><div id="controls" role="group">
 <button id="mic" title="میکروفون" data-bit="1">میکروفون خاموش</button><button id="talk" hidden data-icon="audio-lines" aria-label="نگه‌دار و صحبت کن" title="نگه‌دار و صحبت کن">صحبت</button><button id="cam" title="وب‌کم" data-bit="2">وب‌کم خاموش</button><button id="play" title="پخش صدا" hidden>پخش صدا</button>
 <button id="screenShare" aria-label="اشتراک صفحه" title="اشتراک صفحه" hidden></button><button id="rec" title="درخواست ضبط" hidden>درخواست ضبط</button><button id="leave" title="ترک تماس" class="danger">ترک تماس</button></div>
 <div hidden id="consent" role="status" aria-live="assertive"><span id="question"></span> <button id="yes">موافقم</button> <button id="no">توقف / رد</button></div></div>
-<div id="chat"><div id="picker" hidden><div id="categories"></div><div id="choices"></div><div class="credit"><span id="categoryName"></span><a href="/credits.txt" target="_blank" rel="noopener">Twemoji · CC BY 4.0</a></div></div><button id="older" hidden>پیام‌های قبلی</button><div id="messages"></div>
-<form id="chatForm" data-bit="4"><button type="button" id="emojiBtn" data-bit="4" aria-label="ایموجی" aria-expanded="false"></button><textarea aria-label="متن پیام" rows="1" id="text" enterkeyhint="send" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"></textarea><button id="sendMsg" title="ارسال پیام" aria-label="ارسال پیام" data-bit="4" class="primary">ارسال</button></form></div>
+<div id="chat"><div id="picker" hidden><div id="categories"></div><div id="choices"></div><div class="credit"><span id="categoryName"></span><a href="/credits.txt" target="_blank" rel="noopener">Twemoji · CC BY 4.0</a></div></div><button id="older" hidden>پیام‌های قبلی</button><div id="messages"></div><button id="jumpLatest" hidden>آخرین پیام</button><div id="writeTo" hidden></div>
+<form id="chatForm" data-bit="4"><button type="button" id="emojiBtn" data-bit="4" aria-label="ایموجی" aria-expanded="false"></button><textarea aria-label="متن پیام" rows="1" id="text" aria-describedby="writeTo" enterkeyhint="send" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"></textarea><button id="sendMsg" title="ارسال پیام" aria-label="ارسال پیام" data-bit="4" class="primary">ارسال</button></form></div>
 </section></div><div id="people"><div id="dmDetails" hidden></div><div id="personList"></div></div></div>
 <nav id="mobileNav" aria-label="دسترسی سریع">
 <button id="navRooms" aria-current="page">اتاق‌ها</button>
@@ -83,6 +83,9 @@
 <dialog id="devices" aria-labelledby="devicesTitle">
 <div class="pfHead"><h2 id="devicesTitle">صدا و تصویر</h2><button class="pfIcon cancel" data-icon="x" aria-label="بستن"></button></div>
 <div class="deviceGrid"><section>
+<label class="prefRow">ورود بی‌صدا<input id="joinMuted" type="checkbox" role="switch"></label>
+<label class="prefRow">نگه‌دار و صحبت کن<input id="ptt" type="checkbox" role="switch"></label>
+<p id="talkHelp" hidden>میکروفون را روشن کن و برای صحبت کلید فاصله یا دکمهٔ صحبت را نگه دار.</p>
 <label>میکروفون<select id="inputAudio"></select></label>
 <div class="meter" aria-hidden="true"><div id="level"></div></div>
 <button id="testMic" data-icon="mic">آزمایش میکروفون</button>
@@ -94,11 +97,9 @@
 </section><section>
 <label class="prefRow">کاهش نویز<input id="noise" type="checkbox" role="switch"></label>
 <label class="prefRow">حذف اکو<input id="echo" type="checkbox" role="switch"></label>
-<label class="prefRow">ورود بی‌صدا<input id="joinMuted" type="checkbox" role="switch"></label>
-<label class="prefRow">نگه‌دار و صحبت کن<input id="ptt" type="checkbox" role="switch"></label>
-<p id="talkHelp" hidden>میکروفون را روشن کن و برای صحبت کلید فاصله یا دکمهٔ صحبت را نگه دار.</p>
 <small>تغییر دستگاه ورودی از دفعهٔ بعد که آن را روشن کنی اعمال می‌شود.</small>
 </section></div><p role="status" id="deviceMessage"></p></dialog>
+<dialog id="voicePicker" aria-labelledby="vpHeading"><div class="pfHead"><h2 id="vpHeading">اتاق‌های صوتی</h2><button class="pfIcon cancel" aria-label="بستن" data-icon="x"></button></div><div id="voiceOptions"></div><button id="newVoiceRoom" data-icon="circle-plus">ساخت اتاق صوتی</button></dialog>
 <dialog id="groupForm" aria-labelledby="groupFormTitle">
 <form id="groupSubmit"><h2 id="groupFormTitle"></h2>
 <label id="groupTitleField">نام<input id="groupTitle" maxlength="42" autocomplete="off" dir="auto"></label>
@@ -123,13 +124,13 @@
 </dialog>
 <dialog id="profileFind" aria-label="جست‌وجوی کاربر">
  <div class="pfHead"><h2>جست‌وجو</h2><button class="pfIcon pfClose" aria-label="بستن" data-icon="x"></button></div>
- <form id="lookup"><label>افراد، اتاق‌ها و پیام‌ها<input id="searchHandle" dir="auto" required placeholder="نام، آیدی یا متن پیام" maxlength="80" autocomplete="off" autocapitalize="none"></label><button class="primary" data-icon="search">جست‌وجو</button></form>
-<div id="searchTabs" class="segmented"><button data-kind="all" aria-pressed="true">همه</button><button data-kind="people">افراد</button><button data-kind="rooms">اتاق‌ها</button><button data-kind="messages">پیام‌ها</button></div>
+ <form id="lookup"><label>افراد، کانال‌ها، اتاق‌ها و پیام‌ها<input id="searchHandle" dir="auto" required placeholder="نام، آیدی یا متن پیام" maxlength="80" autocomplete="off" autocapitalize="none"></label><button class="primary" data-icon="search">جست‌وجو</button></form>
+<div id="searchTabs" class="segmented"><button data-kind="all" aria-pressed="true">همه</button><button data-kind="people">افراد</button><button data-kind="channels">کانال‌ها</button><button data-kind="rooms">اتاق‌ها</button><button data-kind="messages">پیام‌ها</button></div>
 <div id="searchHits" aria-live="polite"></div>
 </dialog>
 <dialog id="profileEdit" aria-labelledby="editTitle">
  <form id="profileForm">
-  <div class="pfHead"><h2 id="editTitle">ویرایش پروفایل</h2><button class="pfIcon pfClose" type="button" aria-label="بستن" data-icon="x"></button></div>
+  <div class="pfHead"><h2 id="editTitle">ویرایش پروفایل</h2><button id="previewToggle" type="button" aria-controls="pfPreview" aria-expanded="false">پیش‌نمایش</button><button class="pfIcon pfClose" type="button" aria-label="بستن" data-icon="x"></button></div>
   <div id="pfBody">
    <div id="pfPreview"><div id="previewCard"></div></div>
    <div id="pfFields">

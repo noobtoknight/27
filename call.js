@@ -21,13 +21,12 @@ function pinButton(person){
  return b
 }
 function foldChat(hide){
- const box=$('messages'),end=box.scrollTop+box.clientHeight>=box.scrollHeight-60
  $('chat').hidden=hide;$('channel').classList.toggle('folded',hide)
  $('foldChat').setAttribute('aria-expanded',String(!hide))
  toolIcon($('foldChat'),hide?tr('باز کردن چت'):tr('جمع کردن چت'),hide?'M3 4h18v13H9l-6 4z M8 12l4-4 4 4':'M3 4h18v13H9l-6 4z M8 9l4 4 4-4')
  if(hide){closeEmoji();$('text').blur()}
  else{
-  if(unreadChat||end)requestAnimationFrame(()=>box.scrollTop=box.scrollHeight)
+  requestAnimationFrame(chatPosition.restore)
   unreadChat=0;delete $('foldChat').dataset.unread;$('floatFeed').replaceChildren()
  }
  arrangeCall()

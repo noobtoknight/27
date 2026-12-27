@@ -1,0 +1,185 @@
+const fs=require('fs'),path=require('path'),os=require('os'),assert=require('assert/strict')
+const root=process.cwd(),out=path.join(os.tmpdir(),'QA27-after','shots'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'qa27-walk-'))
+fs.mkdirSync(out,{recursive:true})
+process.env.LOCALAPPDATA=process.env.QA_27_DIR=dir
+const {chromium}=require(process.env.TEMP+'/RelayQA/node_modules/playwright-core')
+const {invite,auth,db}=require(root+'/accounts.cjs')
+const wait=ms=>new Promise(r=>setTimeout(r,ms))
+const url='http://127.0.0.1:8976'
+const names=['nika','sara','arvin','raya','saman','tara','pouya']
+const paint=['#7058c7','#168873','#126299','#a9446c','#895931','#237e96','#ae5a26']
+const key=require('crypto').randomBytes(16).toString('hex')
+const run=(q,...params)=>db.prepare(q).run(...params)
+let server,b,metrics=[],errors=[]
+async function login(name,isMobile=false,admin=false){
+ const p=await b.newPage({viewport:isMobile?{width:390,height:844}:{width:1440,height:900},isMobile,hasTouch:isMobile,deviceScaleFactor:1})
+ p.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
+ p.setDefaultTimeout(6400)
+ if(isMobile)await p.addInitScript(()=>{if(!localStorage.getItem('27-language'))localStorage.setItem('27-language','fa')})
+ await p.goto(url+(admin?'/27-admin':''))
+ await p.locator(admin?'#auth':'#login').waitFor()
+ if(admin){
+  const k=fs.readFileSync(path.join(dir,'RelayPrivate','27-admin.txt'),'utf8').trim().split('Password: ')[1].trim()
+  await p.fill('#loginName','admin27');await p.fill('#token',k);await p.click('#auth button.accent');await p.waitForSelector('#panel');await p.click('[data-tab=users]');await p.waitForSelector('#list .row')
+ }else{
+  await p.fill('#name',name);await p.fill('#key',key);await p.click('#submit');await p.waitForSelector('#dash')
+ }
+ return p
+}
+async function shot(p,n,sel){
+ await p.waitForSelector(sel);await p.evaluate(()=>document.fonts.ready);await wait(430)
+ const size=p.viewportSize(),file=n+(size.width<600?'-mobile':'-desktop')+'.png'
+ let m=await p.evaluate(()=>{
+  const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0
+  const root=document.querySelector('dialog[open]:last-of-type')||document.querySelector('dialog[open]')||document.body
+  const targets=[...root.querySelectorAll('button,[role=button],input,select')].filter(visible).map(e=>{const r=e.getBoundingClientRect();return [e.id||e.innerText.slice(0,20)||e.className,Math.round(r.width),Math.round(r.height),e.getAttribute('aria-label')||e.title||e.innerText.slice(0,28)]})
+  return {lang:document.documentElement.lang,overflow:[...document.querySelectorAll('body,#dash,#lobby,#channel,#chat,#controls,#chatForm,#mobileNav,#panel,#groupPanel,dialog[open]')].filter(e=>visible(e)&&e.scrollWidth-e.clientWidth>2).map(e=>e.id),targets}
+ })
+ metrics.push({file,...m});fs.writeFileSync(path.dirname(out)+'/metrics.json',JSON.stringify(metrics,null,2))
+ await p.screenshot({path:out+'/'+file});console.log(file,JSON.stringify(m.overflow))
+}
+async function checkCorners(page){
+ await page.waitForSelector('#messages .bubble.outgoing')
+ await page.waitForSelector('#messages .bubble:not(.outgoing)')
+ const results=await page.locator('#messages .bubble').evaluateAll(rows=>rows.map(row=>{
+  const [avatar,body]=row.children,css=getComputedStyle(body)
+  const left=avatar.getBoundingClientRect().left<body.getBoundingClientRect().left
+  const side=row.classList.contains('outgoing')?'out':'in'
+  return {side,avatar:row.classList.contains('continuation')?null:left?'left':'right',
+   tip:parseFloat(css.borderBottomLeftRadius)<parseFloat(css.borderBottomRightRadius)?'left':
+    parseFloat(css.borderBottomRightRadius)<parseFloat(css.borderBottomLeftRadius)?'right':null}
+ }))
+ const bySide={}
+ for(const r of results)if(r.avatar)bySide[r.side]=r.avatar
+ assert(bySide.in&&bySide.out&&bySide.in!==bySide.out)
+ for(const r of results)assert.equal(r.tip,bySide[r.side])
+ console.log('Bubble corners face avatars',page.viewportSize().width,await page.getAttribute('html','dir'),bySide)
+}
+async function main(){
+ const code=invite(1,'Studio',8,'Member')
+ for(const [i,name] of names.entries()){
+  assert.equal(await auth({name,key,code,type:'register'}),name)
+  const data={display:['Nika','سارا','Arvin','رایا','Saman','Tara','پویا'][i],theme:paint[i],solid:paint[i],accent:'#e5a5d6',status:['🎧 Editing the next episode','☕ در حال تدوین','📷 Out shooting','🎬 فیلم کوتاه','','',''][i],bio:['I make short films and collect old cameras.','صدابردار و عاشق فیلم‌های کوتاه'][i]||'',tags:['Film','Photography','Tehran']}
+  run('UPDATE profiles SET data=? WHERE name=?',JSON.stringify(data),name)
+ }
+ for(let i=0;i<2;i++)for(let j=i+1;j<names.length;j++){
+  const [a,c]=[names[i],names[j]].sort()
+  run('INSERT INTO friends VALUES(?,?,?,?)',a,c,names[j],j===6?0:1)
+ }
+ server=require('child_process').spawn(process.execPath,['server.cjs','--test'],{stdio:'inherit'})
+ for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break}catch{}await wait(100)}
+ for(const [i,title] of ['Studio 27','فیلم کوتاه','Game Night'].entries()){
+  const gid='g:'+i
+  run('INSERT INTO channels VALUES(?,?,?)',gid,title,require('crypto').randomBytes(6).toString('hex').toUpperCase())
+  run('INSERT INTO channel_settings VALUES(?,?,?,?)',gid,paint[i],['S','ف','G'][i],'Our weekly edit room')
+  for(const [j,n] of names.entries())run('INSERT INTO channel_members VALUES(?,?,?)',gid,n,j===i?'owner':j===1?'mod':'member')
+  for(const t of ['general','ideas','screenings'])run('INSERT INTO topics VALUES(?,?,?)','t:'+i+t,gid,t)
+  run('INSERT INTO channel_voice VALUES(?,?,?,?,?)','v:'+i,gid,'Lounge','nika',6)
+  run('INSERT INTO channel_roles VALUES(?,?,?,?,?)',gid,'role:cut','Editors','#cf508e',6)
+ }
+ const msg=(ch,n,t,mins)=>run('INSERT INTO messages(channel,sender,body,at) VALUES (?,?,?,?)',ch,n,t,Date.now()-mins*60000)
+ for(const [i,[n,t]] of [['nika','Who’s joining the screening tonight?'],['arvin','I can make it after 8.'],['sara','من ساعت هشت و نیم می‌رسم.'],['sara','نسخهٔ جدید فیلم رو با زیرنویس آوردم 🎬'],['raya','عالیه! صدا رو هم چک کنیم؟'],['nika','Yes, let’s meet in Lounge first.'],['arvin','I’ll bring headphones 🎧']].entries())msg('t:0general',n,t,18-i*2)
+ for(const [i,[n,t]] of [['sara','نیکا، تدوین نسخهٔ دوم فیلم تموم شد؟'],['nika','Yes! Just finished the last scene.'],['nika','I left the street sounds in this time.'],['sara','خوبه، این‌طوری حس شهر بیشتر می‌شه.'],['nika','Want to watch it together?'],['sara','آره، چند دقیقه دیگه بهت زنگ می‌زنم ☕']].entries())msg('dm:nika:sara',n,t,15-i*2)
+ for(const n of names.slice(0,2))for(const [i,t] of ['I’ll bring headphones.','فیلم رو کجا ببینیم؟','That was fun!','See you tomorrow.'].entries())msg('dm:'+ [n,names[i+2]].sort().join(':'),names[i+2],t,38+25*i)
+ b=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--no-proxy-server']})
+ const a=await login('nika'),c=await login('sara',true),d=await login('arvin'),e=await login('raya')
+ for(const [p,title] of [[d,'Photo walk'],[e,'کافه شبانه']]){
+  await p.click('#new');await p.fill('#roomName',title);await p.click('#create button.primary');await p.waitForSelector('#call')
+ }
+ const both=async(n,s)=>{await shot(a,n,s);await shot(c,n,s)}
+ const hit=async(s,t=s)=>{await a.locator(s).first().click();await c.locator(t).first().tap()}
+ const checkEnd=async(p,step)=>{
+  await wait(230)
+  const gap=await p.locator('#messages').evaluate(box=>box.scrollHeight-box.scrollTop-box.clientHeight)
+  console.log(step,'gap',gap)
+  assert(Math.abs(gap)<2,step)
+ }
+ await both('01-rooms','#rooms .roomRow:nth-child(2)')
+ await hit('#new');await both('02-create','#make');await hit('#make .cancel')
+ await hit('#groupsBtn','#navGroups');await both('03-spaces','#groupList button')
+ await hit('#groupList button');await both('04-chat','#messages .bubble:nth-child(7)')
+ await c.tap('#menu');await shot(c,'05-menu','#groupManage')
+ await a.click('#groupManage');await a.click('[data-section=roles]');await shot(a,'05-roles','.roleLine')
+ await a.click('#groupPanel .cancel')
+ await c.tap('#closeNav')
+ await checkEnd(a,'before')
+ await a.click('.voiceLink')
+ await c.tap('#quickVoice');await shot(c,'05-picker','#voiceOptions button')
+ await c.tap('#voiceOptions button');await a.waitForSelector('#tiles .tile:nth-child(2)');await c.waitForSelector('#tiles .tile:nth-child(2)')
+ await a.click('#mic');await a.waitForSelector('#mic.on')
+ await both('06-voice','#call')
+ for(const p of [a,c])await checkEnd(p,'join')
+ await c.fill('#text','الان همه توی اتاقن؟');await c.tap('#sendMsg')
+ await a.waitForSelector('#messages .bubble:nth-child(8)')
+ await checkEnd(a,'incoming')
+ await shot(a,'18-incoming','#call')
+ await a.locator('#messages').evaluate(box=>box.scrollTop=45)
+ await a.waitForSelector('#jumpLatest')
+ await c.fill('#text','Anyone else?');await c.tap('#sendMsg')
+ await a.waitForSelector('#messages .bubble:nth-child(9)')
+ await hit('#foldChat');await both('19-folded','#tiles .tile:nth-child(2)');await hit('#foldChat')
+ await a.waitForSelector('#jumpLatest')
+ assert.equal(await a.locator('#messages').evaluate(box=>box.scrollTop),45)
+ await shot(a,'18-reading','#jumpLatest');await a.click('#jumpLatest');await checkEnd(a,'reopen')
+ await c.tap('#togglePeople');await shot(c,'07-roster','.voiceRoster');assert(await c.evaluate(()=>document.querySelector('#people').getBoundingClientRect().bottom<=document.querySelector('#controls').getBoundingClientRect().top))
+ await c.tap('#togglePeople')
+ await c.tap('#menu');await hit('#groupInbox');await both('08-inbox','#threadList button')
+ const pos=await c.locator('#leave').boundingBox()
+ await hit('#threadList button[data-friend=sara]','#threadList button[data-friend=nika]');await both('09-background','#voiceDock')
+ await checkCorners(a);await checkCorners(c)
+ assert.equal((await c.locator('#leave').boundingBox()).y,pos.y)
+ for(const p of [a,c]){
+  for(const id of ['mic','cam','leave']){
+   const box=await p.locator('#'+id).boundingBox()
+   if(p===c)assert(box.width>=48&&box.height>=48,id)
+  }
+  assert.match(await p.textContent('#resumeVoice'),/Studio 27.*Lounge/)
+ }
+ assert.match(await a.textContent('#dockStatus'),/2 people · Mic on/)
+ assert.match(await a.textContent('#writeTo'),/سارا/)
+ await d.click('#leave');await d.waitForSelector('#lobby')
+ await d.waitForSelector('#highlights button:has-text("Studio 27")')
+ await d.click('#groupsBtn');await d.locator('#groupList button').first().click();await d.click('.voiceLink')
+ await a.waitForFunction(()=>document.querySelector('#dockStatus').textContent.includes('3 people'))
+ await a.focus('#resumeVoice');await a.keyboard.press('Tab');assert(await a.isVisible('#mic:focus'))
+ await a.keyboard.press('Space');await a.waitForSelector('#mic:not(.on)')
+ assert.match(await a.getAttribute('#mic','aria-label'),/Mic off.*Lounge/)
+ assert.match(await a.textContent('#callAnnouncement'),/3 people · Mic off/)
+ await d.click('#leave')
+ await hit('#leave');await both('10-direct','#voiceFriend')
+ await hit('#back');await hit('#friendsBtn','#navFriends');await both('11-friends','#contacts .user')
+ for(const p of [a,c]){
+  assert.equal(await p.locator('#pendingList .user').count(),1)
+  assert.equal(await p.locator('#contacts .user').count(),5)
+ }
+ await hit('[data-friends=pending]');await hit('#pendingList .user button:last-child')
+ await a.waitForSelector('#pendingBox',{state:'hidden'})
+ await hit('#findUser');for(const p of [a,c])await p.fill('#searchHandle','فیلم')
+ await both('12-search','#searchHits button[data-kind=messages]');await hit('#searchTabs [data-kind=channels]')
+ for(const p of [a,c])assert.equal(await p.locator('#searchHits button:visible').count(),1)
+ await hit('#searchTabs [data-kind=messages]');await a.waitForSelector('#searchHits [data-kind=messages]')
+ await hit('#profileFind .pfClose')
+ await hit('#settingsOpen','#navSettings');await both('13-settings','#prefsMain')
+ await hit('#openDevices');await both('14-devices','#devices');await hit('#devices .cancel')
+ await hit('#editMe');await both('15-profile','#pfDisplay')
+ assert(await c.isHidden('#pfPreview'));await c.tap('#previewToggle');await c.waitForSelector('#pfPreview')
+ await hit('[data-tab=pfNames]');await both('16-name','#nameGallery')
+ const admin=await login('admin27',false,true);await shot(admin,'17-admin','#list .row')
+ await admin.setViewportSize({width:390,height:844});await shot(admin,'17-admin','#list .row')
+ assert.equal(await admin.textContent('#exit'),'Sign out')
+ await admin.click('#refresh');await admin.waitForSelector('#list .row')
+ await admin.click('header a[href="/"]');await admin.waitForSelector('#dash');await admin.waitForSelector('#prefsAdmin',{state:'attached'})
+ for(const [p,l] of [[a,'fa'],[c,'en']]){
+  await p.evaluate(l=>localStorage.setItem('27-language',l),l);await p.reload();await p.waitForSelector('#dash')
+  assert.equal(await p.getAttribute('html','lang'),l)
+ }
+ await hit('#groupsBtn','#navGroups');await hit('#groupList button')
+ await both('20-language','#messages .bubble:nth-child(9)')
+ await c.tap('#menu');await hit('#groupInbox')
+ await hit('#threadList button[data-friend=sara]','#threadList button[data-friend=nika]')
+ await both('21-bubbles','#messages .bubble.outgoing')
+ await checkCorners(a);await checkCorners(c)
+ assert.deepEqual(errors,[])
+ assert.deepEqual(metrics.filter(m=>m.overflow.length).map(m=>m.file),[])
+}
+main().catch(e=>{console.error(e.message,e.stack.split('\n').slice(-3));process.exitCode=1}).finally(async()=>{await b?.close();server?.kill();db.close()})

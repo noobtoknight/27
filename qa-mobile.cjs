@@ -61,6 +61,8 @@ const url='http://127.0.0.1:8976'
   await a.setViewportSize({width,height})
   await shot(a,'call'+width+'x'+height,['#leave','#mic','#cam','#text','#sendMsg'])
   if(height>500||width>=520)assert(await a.isVisible('#tiles'))
+  const ping=await a.locator('#latency').boundingBox()
+  if(ping)assert(ping.y+ping.height<=(await a.locator('#controls').boundingBox()).y,'Ping overlaps controls at '+width+'x'+height)
  }
  await a.setViewportSize({width:390,height:844})
  await a.tap('#leave');await a.waitForSelector('#lobby')

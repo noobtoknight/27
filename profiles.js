@@ -382,7 +382,14 @@ function recentPhotos(){
   }))
  }
 }
+function showProfilePreview(open){
+ $('previewToggle').setAttribute('aria-expanded',String(open))
+ $('pfBody').classList.toggle('previewCollapsed',!open)
+ $('pfBody').scrollTop=0
+}
+$('previewToggle').onclick=()=>showProfilePreview($('previewToggle').getAttribute('aria-expanded')!=='true')
 function editProfile(p,scope){
+ showProfilePreview(false)
  $('profileView').close()
  pfDraft={...p,originalUntil:p.until};pfRoom=scope;bannerMode=p.banner?'image':'solid'
  $('solidHex').removeAttribute('aria-invalid')

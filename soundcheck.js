@@ -121,7 +121,7 @@ const soundcheck=(()=>{
  function press(on){
   if(!config.ptt||!local.audio)return
   if(holding===on)return
-  holding=on;local.audio.enabled=on;$('talk').classList.toggle('holding',on)
+  holding=on;local.audio.enabled=on;$('talk').classList.toggle('holding',on);studio.voice()
   if(room)send('media',{audio:on,video:!!local.video})
  }
  $('talk').addEventListener('pointerdown',e=>{

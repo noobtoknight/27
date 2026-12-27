@@ -56,7 +56,9 @@ function sync(s,all){
  const friends=allowed(s,32)?contacts(s).map(f=>({...f,online:!!byName(all,f.name)&&profiles.read(f.name)?.presence!=='invisible'})):[]
  const last=sql('SELECT id,substr(body,1,100) AS body,at,sender FROM messages WHERE channel=? ORDER BY id DESC LIMIT 1')
  if(allowed(s,4))for(const f of friends)if(f.accepted&&connected(s,f.name))f.last=last.get(dm(s.name,f.name))
- send(s,'home',{rooms,friends,profiles:identities(s,[s.name,...friends.map(f=>f.name),...rooms.flatMap(r=>[r.owner,...r.faces])]),name:s.name,rank:s.rank,rights:s.rights,admin:!!s.admin})
+ const activeChannels=[]
+ for(const r of live.values())if(r.gid&&r.members.size&&groups.belongs(s,r.gid))activeChannels.push({gid:r.gid,title:r.title,count:r.members.size})
+ send(s,'home',{rooms,friends,activeChannels,profiles:identities(s,[s.name,...friends.map(f=>f.name),...rooms.flatMap(r=>[r.owner,...r.faces])]),name:s.name,rank:s.rank,rights:s.rights,admin:!!s.admin})
 }
 function refresh(all,changed){
  for(const s of all)sync(s,all)

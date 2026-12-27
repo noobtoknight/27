@@ -10,9 +10,10 @@ const studio=(()=>{
  const add=btn(labels('Add friend','افزودن دوست'),()=>{navigate('social');$('friend').focus()})
  decorate(add,'user-plus');contacts.append(friendHead,add)
  $('people').append(contacts)
- const searchHint=node('span',labels('Search people, rooms, messages','جست‌وجوی افراد، اتاق‌ها و پیام‌ها'))
+ const searchHint=node('span',labels('Search people, channels, rooms, messages','جست‌وجوی افراد، کانال‌ها، اتاق‌ها و پیام‌ها'))
  $('findUser').append(searchHint)
  $('findUser').title=searchHint.textContent;$('findUser').setAttribute('aria-label',searchHint.textContent)
+ searchHint.textContent=labels('Search 27','جست‌وجو در ۲۷')
  $('deskInbox').onclick=()=>navigate('inbox')
  $('personal').onclick=()=>navigate('lobby')
  $('voiceFriend').onclick=()=>{soundcheck.dial(false);send('callFriend',{name:dmName})}
@@ -49,7 +50,7 @@ const studio=(()=>{
    if($('dms').parentElement!==nav)h.after($('dms'))
   }else if($('dms').parentElement!==contacts)friendHead.after($('dms'))
   contacts.hidden=inDirectory
-  $('spaceStrip').hidden=chat||!mobile
+  $('spaceStrip').hidden=screen!=='lobby'||!mobile
   if(me&&location.hash.startsWith('#join/')&&!room){
    const token=location.hash.slice(6)
    history.replaceState(history.state,'',location.pathname)
@@ -73,6 +74,8 @@ const studio=(()=>{
   }
   const create=btn('',()=>$('createGroup').click())
   decorate(create,'circle-plus');create.setAttribute('aria-label',tr('ساخت کانال'));strip.append(create)
+  highlights()
+  if(room)voice()
  }
  function roomCard(row,x,go){
   const body=node('div',null,'roomBody'),label=node('small',x.locked?labels('Locked','رمزدار'):labels('Live now','در حال تماس'),'roomState')
@@ -90,29 +93,92 @@ const studio=(()=>{
   row.replaceChildren(body,cut)
   row.classList.toggle('current',x.id===room?.id)
  }
+ function highlights(){
+  const host=$('highlights')
+  host.replaceChildren()
+  host.hidden=true
+  if(!me||scope!=='all'||$('filter').value.trim())return
+  const section=(title,rows)=>{
+   if(!rows.length)return
+   const box=node('section')
+   box.append(node('h3',tr(title)))
+   for(const [icon,label,detail,go] of rows.slice(0,4)){
+    const b=btn('',go),info=node('span')
+    info.append(node('bdi',label),node('small',detail))
+    b.append(icon,info)
+    box.append(b)
+   }
+   host.append(box)
+   host.hidden=false
+  }
+  const active=[]
+  for(const v of me.activeChannels||[]){
+   const g=groups.find(g=>g.id===v.gid)
+   if(g)active.push([symbol('volume-2'),g.title,isolate(v.title)+' · '+number(v.count)+labels(' in voice',' در تماس'),()=>send('groupOpen',{gid:g.id})])
+  }
+  section('کانال‌های فعال',active)
+  const friends=me.friends.filter(f=>f.accepted)
+  const recent=friends.filter(f=>f.last).sort((a,b)=>b.last.at-a.last.at)
+  section('گفتگوهای اخیر',recent.slice(0,4).map(f=>[avatar(f.name),displayName(f.name),new Date(f.last.at).toLocaleString(uiLocale,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),()=>send('dm',{name:f.name})]))
+  section('فعالیت دوستان',friends.filter(f=>f.online).slice(0,4).map(f=>{
+   const live=me.rooms.find(r=>r.faces?.includes(f.name))
+   return [avatar(f.name),displayName(f.name),live?labels('In voice · ','در تماس · ')+isolate(live.title):statusLine(identity(f.name),true),()=>openProfile(f.name)]
+  }))
+ }
  function rooms(){
+  highlights()
   const has=me.rooms.length>0
   $('lobby').querySelector('.toolbar').hidden=!has
   if(!has){$('filter').value='';$('lobby').querySelector('.roomLead').hidden=true}
   else $('lobby').querySelector('.roomLead').hidden=false
  }
+ function isolate(value){return '\u2068'+value+'\u2069'}
  function voice(){
-  if(!room)return
-  $('voiceTitle').textContent=room.private?displayName(room.title):room.title
+  const target=$('writeTo'),announcement=$('callAnnouncement')
+  target.hidden=!room||$('channel').hidden
+  if(!room){
+   announcement.textContent=target.textContent=''
+   return
+  }
+  const group=groups.find(g=>g.id===room.gid)
+  const title=room.private?displayName(room.title):room.title
+  const path=group?isolate(group.title)+' · '+isolate(title):isolate(title)
+  const enabled=!!local.audio?.enabled
+  const mic=enabled?labels('Mic on','میکروفون روشن'):labels('Mic off','میکروفون خاموش')
+  const count=number(people.length)+labels(people.length===1?' person':' people',' نفر')
+  const state=path+' · '+count+' · '+mic
+  $('voiceTitle').textContent=path
+  $('voiceTitle').title=state
   $('liveCount').textContent=number(people.length)+' / '+number(room.cap)
+  $('micState').textContent=mic
+  $('mic').setAttribute('aria-pressed',String(enabled))
+  $('resumeVoice').querySelector('bdi').textContent=path
+  $('resumeVoice').title=tr('بازگشت به تماس')+' · '+state
+  $('dockStatus').textContent=count+' · '+mic
+  for(const id of ['micState','dockStatus'])$(id).classList.toggle('transmitting',enabled)
+  $('controls').setAttribute('aria-label',state)
+  if(announcement.textContent!==state)announcement.textContent=state
+  const dest=dmName?labels('Direct message to ','پیام خصوصی به ')+isolate(displayName(dmName)):
+   labels('Message in ','پیام در ')+(community.active()?isolate($('groupDrawer').textContent)+' · ':'')+isolate($('title').textContent)
+  target.textContent=target.hidden?'':dest
+  target.title=target.textContent
   $('call').classList.toggle('solo',people.length<=1&&!people.some(p=>p.video))
-  for(const [id,title] of [['talk',tr('صحبت')],['mic',local.audio?labels('Mic on','صدا روشن'):labels('Mic off','بی‌صدا')],['cam',$('screenShare').classList.contains('on')?labels('Cam off','تصویر خاموش'):local.video?labels('Cam on','تصویر روشن'):labels('Cam off','تصویر خاموش')],['leave',labels('Leave','خروج')],['screenShare',labels('Screen','صفحه')],['rec',labels('Record','ضبط')],['play',labels('Listen','شنیدن')]]){
-   $(id).dataset.caption=title
-   $(id).setAttribute('aria-label',$(id).title)
+  const cam=local.video&&!$('screenShare').classList.contains('on')?labels('Cam on','با تصویر'):labels('Cam off','بی‌تصویر')
+  for(const [id,title] of [['talk',tr('صحبت')],['mic',enabled?labels('Mic on','صدا روشن'):labels('Mic off','بی‌صدا')],['cam',cam],['leave',labels('Leave','خروج')],['screenShare',labels('Screen','صفحه')],['rec',labels('Record','ضبط')],['play',labels('Listen','شنیدن')]]){
+   const el=$(id)
+   el.dataset.caption=title
+   el.setAttribute('aria-label',(id==='mic'?mic+' · '+path+' · ':id==='cam'?cam+' · ':'')+(el.title||title))
   }
  }
  let filter='all'
  function apply(){
   for(const row of $('contacts').querySelectorAll('.user'))row.hidden=filter!=='all'&&row.dataset.kind!==filter
+  $('pendingBox').hidden=filter==='online'||!$('pendingList').childElementCount
+  $('acceptedTitle').hidden=$('pendingBox').hidden||filter!=='all'||!$('contacts').querySelector('.user')
   const q=$('filterThread').value.trim().toLowerCase().replace(/^@/,'')
   for(const row of $('threadList').querySelectorAll('button'))row.hidden=!row.dataset.key.includes(q)
   $('noMatch')?.remove()
-  if($('contacts').querySelector('.user')&&!$('contacts').querySelector('.user:not([hidden])')){
+  if(me?.friends?.length&&$('pendingBox').hidden&&!$('contacts').querySelector('.user:not([hidden])')){
    const p=node('p',tr('نتیجه‌ای پیدا نشد'));p.id='noMatch';$('contacts').append(p)
   }
  }
@@ -143,6 +209,7 @@ const studio=(()=>{
   if(f.last){
    desc.lastElementChild.textContent=''
    desc.lastElementChild.dataset.preview=f.last.body
+   desc.lastElementChild.setAttribute('aria-label',f.last.body)
    b.lastChild.replaceWith(node('time',new Date(f.last.at).toDateString()===new Date().toDateString()?messageTime.format(f.last.at):new Date(f.last.at).toLocaleDateString(uiLocale,{month:'short',day:'numeric'})))
   }
  }
@@ -151,9 +218,10 @@ const studio=(()=>{
   const f=me.friends.find(f=>f.accepted&&m.channel==='dm:'+[me.name,f.name].sort().join(':'))
   if(!f)return
   f.last=m
+  highlights()
   const b=[...$('threadList').children].find(b=>b.dataset.friend===f.name)
   if(b){
-   const s=b.querySelector('small');s.textContent='';s.dataset.preview=m.body.slice(0,100)
+   const s=b.querySelector('small');s.textContent='';s.dataset.preview=m.body.slice(0,100);s.setAttribute('aria-label',s.dataset.preview)
    b.dataset.at=m.at;b.lastChild.replaceWith(node('time',messageTime.format(m.at)));$('threadList').prepend(b)
   }
  }
@@ -200,15 +268,16 @@ const studio=(()=>{
   const row=(type,icon,title,sub,go)=>{
    const b=btn('',()=>{$('profileFind').close();go()}),body=node('span')
    b.dataset.kind=type;b.hidden=kind!=='all'&&kind!==type
-   body.append(node('bdi',title),node('small',sub));b.append(icon,body);hits.append(b)
+   const detail=node('small',sub);detail.dir='auto'
+   body.append(node('bdi',title),detail);b.append(icon,body);hits.append(b)
   }
   for(const n of m.names)row('people',avatar(n),displayName(n),'@'+identity(n).handle,()=>openProfile(n))
-  for(const r of me.rooms.filter(r=>(r.title+' '+r.id).toLowerCase().includes(q)))row('rooms',symbol('volume-2'),r.title,number(r.count)+' / '+number(r.cap),()=>joinRoom(r))
-  for(const g of groups.filter(g=>g.title.toLowerCase().includes(q)))row('rooms',symbol('hash'),g.title,tr('کانال‌ها'),()=>send('groupOpen',{gid:g.id}))
-  for(const t of m.topics)row('rooms',symbol('hash'),t.title,t.groupName,()=>send('groupOpen',{gid:t.gid,id:t.id}))
+  for(const r of me.rooms.filter(r=>(r.title+' '+r.id).toLowerCase().includes(q)))row('rooms',symbol('volume-2'),r.title,labels('Voice room','اتاق صوتی')+' · '+number(r.count)+' / '+number(r.cap),()=>joinRoom(r))
+  for(const g of groups.filter(g=>g.title.toLowerCase().includes(q)))row('channels',symbol('hash'),g.title,labels('Channel','کانال'),()=>send('groupOpen',{gid:g.id}))
+  for(const t of m.topics)row('rooms',symbol('hash'),'#'+t.title,labels('Text chat','چت متنی')+' · '+isolate(t.groupName),()=>send('groupOpen',{gid:t.gid,id:t.id}))
   for(const hit of m.hits){
    const t=hit.entry
-   row('messages',symbol('messages-square'),t.friend?displayName(t.friend):t.groupName+' · #'+t.title,hit.body,()=>{
+   row('messages',symbol('messages-square'),t.friend?labels('Direct message','پیام خصوصی')+' · '+isolate(displayName(t.friend)):labels('Channel message','پیام کانال')+' · '+isolate(t.groupName)+' · '+isolate('#'+t.title),hit.body,()=>{
     target={id:hit.id,channel:t.id,left:10}
     if(t.friend)send('dm',{name:t.friend})
     else send('groupOpen',{gid:t.gid,id:t.id})

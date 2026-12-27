@@ -55,7 +55,6 @@ function syncCallView(){
  $('rec').hidden=!active||!me?.admin||room.private
  $('voiceFriend').hidden=$('callFriend').hidden=!!room||!dmName
  $('screenShare').hidden=!navigator.mediaDevices?.getDisplayMedia||!active&&!$('screenShare').classList.contains('on')
- if(active)studio.voice()
  dock.hidden=!away
  const target=away?dock:$('call')
  if($('controls').parentElement!==target)target.append($('controls'),$('consent'))
@@ -64,6 +63,7 @@ function syncCallView(){
   $('resumeVoice').title=tr('بازگشت به تماس')+' · '+dock.querySelector('bdi').textContent
  }else dock.querySelector('bdi').textContent=''
  if(active&&room.gid)room.topic=channel
+ studio.voice()
  if(active)requestAnimationFrame(arrangeCall)
 }
 function page(id){
@@ -99,8 +99,25 @@ $('closeNav').onclick=$('scrim').onclick=()=>drawer(false)
 $('logoHome').onclick=()=>navigate('lobby')
 $('quickMake').onclick=()=>{drawer(false);$('new').click()}
 $('quickJoin').onclick=()=>{drawer(false);$('join').click()}
+// On narrow screens the roster must leave the live call controls reachable.
+function fitRoster(){
+ const panel=$('people')
+ panel.style.removeProperty('bottom')
+ panel.style.removeProperty('top')
+ if(panel.hidden||!inCallView()||!(compact.matches||$('dash').classList.contains('fullCall')))return
+ const controls=$('controls').getBoundingClientRect()
+ const bounds=panel.offsetParent?.getBoundingClientRect()
+ if(!bounds||!controls.height)return
+ const above=controls.top-panel.getBoundingClientRect().top
+ if(above<135&&bounds.bottom-controls.bottom>above){
+  panel.style.top=Math.ceil(controls.bottom-bounds.top+4)+'px'
+ }else panel.style.bottom=Math.max(0,Math.ceil(bounds.bottom-controls.top)+4)+'px'
+}
+const rosterObserver=new ResizeObserver(fitRoster)
+for(const id of ['workspace','call','tiles','controls'])rosterObserver.observe($(id))
 function membersOpen(on){
  $('people').hidden=!on
+ fitRoster()
  $('togglePeople').setAttribute('aria-expanded',String(on))
 }
 const handset=matchMedia('(max-width:800px)')
@@ -209,8 +226,8 @@ function directory(){
    voice.append(item)
   }
   box.append(voice)
-  studio.voice()
  }
+ if(room)studio.voice()
  if(community.active()){
   const roster=node('section',null,'channelRoster')
   community.members(roster);box.append(roster)
@@ -233,7 +250,7 @@ $('filter').oninput=list
 $('request').onsubmit=e=>{e.preventDefault();send('friend',{action:'add',handle:$('friend').value.trim().normalize('NFKC').toLowerCase()});$('friend').value=''}
 function friends(){
  const contacts=$('contacts'),dms=$('dms')
- contacts.replaceChildren();dms.replaceChildren();$('threadList').replaceChildren()
+ $('pendingList').replaceChildren();contacts.replaceChildren();dms.replaceChildren();$('threadList').replaceChildren()
  for(const f of me.friends){
   const name=f.name,open=()=>send('dm',{name})
   const row=node('div',null,'user')
@@ -255,9 +272,10 @@ function friends(){
   }else if(f.initiator===me.name)row.append(btn(tr('لغو درخواست'),()=>manage('remove')))
   else row.append(btn(tr('پذیرش'),()=>manage('accept')),btn(tr('رد'),()=>manage('remove')))
   row.dataset.kind=f.accepted?f.online?'online':'offline':'pending'
-  contacts.append(row)
+  if(f.accepted)contacts.append(row)
+  else $('pendingList').append(row)
  }
- if(!contacts.children.length)empty(contacts,tr('فهرست دوستانت خالی است'),tr('برای شروع، آیدی دوستت را وارد کن.'))
+ if(!me.friends.length)empty(contacts,tr('فهرست دوستانت خالی است'),tr('برای شروع، آیدی دوستت را وارد کن.'))
  if(!dms.children.length){
   dms.append(node('small',tr('هنوز گفت‌وگویی نداری')))
   empty($('threadList'),tr('هنوز گفت‌وگویی نداری'),tr('برای شروع، از بخش دوستان یک نفر را اضافه کن.'))
@@ -270,7 +288,7 @@ function highlight(){
 }
 function openChannel(m){
  community.clear()
- channel=m.id;first=null
+ channel=m.id;first=null;chatPosition.reset()
  $('toast').hidden=true;$('messages').replaceChildren();$('older').hidden=true
  closeEmoji();$('text').value='';$('title').textContent=!dmName?m.title+' · '+m.id:tr('گفت‌وگو با ')+displayName(dmName)
  setChannelProfile();setupCallView()
@@ -297,22 +315,47 @@ function groupRow(row){
  row.classList.toggle('dayStart',!sameDay)
  row.classList.toggle('continuation',sameDay&&row.dataset.sender===prev.dataset.sender&&row.dataset.at-prev.dataset.at<5*60000)
 }
+// Remember the reader's intent before a call, keyboard or composer changes the viewport.
+const chatPosition=(()=>{
+ const box=$('messages'),jump=$('jumpLatest')
+ let follow=true,top=0,height=0
+ function remember(){
+  if(!box.clientHeight||height!==box.clientHeight)return
+  top=box.scrollTop
+  follow=box.scrollHeight-top-height<=20
+  jump.hidden=follow
+ }
+ function restore(){
+  height=box.clientHeight
+  if(!height)return
+  box.scrollTop=follow?box.scrollHeight:top
+  remember()
+ }
+ function reset(){follow=true;top=0;jump.hidden=true}
+ function latest(){reset();restore()}
+ box.addEventListener('scroll',remember)
+ new ResizeObserver(()=>{
+  restore()
+  if(height)jump.style.bottom=($('chat').getBoundingClientRect().bottom-box.getBoundingClientRect().bottom+6)+'px'
+ }).observe(box)
+ jump.onclick=latest
+ return {restore,latest,reset,remember,following:()=>follow}
+})()
 function showMessages(items,older=false){
- const box=$('messages'),stick=box.scrollHeight-box.scrollTop-box.clientHeight<70
+ const box=$('messages'),stick=chatPosition.following()
  const height=box.scrollHeight,top=box.scrollTop,firstRow=box.firstElementChild
  const rows=items.map(messageRow)
  if(older)box.prepend(...rows)
  else box.append(...rows)
  for(const row of rows)groupRow(row)
- if(older){groupRow(firstRow);box.scrollTop=top+box.scrollHeight-height}
- else if(stick)box.scrollTop=box.scrollHeight
+ if(older){groupRow(firstRow);box.scrollTop=top+box.scrollHeight-height;chatPosition.remember()}
+ else if(stick)chatPosition.latest()
 }
 function fitComposer(){
- const field=$('text'),box=$('messages')
- const stick=box.scrollHeight-box.scrollTop-box.clientHeight<70
+ const field=$('text'),stick=chatPosition.following()
  field.style.height='auto'
  if(field.value)field.style.height=field.scrollHeight+'px'
- if(stick)box.scrollTop=box.scrollHeight
+ if(stick)chatPosition.latest()
 }
 $('text').oninput=fitComposer
 $('text').onkeydown=e=>{
@@ -326,7 +369,7 @@ $('chatForm').onsubmit=e=>{
  if(!can(4)||!$('text').value.trim())return
  send('message',{text:$('text').value,channel})
  $('text').value='';fitComposer()
- $('messages').scrollTop=$('messages').scrollHeight
+ chatPosition.latest()
  $('text').focus({preventScroll:true})
 }
 $('older').onclick=()=>send('history',{channel,before:first})
@@ -383,6 +426,7 @@ function receive(m){
   break
  case 'history':
   if(m.channel!==channel)return
+  if(!m.older)chatPosition.reset()
   first=m.items[0]?.id;$('older').hidden=!first||m.items.length<60
   showMessages(m.items,m.older);studio.scrollHit(m)
   break
@@ -431,8 +475,8 @@ function connectAccount(){
   if(me){
    $('panelBox').close();mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
    $('dash').hidden=true;$('gate').hidden=false;$('accountLine').replaceChildren();$('threadList').replaceChildren();incomingCall.reset()
-   $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren()
-   studio.reset();mobileBack.reset();community.reset();clearProfiles();peerCard=null;$('dmDetails').replaceChildren();$('dmDetails').hidden=true;me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
+   $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren();$('pendingList').replaceChildren()
+   studio.reset();mobileBack.reset();community.reset();clearProfiles();peerCard=null;$('dmDetails').replaceChildren();$('dmDetails').hidden=true;me=room=channel=dmName=null;$('highlights').replaceChildren();$('voiceOptions').replaceChildren();page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
   }
   $('sessionExit').hidden=[4009,4011,4013].includes(e.code)
   loginError(e.code)
@@ -513,12 +557,12 @@ function fitScreen(){
  cancelAnimationFrame(viewportFrame)
  viewportFrame=requestAnimationFrame(()=>{
   if(!vv||vv.scale!==1)return
-  const root=document.documentElement,box=$('messages')
-  const nearEnd=box.scrollHeight-box.scrollTop-box.clientHeight<70
+  const root=document.documentElement
+  const nearEnd=chatPosition.following()
   root.style.setProperty('--visibleHeight',Math.round(vv.height)+'px')
   root.style.setProperty('--screenTop',Math.round(vv.offsetTop)+'px')
   $('dash').classList.toggle('shortView',vv.height<=500)
-  if(nearEnd)box.scrollTop=box.scrollHeight
+  if(nearEnd)chatPosition.latest()
  })
 }
 vv?.addEventListener('resize',fitScreen)

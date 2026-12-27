@@ -155,7 +155,7 @@ body #gate .loginLinks>*{padding:0 5px}
 .segmented button[aria-pressed=true],#dash #tabs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 #rooms:has(.roomRow),#contacts:has(.user),#groupList:has(button){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,274px),1fr));gap:16px;align-content:start}
 #rooms .roomRow{padding:0;display:block;position:relative;min-width:0;border:0;border-radius:26px;background:var(--side);color:var(--paper);overflow:hidden}
-#rooms .roomRow.current,#rooms .roomRow:first-child:not(:has(~.current)){background:var(--ice);color:var(--ink)}
+#rooms .roomRow.current{background:var(--ice);color:var(--ink)}
 .roomBody{padding:23px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;height:100%}
 .roomState{display:flex;align-items:center;gap:6px;color:inherit;font-weight:550;font-size:13px;opacity:.86}
 .roomState:not(:has(svg)):before{content:'';height:7px;width:7px;background:currentColor;border-radius:50%}
@@ -203,7 +203,7 @@ html[dir=rtl] .cut:before,html[dir=rtl] .cut:after{transform:scaleX(-1)}
 #dash #request{justify-content:flex-start;gap:8px}
 #request input{max-width:390px;background:var(--side)}
 #request button{flex:none}
-#groupNav .topicLink.active{background:var(--green);color:var(--ink)}
+#groupNav .topicLink.active{background:var(--lav);color:var(--ink)}
 #groupNav .topicLink.active span{color:var(--ink)}
 #dash .sideList button{border-radius:15px}
 #dash .sideList h4{font-size:13px;letter-spacing:.01em;color:var(--sub)}
@@ -275,9 +275,9 @@ html[dir=rtl] #dash #messages .bubble p{text-align:right}
  #dash .directory #normalNav>h4:last-of-type,#dash .directory #mine{display:none}
 }
 #dash #channel:not(.inGroup):has(#title.profileLink) #messages .bubble{gap:10px;display:flex;align-items:flex-end;margin-top:8px;padding:2px 18px}
-#dash #channel:not(.inGroup):has(#title.profileLink) #messages .bubble>div:nth-child(2){flex:0 1 auto;max-width:min(77%,610px);background:#242b38;padding:10px 15px;border-radius:20px 20px 20px 6px}
+#dash #channel:not(.inGroup):has(#title.profileLink) #messages .bubble>div:nth-child(2){flex:0 1 auto;max-width:min(77%,610px);background:#242b38;padding:10px 15px;border-radius:20px;border-end-start-radius:6px}
 #dash #channel:not(.inGroup):has(#title.profileLink) #messages .bubble.outgoing{flex-direction:row-reverse}
-#dash #channel:not(.inGroup):has(#title.profileLink) #messages .bubble.outgoing>div:nth-child(2){background:var(--green);color:var(--base);border-radius:20px 20px 6px 20px}
+#dash #channel:not(.inGroup):has(#title.profileLink) #messages .bubble.outgoing>div:nth-child(2){background:#c9baff;color:var(--base);border-end-start-radius:20px;border-end-end-radius:6px}
 #dash #channel:not(.inGroup):has(#title.profileLink) #messages .outgoing :is(p,b,time){color:var(--base);text-shadow:none}
 #dash #channel:not(.inGroup):has(#title.profileLink) #messages .bubble.continuation{margin-top:1px;padding-inline-start:67px}
 #dash #channel:not(.inGroup):has(#title.profileLink) #messages .outgoing.continuation{padding-inline:18px 67px}
@@ -457,4 +457,115 @@ body.adminSite #showIssue{background:var(--green);color:var(--base)}
 @media(max-width:560px){
  #groupPanel .codeRow{display:grid;grid-template-columns:1fr auto auto}
  #groupPanel .codeRow code{grid-column:1/-1;text-align:center;padding:6px;width:100%}
+}
+
+/* Keep both the caller and the message recipient visible. */
+.aural{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#dash #voiceDock{order:-1;background:#11201f;border-color:#51e5b43b}
+#resumeVoice small,#voiceDock #resumeVoice #dockStatus,#micState{display:block;color:#d4dce6;font-size:13px;font-weight:550;white-space:nowrap}
+#resumeVoice small:first-child{color:#7eeefa;font-size:12px}
+#dash #voiceDock #dockStatus.transmitting,#micState.transmitting{color:#66efbf}
+#dash #controls button.on{background:#64ebbd;color:#081d15}
+#dash #voiceDock #controls #leave,#dash #call #controls #leave{margin-inline-start:10px}
+#dash #voiceTitle,#dash #resumeVoice bdi{direction:inherit;text-align:start}
+#dash #voiceHeading{gap:8px}
+#dash #voiceHeading #liveCount{font-size:13px}
+#dash #writeTo{font-size:13px;color:#cfc2ff;margin:3px 11px 5px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dash #messages{overflow-anchor:none;scroll-behavior:auto}
+#dash #jumpLatest{position:absolute;inset-inline-end:20px;bottom:94px;z-index:2;background:#e5ddff;color:#15121f;font-size:13px;padding:8px 17px;border-radius:22px;box-shadow:0 3px 16px #0007}
+#dash #jumpLatest:before{content:'↓';font-size:17px}
+#voicePicker{width:min(410px,94vw);padding:0;background:var(--side);border:1px solid var(--edge);border-radius:24px}
+#voiceOptions{padding:10px 14px;max-height:46dvh;overflow:auto}
+#voiceOptions button,#newVoiceRoom{min-height:48px;display:flex;justify-content:start;padding:9px 14px;gap:12px;background:none;text-align:start;width:100%;overflow-wrap:anywhere}
+#voiceOptions button:hover{background:var(--raised)}
+#voiceOptions .ico{color:#64ebbd;flex:none}
+#voiceOptions small{margin-inline-start:auto;direction:ltr;white-space:nowrap}
+#newVoiceRoom{margin:0 14px 14px;width:calc(100% - 28px);background:var(--raised);color:var(--green)}
+/* Match the UI edge while preserving each string's reading direction. */
+:root{--text-edge:left}
+html[dir=rtl]{--text-edge:right}
+#dash :is(.person .pfName,.nameStack bdi,.user .pfName,.user small,.pfContent h2.pfName,.voiceMember bdi,#threadList b,#threadList small,#groupList b,#highlights bdi),#searchHits :is(bdi,small){text-align:var(--text-edge)}
+#threadList small[data-preview]:before{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+#threadList time{flex:none}
+#searchHits button>span:last-child,#threadList button>div:not(.avatar){grid-template-columns:minmax(0,1fr)}
+#dash .person b small,#groupList b,#highlights small{unicode-bidi:plaintext}
+#searchTabs{flex-wrap:wrap}
+#searchTabs button{flex:1 0 auto;min-height:44px}
+#pendingBox{background:#1b1927;border:1px solid #c0afff3b;border-radius:20px;padding:12px 16px;margin-block:0 18px}
+#pendingBox h3,#acceptedTitle,#highlights h3{margin:6px 0 12px;font-size:16px}
+#pendingBox h3{color:#d2c4ff}
+#pendingList .user{flex-wrap:wrap;gap:9px;padding:9px 0;border:none}
+#pendingList .user b{flex:1;min-width:100px;overflow-wrap:anywhere}
+#pendingList button{min-height:44px;background:var(--raised)}
+#pendingList button:first-of-type:not(:last-of-type){color:#e3ddff;background:#44386d}
+#panel #exit{color:#ffabb7;margin-inline-start:12px;background:#361d29}
+#panel :is(#exit,#refresh){min-height:44px}
+#lobby:has(#highlights:not([hidden])) #rooms{flex:none}
+#highlights{margin-block:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:18px}
+#highlights section{min-width:0}
+#highlights button{display:flex;justify-content:start;text-align:start;width:100%;padding:8px 10px;border-radius:14px;gap:12px;background:none}
+#highlights button:hover{background:var(--side)}
+#highlights button>span:last-child{min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
+#highlights :is(bdi,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#highlights .avatar{width:38px;height:38px;flex:none}
+#highlights .ico{color:#64ebbd}
+#previewToggle{display:none}
+@media(max-width:720px){
+ #previewToggle{display:flex;background:var(--raised);color:#e2d9ff;font-size:13px;min-height:44px;padding:6px 10px;margin-inline-start:auto}
+ #previewToggle:after{content:'⌄'}
+ #previewToggle[aria-expanded=true]:after{content:'⌃'}
+ #pfBody.previewCollapsed #pfPreview{display:none}
+ #profileForm .pfHead{padding:9px 12px;gap:6px}
+ #profileForm .pfHead h2{font-size:16px}
+ #profileForm .pfFooter{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-width:800px){
+ #dash #channel>.line button,#dash #channel>.line #findUser,#dash #chatForm :is(#emojiBtn,#sendMsg),#dash #content>header button{width:44px;height:44px;min-width:44px;min-height:44px}
+ #dash #groupBar button,#dash :is(#contacts .user button,#friendTabs button,#tabs button,#spaceStrip button),.pfHead .pfIcon,#pfTabs button{min-height:44px}
+ .pfHead .pfIcon{min-width:44px}
+ #dash #voiceDock{padding:calc(4px + env(safe-area-inset-top)) 8px 5px;gap:5px}
+ #dash #voiceDock #resumeVoice{padding:0 3px;min-width:0;gap:4px}
+ #dash #voiceDock #resumeVoice .ico{display:none}
+ #dash #voiceDock #resumeVoice #dockStatus{font-size:12px}
+ #dash #voiceDock #controls,#dash #channel #call #controls{gap:5px;max-width:100%;flex-wrap:wrap}
+ #dash #voiceDock #controls button,#dash #channel #call #controls button{height:48px;width:48px;min-width:48px;min-height:48px;flex:none}
+ #dash #voiceDock #controls #leave,#dash #channel #call #controls #leave{margin-inline-start:12px}
+ #dash #voiceHeading{gap:6px;max-width:calc(100% - 68px)}
+ #dash #call:has(#latency[data-quality=poor]) #voiceHeading{max-width:calc(100% - 106px)}
+ #dash #micState,#dash #voiceHeading #liveCount{font-size:12px}
+ #dash #voiceTitle:before{display:none}
+ #dash #channel>.line #title.profileLink{display:flex;align-items:center;gap:8px;overflow:hidden}
+ #dash #channel>.line #title.profileLink .pfName{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ #dash #channel.inGroup #title{unicode-bidi:plaintext;text-align:var(--text-edge)}
+ #dash #channel>.line #title.profileLink .avatar{flex:none}
+ #dash #channel #call #controls button:after{line-height:16px}
+ #searchTabs{gap:4px;padding-inline:10px}
+ #searchTabs button{font-size:13px;padding-inline:6px;min-width:44px}
+ #pendingList .user b{flex-basis:calc(100% - 55px)}
+ #pendingList .user button{flex:1}
+}
+@media(max-width:800px) and (min-height:630px){
+ #dash:not(.fullCall,.shortView) #channel #call #controls{padding-bottom:20px;row-gap:25px;column-gap:11px}
+ #dash:not(.fullCall,.shortView) #call #controls button{position:relative}
+ #dash:not(.fullCall,.shortView) #call #controls button:after{position:absolute;top:calc(100% + 2px);content:attr(data-caption);color:#d1d9e6;font-size:12px;white-space:nowrap}
+}
+@media(max-width:360px){
+ #dash #voiceDock #resumeVoice #dockStatus{font-size:11px;white-space:normal}
+ #dash #voiceDock{padding-inline:4px}
+ #dash #voiceDock #controls{gap:3px}
+ #dash #channel>.line{gap:0;padding-inline:3px}
+}
+
+@media(max-height:560px){
+ #dash:not(.fullCall) #voiceHeading{display:flex;min-height:23px;padding:0 4px 3px}
+ #dash:not(.fullCall) #voiceTitle{font-size:12px}
+ #dash:not(.fullCall) #call #latency{top:4px;pointer-events:none}
+ #dash:not(.fullCall) #channel:not(.folded) #call{min-height:80px}
+}
+@media(max-width:800px) and (max-height:420px){
+ #dash #writeTo{font-size:12px;margin-block:0}
+ #dash #channel.inGroup:has(#call:not([hidden])) #groupBar{display:none}
+}
+@media(max-width:360px) and (min-height:630px){
+ #dash:not(.fullCall,.shortView) #channel #call #controls{column-gap:6px}
 }
