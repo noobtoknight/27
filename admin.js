@@ -29,7 +29,7 @@ function render(){
    buttons.append(b)
   }
   if(tab==='users'){
-   info.textContent=x.name+' · '+(x.disabled?'تعلیق شده':x.online?'در تماس':'آفلاین')
+   info.textContent=x.name+' · '+(x.disabled?'تعلیق شده':x.online?'آنلاین':'آفلاین')
    if(x.online)info.className='live'
    sub.textContent='آخرین احراز هویت '+date(x.seen)+' | عضویت '+date(x.created)
    sub.append(' | '+x.rank)
@@ -55,7 +55,7 @@ function render(){
   if(!info.textContent.toLowerCase().includes(q))continue
   row.append(info,buttons);list.append(row)
  }
- if(!list.children.length)list.textContent='موردی پیدا نشد.'
+ if(!list.children.length)list.textContent=q?'نتیجه‌ای برای این جست‌وجو پیدا نشد.':'هنوز موردی ثبت نشده است.'
 }
 $('auth').onsubmit=e=>{e.preventDefault();signIn()}
 function signIn(ticket){

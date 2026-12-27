@@ -27,7 +27,7 @@ function richMessage(body){
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const get=id=>document.getElementById(id)
- const icons={home:'house',friendsBtn:'users',panelOpen:'shield-check',logout:'log-out',new:'circle-plus',join:'key-round',menu:'menu',leave:'phone-off',cam:'video-off',mic:'mic-off',share:'copy',back:'arrow-right',sendMsg:'send-horizontal',emojiBtn:'smile',rec:'circle-dot',callFriend:'video',panelClose:'arrow-right',play:'volume-2',refresh:'refresh-cw',exit:'log-out',copy:'copy',accept:'phone',reject:'phone-off',yes:'check',no:'x'}
+ const icons={quickMake:'circle-plus',quickJoin:'key-round',closeNav:'x',togglePeople:'users',home:'audio-lines',friendsBtn:'users',panelOpen:'shield-check',logout:'log-out',new:'circle-plus',join:'key-round',menu:'menu',leave:'phone-off',cam:'video-off',mic:'mic-off',share:'copy',back:'arrow-right',sendMsg:'send-horizontal',emojiBtn:'smile',rec:'circle-dot',callFriend:'video',panelClose:'arrow-right',play:'volume-2',refresh:'refresh-cw',exit:'log-out',copy:'copy',accept:'phone',reject:'phone-off',yes:'check',no:'x'}
  for(const [id,n] of Object.entries(icons))decorate(get(id),n)
  for(const [selector,n] of Object.entries({'#issue button':'ticket','#request button':'user-plus','#auth button':'shield-check','[data-tab=users]':'users','[data-tab=invites]':'ticket','[data-tab=events]':'clock-3'}))decorate(document.querySelector(selector),n)
  if(!get('picker'))return

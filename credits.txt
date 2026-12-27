@@ -10,3 +10,5 @@ Lucide icons and Feather contributors
 https://lucide.dev/license
 ISC / MIT license text: /lucide-license.txt
 Converted into an SVG symbol sheet from @iconify-json/lucide.
+Persian fallback font: Vazirmatn (SIL Open Font License, /vazir-license.txt).
+IRANYekanX uses local installed fonts only.

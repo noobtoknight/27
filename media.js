@@ -30,7 +30,7 @@ async function toggle(kind,id,bit){
 function createTile(x){
  const t=node('div',null,'tile'),v=node('video')
  v.autoplay=true;v.playsInline=true;v.muted=x.name===me.name
- t.append(node('div',x.name[0],'avatar'),v,node('span'))
+ t.append(avatar(x.name),v,node('span'))
  if((me.admin||me.name===room.owner)&&x.name!==me.name&&x.rank!=='Admin')t.append(btn('خارج کردن',()=>send('eject',{name:x.name})))
  tiles.set(x.name,t);$('tiles').append(t)
 }
@@ -73,14 +73,14 @@ function mediaReset(){
 }
 async function mediaReceive(m){
  if(m.type==='members'){
-  people=m.people
+  people=m.people;directory()
   for(const [n,t] of tiles)if(!people.some(x=>x.name===n)){
    peers.get(n)?.close();peers.delete(n);t.remove();tiles.delete(n)
   }
   for(const x of people){
    if(!tiles.has(x.name))createTile(x)
    const tile=tiles.get(x.name)
-   tile.querySelector('span').textContent=(x.rank==='Admin'?'◆ مدیر · ':x.rank==='Darling'?'♥ ':'')+x.name+(x.name===me.name?' (شما)':'')+(x.audio?'':' · بی‌صدا')
+   tile.querySelector('span').textContent=(x.rank==='Admin'?'مدیر · ':x.rank==='Darling'?'♥ ':'')+x.name+(x.name===me.name?' (شما)':'')+(x.audio?'':' · بی‌صدا')
    tile.querySelector('video').classList.toggle('on',!!x.video)
    if(x.name!==me.name&&!peers.has(x.name))await connect(x)
   }
