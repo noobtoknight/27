@@ -2,7 +2,8 @@ const fs=require('node:fs'),crypto=require('node:crypto'),http=require('node:htt
 const {WebSocketServer}=require('ws')
 const {ip,file,redirect,load,issue}=require('./tls.cjs')
 const {auth}=require('./accounts.cjs')
-const assets=new Map([['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
+const admin=require('./admin.cjs')
+const assets=new Map([['/admin','admin.html','text/html'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
 function serve(req,res){
  res.setHeader('Cache-Control','no-store')
  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+ip+" ws://localhost ws://127.0.0.1; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
@@ -18,7 +19,7 @@ const send=(s,m)=>{if(s.readyState===1)s.send(JSON.stringify(m))}
 function wire(server,origins){
  server.maxConnections=100
  server.on('upgrade',(req,socket,head)=>{
-  if(req.url!='/call'||!origins.includes(req.headers.origin)||ws.clients.size>=48)return socket.destroy()
+  if(!['/call','/manage'].includes(req.url)||!origins.includes(req.headers.origin)||ws.clients.size>=48)return socket.destroy()
   ws.handleUpgrade(req,socket,head,s=>ws.emit('connection',s,req))
  })
  return server
@@ -32,6 +33,7 @@ ws.on('connection',(s,req)=>{
  s.on('error',()=>s.terminate())
  const timer=setTimeout(()=>s.terminate(),12000)
  let count=0,last=Date.now()
+ if(req.url==='/manage')return admin(s,addr,room,timer)
  const other=()=>[...room].find(p=>p!==s)
  s.on('close',()=>{clearTimeout(timer);if(room.delete(s)&&room.size)send([...room][0],{type:'left'})})
  s.on('message',async(buf,binary)=>{
