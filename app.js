@@ -43,6 +43,7 @@ function page(id){
  $('friendsBtn').classList.toggle('active',id==='social')
  drawer(false)
  alignChannelTools()
+ mobileBack.remember(id)
 }
 function navigate(id){
  if(room){toast('برای جابه‌جایی، ابتدا تماس را ترک کن.');return}
@@ -83,7 +84,7 @@ $('togglePeople').onclick=()=>membersOpen($('people').hidden)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){drawer(false);if(compact.matches)membersOpen(false)}})
 $('primary').addEventListener('pointerdown',e=>{if(!e.target.closest('#togglePeople')&&(compact.matches||$('dash').classList.contains('fullCall')))membersOpen(false)})
 $('sessionExit').onclick=$('logout').onclick=signOut
-$('back').onclick=()=>navigate(matchMedia('(max-width:800px)').matches&&dmName?'inbox':'lobby')
+$('back').onclick=()=>mobileBack.enabled()?mobileBack.back():navigate('lobby')
 $('new').onclick=()=>$('make').showModal()
 $('join').onclick=()=>$('find').showModal()
 document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>b.closest('dialog').close())
@@ -287,7 +288,7 @@ function receive(m){
   peerCard=null;room=m;dmName=m.private?m.title:null;openChannel(m);renderPeer();break
  case 'roomRemoved':$('removeRoom').close();toast('اتاق «'+m.title+'» حذف شد.');break
  case 'left':
-  mediaReset();room=dmName=channel=peerCard=null;renderPeer();$('messages').replaceChildren();page('lobby');break
+  mediaReset();room=dmName=channel=peerCard=null;renderPeer();$('messages').replaceChildren();mobileBack.left();break
  case 'ring':
   $('reject').onclick=()=>{send('decline',{name:m.name});$('ring').hidden=true}
   $('ring').hidden=false;$('ring').querySelector('span').textContent='تماس از '+displayName(m.name)
@@ -348,7 +349,7 @@ function connectAccount(){
    $('panelBox').close();mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
    $('dash').hidden=true;$('gate').hidden=false;$('accountLine').replaceChildren();$('threadList').replaceChildren();$('ring').hidden=true
    $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren()
-   clearProfiles();peerCard=null;$('dmDetails').replaceChildren();$('dmDetails').hidden=true;me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
+   mobileBack.reset();clearProfiles();peerCard=null;$('dmDetails').replaceChildren();$('dmDetails').hidden=true;me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
   }
   $('sessionExit').hidden=[4009,4011,4013].includes(e.code)
   loginError(e.code)

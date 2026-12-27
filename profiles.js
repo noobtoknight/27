@@ -64,7 +64,7 @@ function paintSelf(){
  if($('settings').open)accountProfile()
  if(location.hash.startsWith('#u/')){
   const handle=location.hash.slice(3)
-  history.replaceState(null,'',location.pathname)
+  history.replaceState(history.state,'',location.pathname)
   try{send('getProfile',{handle:decodeURIComponent(handle)})}catch{}
  }
 }
@@ -131,8 +131,9 @@ function profileEvent(m){
   repaintPerson(m.person.name)
   return
  }
- $('profileFind').close();$('settings').close()
+ $('profileFind').close()
  if(m.edit)return editProfile(m.p,m.scope)
+ $('settings').close()
  if(m.saved){$('profileEdit').close();$('pfSave').disabled=false}
  showProfile(m.p,m.scope)
  if(m.saved)toast('پروفایل به‌روز شد.')

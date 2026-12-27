@@ -1,5 +1,5 @@
 <!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/profiles.css"><link rel="stylesheet" href="/call.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script><script defer src="/profiles.js"></script><script defer src="/call.js"></script>
+<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/profiles.css"><link rel="stylesheet" href="/call.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script><script defer src="/profiles.js"></script><script defer src="/call.js"></script><script defer src="/mobile-back.js"></script>
 <body><main id="gate">
 <img class="night" src="/night.webp" alt="" fetchpriority="high"><form id="login" hidden><img width="54" height="54" src="/cat27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای دیدن اتاق‌ها و پیام‌هایت وارد شو.</p>
 <label id="userLabel">نام کاربری<input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" required></label>
@@ -138,4 +138,9 @@
 </dialog>
 <div id="toast" hidden role="status"></div><div id="tip" hidden>سطح دسترسی کافی نیست</div>
 <div id="ring" hidden><span></span><button id="accept">پاسخ</button><button id="reject">رد</button></div>
+<dialog id="leavePrompt" aria-labelledby="leaveQuestion">
+<h2 id="leaveQuestion">از تماس خارج می‌شوی؟</h2>
+<p>اگر می‌خواهی در تماس بمانی، «ادامهٔ تماس» را بزن.</p>
+<div class="actions"><button type="button" class="cancel">ادامهٔ تماس</button><button type="button" id="confirmLeave" class="danger">ترک تماس</button></div>
+</dialog>
 <dialog id="panelBox"><button id="panelClose">بازگشت به داشبورد</button><iframe title="پنل مدیریت" id="panelFrame"></iframe></dialog></body></html>
