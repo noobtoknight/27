@@ -8,5 +8,9 @@ if($LocalOnly){$arguments+='--local'}
 $p=Start-Process (Get-Command node.exe).Source -WindowStyle Hidden -ArgumentList $arguments -WorkingDirectory $PSScriptRoot -RedirectStandardError "$PSScriptRoot\server.log" -PassThru
 Start-Sleep -Milliseconds 900
 if($p.HasExited){throw (Get-Content .\server.log -Raw)}
-(Invoke-WebRequest http://127.0.0.1/ -NoProxy).StatusCode
+$request=[System.Net.WebRequest]::Create('http://127.0.0.1/')
+$request.Proxy=$null
+$request.Timeout=5000
+$response=$request.GetResponse()
+try { [int]$response.StatusCode } finally { $response.Dispose() }
 "PID $($p.Id)"
