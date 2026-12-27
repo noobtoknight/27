@@ -47,7 +47,8 @@ async function main(){
  await a.click('#testSpeaker');await a.waitForFunction(()=>testTrack.readyState==='ended')
  await a.check('#ptt');await a.click('#devices .cancel');await a.waitForSelector('#devices',{state:'hidden'})
  await a.click('#prefsClose')
- await a.click('#profileSettings')
+ assert(await a.isHidden('#profileSettings'))
+ await a.click('#initial');await a.click('#viewExtra .pfActions .primary')
  const coords=[]
  for(const tab of await a.locator('#pfTabs button').all()){
   await tab.click();await sleep(180);coords.push((await a.locator('#pfTabs').boundingBox()).y)

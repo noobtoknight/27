@@ -49,7 +49,7 @@ async function main(){
  await a.mouse.move(origin.x+10,origin.y+8);await a.mouse.down();await a.mouse.move(22,4);await a.mouse.up()
  assert(await a.isVisible('#profileEdit'))
  await dismiss(a,'#profileEdit');assert(await a.isVisible('#settings'));await dismiss(a,'#settings')
- await a.click('#profileSettings');await a.waitForSelector('#profileEdit');assert.notEqual(await a.inputValue('#pfDisplay'),'Draft');await dismiss(a,'#profileEdit')
+ await a.click('#myProfile');await a.click('#viewExtra .pfActions .primary');await a.waitForSelector('#profileEdit');assert.notEqual(await a.inputValue('#pfDisplay'),'Draft');await dismiss(a,'#profileEdit')
  for(const [button,id] of [['#new','#make'],['#join','#find'],['#findUser','#profileFind']]){
   await a.click(button);await dismiss(a,id)
  }

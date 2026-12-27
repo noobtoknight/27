@@ -474,7 +474,8 @@ const community=(()=>{
   const other=current.members.find(m=>m.name===name)
   return current.role==='owner'||other?.role==='member'&&(manager()||!other.badge&&(permits(4)||room.owner===me.name))
  }
- return {speaker,receive,active,viewing,members,clear,reset,voice,canRemove}
+ return {speaker,receive,active,viewing,members,clear,reset,voice,canRemove,
+  currentId:()=>current?.id,hasGroup:gid=>groups.some(g=>g.id===gid)}
 })()
 
 // WebRTC measures a different path for each peer. Show the median, or

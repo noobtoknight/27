@@ -12,7 +12,11 @@ const sql=q=>db.prepare(q)
 sql('DELETE FROM rooms WHERE permanent=0').run()
 const live=new Map(), failures=new Map()
 setInterval(()=>failures.clear(),60000)
-const send=(s,type,fields={})=>{if(s.readyState===1)s.send(JSON.stringify({type,...fields}))}
+// Tie view responses to the recipient's last navigation, never to the sender's.
+const viewEvents=new Set(['dm','topic','roomView','groupState','history'])
+const send=(s,type,fields={})=>{
+ if(s.readyState===1)s.send(JSON.stringify({type,viewSeq:viewEvents.has(type)?s.viewSeq:undefined,...fields}))
+}
 const deny=(s,text='سطح دسترسی کافی نیست')=>send(s,'notice',{text})
 const allowed=(s,bit)=>(s.rights&bit)===bit
 const pair=(a,b)=>[a,b].sort()
@@ -190,6 +194,7 @@ function matches(s,m){
  send(s,'matches',{seq:m.seq,names,profiles:identities(s,names),topics,hits:hits.sort((a,b)=>b.id-a.id).slice(0,16)})
 }
 async function handle(s,m,all){
+ if(['dm','groupOpen','home','resumeRoom'].includes(m.type))s.viewSeq=Number.isSafeInteger(m.viewSeq)?m.viewSeq:undefined
  if(m.type==='search')return matches(s,m)
  if(['getProfile','saveProfile','profileNote','resetRoomProfile'].includes(m.type)){
   if(!s.profileWindow||Date.now()-s.profileWindow>60000){s.profileWindow=Date.now();s.profileOps=0}

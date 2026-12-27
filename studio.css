@@ -95,7 +95,7 @@ body #gate .loginLinks>*{padding:0 5px}
  #topSpaces .profile{background:transparent;gap:10px;margin:0;padding:0;border:0;height:auto;min-width:0;max-width:200px}
  #topSpaces .profile #initial{width:42px;height:42px}
  #topSpaces .profile>div:nth-child(2){max-width:97px}
- #topSpaces .profile #profileSettings{width:34px}
+ #topSpaces .profile #profileSettings{display:none}
  #topSpaces #connection{order:1}
  #topSpaces .profile{order:2}
  #dash:not(.fullCall) .directory{display:none}

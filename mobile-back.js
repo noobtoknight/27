@@ -1,8 +1,95 @@
-// Mirror the active mobile layers in same-document history. No account data or
-// conversation identifiers go into URLs or browser history.
+// Mouse buttons 4/5, keyboard shortcuts and browser arrows all trigger popstate.
+// Keep private destinations in this tab only. The history entries contain opaque
+// indices scoped to one login, never account names, room IDs or message text.
+function desktopNavigation(){
+ let pages=[],at=0,session=null,loading=null
+ const state=()=>({session27:session,step:at})
+ function start(){
+  session=Array.from(crypto.getRandomValues(new Uint32Array(2))).join('-')
+  pages=[{id:'lobby'}];at=0;loading=null
+  // Give Back a same-document target for dialogs opened on the landing page.
+  if(history.state?.session27&&history.state.step>=0)history.replaceState(state(),'')
+  else{
+   history.replaceState({...state(),step:-1},'')
+   history.pushState(state(),'')
+  }
+ }
+ function reset(){pages=[];session=null;loading=null}
+ function remember(id){
+  if(!session)return
+  const next=id!=='channel'?{id}:dmName?{id,friend:dmName}:{id,gid:community.currentId(),topic:channel}
+  if(loading&&id==='channel'){
+   const requested=loading
+   loading=null
+   // Several Back/Forward presses may precede the WebSocket reply.
+   if(requested!==pages[at])return
+   pages[at]=next
+   return
+  }
+  const prev=pages[at]
+  if(prev.id===id&&prev.friend===next.friend&&prev.gid===next.gid&&prev.topic===next.topic)return
+  at++
+  pages.length=at
+  pages.push(next)
+  history.pushState(state(),'')
+ }
+ function fallback(id){
+  loading=null
+  pages[at]={id}
+  navigate(id)
+ }
+ function restore(){
+  const target=pages[at]
+  if(target.id!=='channel')return navigate(target.id)
+  loading=target
+  if(target.friend){
+   if(!me.friends.some(f=>f.accepted&&f.name===target.friend))return fallback('inbox')
+   send('dm',{name:target.friend},true)
+  }else if(target.gid){
+   if(!community.hasGroup(target.gid))return fallback('groups')
+   send('groupOpen',{gid:target.gid,id:target.topic,resume:true},true)
+  }else if(room?.id===target.topic)send('resumeRoom',{},true)
+  else fallback('lobby') // Never join an old call just by traversing history.
+ }
+ function denied(){
+  if(!loading)return
+  const failed=loading
+  loading=null
+  if(failed!==pages[at])return restore()
+  fallback(failed.friend?'inbox':failed.gid?'groups':'lobby')
+ }
+ function pop(entry){
+  if(!session||!me||!entry?.session27)return
+  // After a reload/login an older entry must never restore another session.
+  const step=entry.session27===session?entry.step:-1
+  if(step===at)return
+  const dialog=Array.from(document.querySelectorAll('dialog[open]')).at(-1)
+  if(dialog||focusCall||document.querySelector('aside.show')||!$('picker').hidden){
+   if(dialog)dialog.close()
+   else if(focusCall)setFull(false)
+   else if(!$('picker').hidden)closeEmoji()
+   else drawer(false)
+   history.go(at-step)
+   return
+  }
+  if(step===-1){
+   if(at===0)toast(tr('برای خروج از سایت دوباره برگشت را بزن.'))
+   else {at=0;restore()}
+   return
+  }
+  if(!pages[step])return
+  at=step
+  restore()
+ }
+ return {start,remember,pop,denied,reset,cancelReplay(){loading=null}}
+}
+
+// Touch devices retain their layer-by-layer Back and leave confirmation.
 const mobileBack=(()=>{
  const touch=matchMedia('(pointer:coarse)')
- const enabled=()=>handset.matches||touch.matches
+ const desktop=desktopNavigation()
+ // Resizing a desktop window must not switch history formats.
+ const enabled=()=>touch.matches
  const key='view27'
  let trail=['lobby'],pending=null,exitTimer=0,returnChat=null,leaving=false
  let current=Number(history.state?.[key]??0)
@@ -11,6 +98,7 @@ const mobileBack=(()=>{
  const listOpen=()=>!$('people').hidden&&(focusCall||compact.matches)
  const privacyOpen=()=>me&&$('settings').open&&!$('privacy').hidden
  function remember(id){
+  if(!enabled())return desktop.remember(id)
   if(id==='lobby')trail=['lobby']
   else if(id!=='channel'){
    const i=trail.indexOf(id)
@@ -68,12 +156,12 @@ const mobileBack=(()=>{
   while(current<target)history.pushState({[key]:++current},'')
  }
  window.addEventListener('popstate',e=>{
+  if(!enabled())return desktop.pop(e.state)
   if(e.state?.[key]===undefined)return
   const prev=current
   current=e.state[key]
   const skip=pending===current
   pending=null
-  if(!enabled())return
   if(!skip&&current<prev&&!back()&&current===0){
    toast(tr('برای خروج از سایت دوباره برگشت را بزن.'))
    exitTimer=setTimeout(()=>{exitTimer=0;$('toast').hidden=true;sync()},2600)
@@ -111,5 +199,8 @@ const mobileBack=(()=>{
  handset.addEventListener('change',sync)
  touch.addEventListener('change',sync)
  sync()
- return {remember,back,enabled,left,returned(){leaving=false;returnChat=null;sync()},reset(){leaving=false;returnChat=null;trail=['lobby']}}
+ return {remember,back,enabled,left,denied:desktop.denied,cancelReplay:desktop.cancelReplay,
+  start(){if(!enabled())desktop.start()},
+  returned(){leaving=false;returnChat=null;sync()},
+  reset(){desktop.reset();leaving=false;returnChat=null;trail=['lobby']}}
 })()

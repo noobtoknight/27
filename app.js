@@ -6,8 +6,12 @@ let ws,me,room,dmName,channel,reg=false,toastTimer,first
 const mod=location.pathname==='/moderator'
 const can=bit=>(me.rights&bit)===bit
 const callEvents=new Set(['media','ice','offer','answer','eject','leave','record','stopRecord','yes'])
-const send=(type,data={})=>{
- if(ws?.readyState===1)ws.send(JSON.stringify({type,room:callEvents.has(type)?room?.id:undefined,...data}))
+let viewSeq=0
+const send=(type,data={},replay=false)=>{
+ if(ws?.readyState!==1)return
+ const changing=['dm','groupOpen','home','resumeRoom'].includes(type)
+ if(changing&&!replay)mobileBack.cancelReplay()
+ ws.send(JSON.stringify({type,viewSeq:changing?++viewSeq:undefined,room:callEvents.has(type)?room?.id:undefined,...data}))
 }
 function toast(text){
  const t=$('toast');(document.querySelector('dialog[open]')||document.body).append(t)
@@ -375,6 +379,8 @@ $('chatForm').onsubmit=e=>{
 $('older').onclick=()=>send('history',{channel,before:first})
 $('leave').onclick=()=>send('leave')
 function receive(m){
+ // A slow reply must not reopen a view after the user has already moved on.
+ if(m.viewSeq!==undefined&&m.viewSeq!==viewSeq)return
  if(m.type==='entered'||m.type==='left')localPeople.clear()
  if(m.profiles)remember(m.profiles,m.type!=='home'&&!!profileScope())
  switch(m.type){
@@ -386,8 +392,9 @@ function receive(m){
  case 'panelTicket':
   if(me?.admin&&$('panelBox').open)$('panelFrame').contentWindow.postMessage({ticket:m.id},location.origin)
   break
- case 'notice':soundcheck.dial(false);return toast(tr(m.text))
+ case 'notice':mobileBack.denied();soundcheck.dial(false);return toast(tr(m.text))
  case 'home':
+  if(!me)mobileBack.start()
   me=m;$('panelOpen').hidden=$('prefsAdmin').hidden=!me.admin;$('gate').hidden=true;$('dash').hidden=false;$('key').value=''
   paintSelf();$('greet').textContent=tr('اتاق‌ها')
   list();friends();directory();access();studio.layout();break

@@ -36,7 +36,7 @@ async function main(){
  await start()
  b=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--no-proxy-server']})
  const a=await page('alfa'),c=await page('bravo',true),d=await page('charlie')
- await a.click('#profileSettings');await a.waitForSelector('#pfDisplay');await a.click('#profileEdit .pfHead .pfClose')
+ await a.click('#initial');await a.click('#viewExtra .pfActions .primary');await a.waitForSelector('#pfDisplay');await a.click('#profileEdit .pfHead .pfClose')
  await a.click('#groupsBtn');await a.click('#createGroup');await modal(a,'Team')
  await a.click('#inviteMembers');const token=await a.innerText('#inviteToken');await a.click('#groupPanel .cancel')
  for(const [p,nav] of [[c,'#navGroups'],[d,'#groupsBtn']]){
