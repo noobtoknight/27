@@ -501,7 +501,7 @@ html[dir=rtl]{--text-edge:right}
 #panel #exit{color:#ffabb7;margin-inline-start:12px;background:#361d29}
 #panel :is(#exit,#refresh){min-height:44px}
 #lobby:has(#highlights:not([hidden])) #rooms{flex:none}
-#highlights{margin-block:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:18px}
+#highlights{margin-block:24px;border-block-start:1px solid #343b48;padding-block-start:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:18px}
 #highlights section{min-width:0}
 #highlights button{display:flex;justify-content:start;text-align:start;width:100%;padding:8px 10px;border-radius:14px;gap:12px;background:none}
 #highlights button:hover{background:var(--side)}
