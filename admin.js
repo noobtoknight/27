@@ -29,7 +29,7 @@ function render(){
    buttons.append(b)
   }
   if(tab==='users'){
-   info.textContent=x.name+' · '+(x.disabled?'تعلیق شده':x.online?'آنلاین':'آفلاین')
+   info.textContent=x.display+' · @'+x.handle+' · '+x.name+' · '+(x.disabled?'تعلیق شده':x.online?'آنلاین':'آفلاین')
    if(x.online)info.className='live'
    sub.textContent='آخرین احراز هویت '+date(x.seen)+' | عضویت '+date(x.created)
    sub.append(' | '+x.rank)
@@ -124,7 +124,7 @@ function rolePicker(parent,rank='Member',rights=15){
 const defaults=rolePicker($('defaults'))
 function editRole(x){
  const box=document.createElement('dialog'),title=document.createElement('h2')
- title.textContent='دسترسی '+x.name;box.append(title)
+ title.textContent='دسترسی '+x.display+' (@'+x.handle+')';box.append(title)
  const read=rolePicker(box,x.rank,x.rights)
  const p=document.createElement('p');p.textContent='اعمال تغییر، نشست فعلی کاربر را پایان می‌دهد. تماس خصوصی به دوستی و چت هم نیاز دارد.'
  const save=document.createElement('button'),cancel=document.createElement('button')

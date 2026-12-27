@@ -1,5 +1,13 @@
 const crypto=require('node:crypto')
 const {db}=require('./accounts.cjs')
+const profiles=require('./profiles.cjs')
+function identities(s,names,scope=''){
+ s.known??=new Set()
+ const missing=[...new Set(names)].filter(n=>n&&(scope||!s.known.has(n)))
+ if(!scope)for(const n of missing)s.known.add(n)
+ else for(const n of missing)(s.localKnown??=new Set()).add(n)
+ return profiles.include(missing,scope)
+}
 const sql=q=>db.prepare(q)
 sql('DELETE FROM rooms WHERE permanent=0').run()
 const live=new Map(), failures=new Map()
@@ -22,13 +30,14 @@ function sync(s,all){
  const list=sql('SELECT id,owner,title,cap,permanent,secret IS NOT NULL AS locked FROM rooms').all()
  const rooms=list.filter(r=>!r.locked||r.owner===s.name||s.admin||s.space?.id===r.id)
  for(const r of rooms)r.count=live.get(r.id)?.members.size||0
- const friends=allowed(s,32)?contacts(s).map(f=>({...f,online:!!byName(all,f.name)})):[]
- send(s,'home',{rooms,friends,name:s.name,rank:s.rank,rights:s.rights,admin:!!s.admin})
+ const friends=allowed(s,32)?contacts(s).map(f=>({...f,online:!!byName(all,f.name)&&profiles.read(f.name)?.presence!=='invisible'})):[]
+ send(s,'home',{rooms,friends,profiles:identities(s,[s.name,...friends.map(f=>f.name),...rooms.map(r=>r.owner)]),name:s.name,rank:s.rank,rights:s.rights,admin:!!s.admin})
 }
 function refresh(all){for(const s of all)sync(s,all)}
 function broadcast(r,type,data){for(const x of r.members)send(x,type,data)}
 function members(r){
- broadcast(r,'members',{people:[...r.members].map(x=>({name:x.name,rights:x.rights,rank:x.rank,audio:x.audio,video:x.video}))})
+ const people=[...r.members].map(x=>({name:x.name,rights:x.rights,rank:x.rank,audio:x.audio,video:x.video}))
+ for(const s of r.members)send(s,'members',{people,profiles:identities(s,people.map(p=>p.name),r.permanent&&!r.private?r.id:'')})
 }
 function cancel(r){
  if(!r.rec)return
@@ -53,7 +62,7 @@ function leave(s,all){
 function history(s,channel,before=Number.MAX_SAFE_INTEGER){
  if(!Number.isSafeInteger(before))return
  const items=sql('SELECT * FROM messages WHERE channel=? AND id<? ORDER BY id DESC LIMIT 60').all(channel,before).reverse()
- send(s,'history',{channel,items,older:before!==Number.MAX_SAFE_INTEGER})
+ send(s,'history',{channel,items,profiles:identities(s,items.map(x=>x.sender),s.space?.permanent&&!s.space.private?channel:''),older:before!==Number.MAX_SAFE_INTEGER})
 }
 function enter(s,row,all){
  if(s.space)return deny(s,'اول از تماس فعلی خارج شوید.')
@@ -65,7 +74,7 @@ function enter(s,row,all){
  members(r)
  if(allowed(s,4)){
   if(r.permanent||r.private)history(s,r.id)
-  else send(s,'history',{channel:r.id,items:r.recent})
+  else send(s,'history',{channel:r.id,items:r.recent,profiles:identities(s,r.recent.map(x=>x.sender))})
  }
  refresh(all)
 }
@@ -88,9 +97,36 @@ function validSdp(s,m){
  })
 }
 async function handle(s,m,all){
- const r=s.space,n=m.name,peer=typeof n==='string'?byName(all,n):null
+ if(['getProfile','saveProfile','profileNote','resetRoomProfile'].includes(m.type)){
+  if(!s.profileWindow||Date.now()-s.profileWindow>60000){s.profileWindow=Date.now();s.profileOps=0}
+  if(++s.profileOps>80)return send(s,'profileError',{text:'یک دقیقه دیگر تلاش کن.'})
+  return profiles.handle(s,m,all,refresh)
+ }
+ const r=s.space,n=m.type==='friend'&&m.action==='add'&&m.handle!==undefined?profiles.resolve(m.handle):m.name,peer=typeof n==='string'?byName(all,n):null
  if(m.type==='leave')return leave(s,all)
  if(m.type==='home'){if(!r)s.dm=null;return sync(s,all)}
+ if(m.type==='deleteRoom'){
+  if(typeof m.id!=='string'||!/^\d{6}$/.test(m.id)||m.confirm!==m.id)return deny(s,'کد اتاق را بررسی کن.')
+  const target=sql('SELECT title,owner,permanent FROM rooms WHERE id=?').get(m.id)
+  if(!target?.permanent||target.owner!==s.name)return deny(s)
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   sql('DELETE FROM messages WHERE channel=?').run(m.id)
+   sql('DELETE FROM rooms WHERE id=? AND owner=? AND permanent=1').run(m.id,s.name)
+   db.exec('COMMIT')
+  }catch(e){db.exec('ROLLBACK');throw e}
+  const active=live.get(m.id)
+  const affected=new Set([s])
+  if(active){
+   cancel(active);live.delete(m.id)
+   for(const user of active.members){
+    affected.add(user);user.space=null;user.audio=user.video=false;send(user,'left')
+   }
+   active.members.clear()
+  }
+  for(const user of affected)send(user,'roomRemoved',{title:target.title})
+  return refresh(all)
+ }
  if(m.type==='create'||m.type==='enter'){
   if(r||s.working||typeof m.password!=='string'||m.password.length>128)return
   s.working=true
@@ -121,7 +157,9 @@ async function handle(s,m,all){
   return
  }
  if(m.type==='friend'){
-  if(!allowed(s,32)||typeof n!=='string'||n===s.name||!n)return deny(s)
+  if(!allowed(s,32))return deny(s)
+  if(typeof n!=='string'||!n)return deny(s,'کاربری با این آیدی پیدا نشد.')
+  if(n===s.name)return deny(s,'این آیدی خودت است.')
   const u=profile(n)
   if(m.action!=='remove'&&(!u||u.disabled||!(u.rights&32)))return deny(s,'کاربر پیدا نشد یا دوستی فعال نیست.')
   const names=pair(n,s.name)
@@ -147,6 +185,7 @@ async function handle(s,m,all){
    s.dm=n;send(s,'dm',{name:n,id});history(s,id);return
   }
   if(!allowed(s,68)||(profile(n).rights&68)!==68)return deny(s)
+  if(peer&&profiles.read(n)?.presence==='dnd'&&!peer.space)return deny(s,'دوستت در حالت مزاحم نشو است.')
   if(!peer||peer.space&&peer.space.id!==id)return deny(s,'دوستتان آفلاین یا در تماس است.')
   s.dm=n;enter(s,{id,cap:2,private:true,permanent:1},all)
   if(!peer.space){

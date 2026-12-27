@@ -1,5 +1,5 @@
 <!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script>
+<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/profiles.css"><link rel="stylesheet" href="/call.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script><script defer src="/profiles.js"></script><script defer src="/call.js"></script>
 <body><main id="gate">
 <img class="night" src="/night.webp" alt="" fetchpriority="high"><form id="login" hidden><img width="54" height="54" src="/cat27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای دیدن اتاق‌ها و پیام‌هایت وارد شو.</p>
 <label id="userLabel">نام کاربری<input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" required></label>
@@ -14,20 +14,20 @@
 <div class="directory">
 <div class="brand"><b>فضای من</b><button id="closeNav" aria-label="بستن فهرست"></button></div>
 <div class="sideList"><button id="home" class="active">اتاق‌ها</button><button id="friendsBtn" data-bit="32">دوستان</button>
-<button id="settingsOpen">تنظیمات</button><button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
+<button id="myProfile" data-icon="user-round">پروفایل من</button><button id="settingsOpen">تنظیمات</button><button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
 <h4>اتاق‌های من</h4><div id="mine"></div></div>
 <div class="profile"><div class="avatar" id="initial"></div><div><b id="username"></b><small id="rank"></small></div><button aria-label="خروج از حساب" id="logout" title="خروج از حساب">خروج</button></div></div></aside><button id="scrim" aria-label="بستن فهرست"></button>
-<main id="content"><header><button id="menu" aria-label="منو" aria-expanded="false"></button><b id="breadcrumb">خانه</b><span id="connection">متصل</span><button id="togglePeople" title="فهرست اعضا" aria-label="فهرست اعضا" aria-expanded="true"></button></header>
+<main id="content"><header><button id="menu" aria-label="منو" aria-expanded="false"></button><b id="breadcrumb">خانه</b><span id="connection">متصل</span><button id="findUser" data-icon="search" aria-label="جست‌وجوی کاربر با آیدی" title="جست‌وجوی کاربر با آیدی"></button><button id="togglePeople" title="فهرست اعضا" aria-label="فهرست اعضا" aria-expanded="true"></button></header>
 <div id="workspace"><div id="primary">
 <section id="lobby">
 <div class="line"><h1 id="greet">اتاق‌ها</h1><div class="actions"><button id="join">ورود با کد</button><button id="new" data-bit="8" class="primary">ساخت اتاق</button></div></div>
 <div class="toolbar"><div id="tabs"><button data-scope="all" aria-pressed="true">همه</button><button data-scope="live" aria-pressed="false">فعال</button><button data-scope="mine" aria-pressed="false">اتاق‌های من</button></div><input placeholder="جست‌وجوی نام یا کد" aria-label="جست‌وجوی اتاق" id="filter"></div>
 <div id="rooms"></div></section>
-<section hidden id="social"><h1>دوستان</h1><form id="request" class="line"><input aria-label="نام کاربری دوست" id="friend" autocapitalize="none" placeholder="نام کاربری دوستت" required maxlength="24"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
+<section hidden id="social"><h1>دوستان</h1><form id="request" class="line"><input aria-label="آیدی دوست" id="friend" dir="ltr" autocapitalize="none" placeholder="@username" required maxlength="25"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
 <section id="inbox" hidden><h1>پیام‌های خصوصی</h1><div id="threadList"></div></section>
 <section hidden id="channel">
-<div class="line"><h2 id="title"></h2><button id="share">کپی کد</button><button id="callFriend" title="تماس خصوصی" class="primary" data-bit="64" hidden>تماس خصوصی</button><button id="back">بازگشت</button></div>
-<div id="call"><div id="tiles"></div><div id="controls">
+<div class="line"><h2 id="title"></h2><button id="foldChat" aria-controls="chat" aria-expanded="true" hidden></button><button id="fitVideo" hidden aria-pressed="false"></button><button id="fullCall" aria-pressed="false" hidden></button><button id="share">کپی کد</button><button id="callFriend" title="تماس خصوصی" class="primary" data-bit="64" hidden>تماس خصوصی</button><button id="back">بازگشت</button></div>
+<div id="call"><div id="tiles"></div><div id="floatFeed" aria-live="polite"></div><div id="controls">
 <button id="mic" title="میکروفون" data-bit="1">میکروفون خاموش</button><button id="cam" title="وب‌کم" data-bit="2">وب‌کم خاموش</button><button id="play" title="پخش صدا" hidden>پخش صدا</button>
 <button id="rec" title="درخواست ضبط" hidden>درخواست ضبط</button><button id="leave" title="ترک تماس" class="danger">ترک تماس</button></div>
 <div hidden id="consent" role="status" aria-live="assertive"><span id="question"></span> <button id="yes">موافقم</button> <button id="no">توقف / رد</button></div></div>
@@ -44,12 +44,15 @@
 <div class="prefsHead"><button id="prefsBack" aria-label="بازگشت به تنظیمات" hidden></button><h2 id="prefsTitle">تنظیمات</h2><button id="prefsClose" aria-label="بستن تنظیمات"></button></div>
 <div id="prefsMain">
 <div id="accountLine"></div>
+<button id="editMe" class="prefRow" data-icon="user-round-cog">ویرایش پروفایل</button>
 <button id="privacyOpen" class="prefRow">حریم شخصی</button>
 <label class="prefRow" for="lite"><span>مصرف کمتر اینترنت<small>از بار بعد که دوربین را روشن کنی، تصویر با وضوح و نرخ فریم پایین‌تر ارسال می‌شود.</small></span><input id="lite" type="checkbox" role="switch"></label>
 <button id="prefsAdmin" class="prefRow" hidden>پنل مدیریت</button>
 <button id="prefsLogout" class="prefRow">خروج از حساب</button>
 </div>
 <article id="privacy" hidden>
+<h3>پروفایل</h3>
+<p>اعضای واردشده با آیدی می‌توانند پروفایل تو را ببینند. لینک‌ها و علایق هم نمایش داده می‌شوند. یادداشت‌ها فقط برای نویسنده دیده می‌شوند. عکس‌های اخیر برای انتخاب دوباره روی سرور می‌مانند. نامرئی بودن وضعیت آنلاین را پنهان می‌کند، اما حضورت در تماس برای اعضای اتاق مشخص است.</p>
 <h3>پیام‌ها</h3>
 <p>پیام‌های خصوصی و پیام‌های اتاق دائمی روی سرور می‌مانند. ارتباط با سایت رمزگذاری شده، اما متن پیام‌ها در پایگاه داده برای کسی که به فایل آن دسترسی دارد خواندنی است.</p>
 <p>در اتاق موقت فقط ۶۰ پیام آخر در حافظهٔ سرور می‌ماند. با خروج آخرین نفر یا راه‌اندازی دوبارهٔ سرور، این تاریخچه پاک می‌شود.</p>
@@ -72,6 +75,67 @@
 <p>اتاق موقت با خروج آخرین نفر بسته می‌شود.</p><button class="primary">ساخت و ورود</button><button type="button" class="cancel">انصراف</button></form></dialog>
 <dialog id="find"><form id="enter"><h2>ورود به اتاق</h2><label>کد ۶ رقمی<input id="roomId" dir="ltr" inputmode="numeric" minlength="6" maxlength="6" required></label>
 <label>رمز اتاق (در صورت نیاز)<input id="roomKey" type="password" autocomplete="off" maxlength="128"></label><button class="primary">ورود</button><button class="cancel" type="button">انصراف</button></form></dialog>
+<dialog id="removeRoom" aria-labelledby="removeTitle"><form id="destroyRoom">
+<h2 id="removeTitle">حذف اتاق دائمی</h2><p id="removeWarning"></p>
+<label>برای تأیید، کد شش‌رقمی اتاق را وارد کن.<input id="removeCode" dir="ltr" inputmode="numeric" required maxlength="6" autocomplete="off"></label>
+<button class="danger">حذف برای همه</button><button class="cancel" type="button">انصراف</button></form></dialog>
+<dialog id="profileView" aria-label="پروفایل کاربر">
+ <button class="pfIcon pfClose" type="button" aria-label="بستن" data-icon="x"></button>
+ <div id="viewCard"></div><div id="viewExtra"></div>
+</dialog>
+<dialog id="profileFind" aria-label="جست‌وجوی کاربر">
+ <div class="pfHead"><h2>پیدا کردن کاربر</h2><button class="pfIcon pfClose" aria-label="بستن" data-icon="x"></button></div>
+ <form id="lookup"><label>آیدی کاربر<input id="searchHandle" dir="ltr" required placeholder="@username" maxlength="25" autocomplete="off" autocapitalize="none"></label><button class="primary" data-icon="search">نمایش پروفایل</button></form>
+</dialog>
+<dialog id="profileEdit" aria-labelledby="editTitle">
+ <form id="profileForm">
+  <div class="pfHead"><h2 id="editTitle">ویرایش پروفایل</h2><button class="pfIcon pfClose" type="button" aria-label="بستن" data-icon="x"></button></div>
+  <div id="pfBody">
+   <div id="pfPreview"><div id="previewCard"></div></div>
+   <div id="pfFields">
+    <div id="pfTabs"><button type="button" data-tab="pfBasic">مشخصات</button><button type="button" data-tab="pfLook">ظاهر</button><button type="button" data-tab="pfInfo">دربارهٔ من</button></div>
+    <div id="pfBasic" class="pfGroup">
+     <label>نام نمایشی<input id="pfDisplay" dir="auto" maxlength="40" autocomplete="off" placeholder="نامی که دیگران می‌بینند"></label>
+     <label class="globalField">آیدی یکتا<div class="handleField" dir="ltr"><span>@</span><input id="pfHandle" maxlength="25" autocapitalize="none" spellcheck="false" autocomplete="off"></div><small id="pfLogin"></small></label>
+     <label>ضمیر یا نحوهٔ خطاب<input id="pfPronouns" maxlength="32" dir="auto" placeholder="مثلاً او / she/her"></label>
+     <div class="globalField"><label for="pfStatus">وضعیت شخصی</label><input id="pfStatus" dir="auto" maxlength="90" placeholder="🎧 مشغول گوش دادن به موسیقی">
+     <div id="pfEmojis"></div></div>
+     <div class="pfPair globalField">
+      <label>حضور<select id="pfPresence"><option value="online">آنلاین</option><option value="idle">دور از دسترس</option><option value="dnd">مزاحم نشو</option><option value="invisible">نامرئی</option></select></label>
+      <label>پاک شدن وضعیت<select id="pfMinutes"><option value="-1" hidden>زمان قبلی</option><option value="0">دستی</option><option value="30">۳۰ دقیقه دیگر</option><option value="60">یک ساعت دیگر</option><option value="240">۴ ساعت دیگر</option><option value="1440">یک روز دیگر</option><option value="10080">یک هفته دیگر</option></select></label>
+     </div>
+     <small id="pfPresenceHelp" class="globalField"></small>
+     <button id="resetRoomProfile" type="button">بازگشت به پروفایل اصلی</button>
+    </div>
+    <div id="pfLook" class="pfGroup" hidden>
+     <div class="pfPair"><button type="button" id="changeAvatar" data-icon="user-round">تغییر عکس</button><button type="button" id="changeBanner" data-icon="sparkles">تغییر بنر</button></div>
+     <input type="file" id="pfFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+     <small>JPG، PNG، WebP یا GIF تا ۶ مگابایت</small>
+     <div id="pastPhotos"></div>
+     <div><h4>طرح بنر</h4><div id="coverPicker" class="pfChoices"></div></div>
+     <div><h4>ترکیب رنگ</h4><div id="swatches" class="pfChoices"></div></div>
+     <div class="pfPair"><label class="pfColor"><input type="color" id="pfTheme">رنگ اصلی</label><label class="pfColor"><input type="color" id="pfAccent">رنگ دوم</label></div>
+     <div><h4>قاب تصویر</h4><div id="frames" class="pfChoices"></div></div>
+     <div class="pfPair"><label>جلوهٔ کارت<select id="pfEffect"><option value="none">ساده</option><option value="stars">ستاره‌باران</option><option value="hearts">قلب‌های شناور</option><option value="rain">باران</option></select></label>
+     <label>استایل نام<select id="pfFont"><option value="normal">ساده</option><option value="glow">درخشان</option><option value="gradient">دورنگ</option><option value="classic">کلاسیک</option></select></label></div>
+    </div>
+    <div id="pfInfo" class="pfGroup" hidden>
+     <label>دربارهٔ من<textarea rows="4" dir="auto" id="pfBio" maxlength="300" placeholder="از خودت بنویس…"></textarea><small id="bioCount" dir="ltr"></small></label>
+     <label class="globalField">علایق<input id="pfTags" placeholder="موسیقی، بازی، عکاسی" maxlength="150"><small>تا ۶ مورد را با ویرگول جدا کن.</small></label>
+     <div class="globalField"><h4>لینک‌های من</h4><div id="pfLinks"></div></div>
+    </div>
+   </div>
+  </div>
+  <div class="pfFooter"><div id="pfError" role="alert"></div><button class="pfClose" type="button">انصراف</button><button id="pfSave" class="primary">ذخیرهٔ تغییرات</button></div>
+ </form>
+</dialog>
+<dialog id="pfCrop" aria-label="تنظیم تصویر">
+ <div class="pfHead"><h2 id="cropTitle"></h2><button class="pfIcon pfClose" type="button" aria-label="بستن" data-icon="x"></button></div>
+ <div id="cropWindow"><img alt="" draggable="false" id="cropImage"></div>
+ <p>تصویر را جابه‌جا کن و اندازه‌اش را تنظیم کن.</p>
+ <input id="zoom" aria-label="بزرگ‌نمایی" min="1" max="4" value="1" step="0.01" type="range" dir="ltr">
+ <div class="pfFooter"><button class="pfClose" type="button">انصراف</button><button class="primary" id="applyCrop">تأیید برش</button></div>
+</dialog>
 <div id="toast" hidden role="status"></div><div id="tip" hidden>سطح دسترسی کافی نیست</div>
 <div id="ring" hidden><span></span><button id="accept">پاسخ</button><button id="reject">رد</button></div>
 <dialog id="panelBox"><button id="panelClose">بازگشت به داشبورد</button><iframe title="پنل مدیریت" id="panelFrame"></iframe></dialog></body></html>

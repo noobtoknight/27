@@ -21,7 +21,12 @@ CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,channel TEXT,sender T
 CREATE INDEX IF NOT EXISTS claim_lookup ON claims(code);
 CREATE INDEX IF NOT EXISTS room_owner ON rooms(owner);
 CREATE INDEX IF NOT EXISTS friend_lookup ON friends(b);
-CREATE INDEX IF NOT EXISTS timeline ON messages(channel,id);`)
+CREATE INDEX IF NOT EXISTS timeline ON messages(channel,id);
+CREATE TABLE IF NOT EXISTS profiles(name TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE,handle TEXT NOT NULL UNIQUE,data TEXT NOT NULL DEFAULT '{}');
+INSERT INTO profiles(name,handle) SELECT name,name FROM users WHERE name NOT IN (SELECT name FROM profiles);
+CREATE TRIGGER IF NOT EXISTS init_profile AFTER INSERT ON users BEGIN
+ INSERT INTO profiles(name,handle) VALUES(new.name,new.name);
+END;`)
 const keyPath=file('invite-vault.key')
 if(!fs.existsSync(keyPath))fs.writeFileSync(keyPath,randomBytes(32),{flag:'wx'})
 const vault=fs.readFileSync(keyPath)
@@ -62,7 +67,7 @@ async function auth(m){
  const code=hash(String(m.code))
  if(register&&!db.prepare('SELECT 1 FROM invites WHERE code=? AND used=0').get(code))return 4004
  const user=db.prepare('SELECT * FROM users WHERE name=?').get(name)
- if(register&&user)return 4006
+ if(register&&(user||db.prepare('SELECT 1 FROM profiles WHERE handle=?').get(name)))return 4006
  const salt=user?.salt||randomBytes(16)
  active++
  let digest
@@ -73,6 +78,7 @@ async function auth(m){
  }
  db.exec('BEGIN IMMEDIATE')
  try{
+  if(db.prepare('SELECT 1 FROM profiles WHERE handle=?').get(name)){db.exec('ROLLBACK');return 4006}
   const inv=db.prepare('UPDATE invites SET uses=uses+1,used=(uses+1>=quota) WHERE code=? AND used=0 AND uses<quota AND (expires IS NULL OR expires>?) RETURNING rank,rights').get(code,Date.now())
   if(!inv){db.exec('ROLLBACK');return 4004}
   if(!db.prepare('INSERT OR IGNORE INTO users(name,salt,digest,created,rank,rights) VALUES(?,?,?,?,?,?)').run(name,salt,digest,Date.now(),inv.rank,inv.rights).changes){db.exec('ROLLBACK');return 4006}

@@ -57,7 +57,7 @@ if(fs.existsSync(file('invites.txt'))){
 const attempts=new Map()
 setInterval(()=>attempts.clear(),60000)
 function state(room){
- const users=db.prepare('SELECT name,disabled,created,seen,rank,rights FROM users WHERE rank!=\'Admin\' ORDER BY created DESC,name').all()
+ const users=db.prepare('SELECT name,disabled,created,seen,rank,rights,handle,coalesce(json_extract(data,\'$.display\'),name) display FROM users JOIN profiles USING(name) WHERE rank!=\'Admin\' ORDER BY created DESC,name').all()
  for(const u of users)u.online=[...room].some(s=>s.name===u.name)
  const invites=db.prepare('SELECT rowid AS id,used,created,expires,label,suffix,quota,uses,rank,rights,sealed,code FROM invites ORDER BY rowid DESC').all()
  for(const i of invites){

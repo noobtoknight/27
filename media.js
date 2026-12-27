@@ -30,7 +30,7 @@ async function toggle(kind,id,bit){
 function createTile(x){
  const t=node('div',null,'tile'),v=node('video')
  v.autoplay=true;v.playsInline=true;v.muted=x.name===me.name
- t.append(avatar(x.name),v,node('span'))
+ t.append(profileLink(avatar(x.name,true),x.name,true),v,profileLink(node('span'),x.name,true))
  if((me.admin||me.name===room.owner)&&x.name!==me.name&&x.rank!=='Admin')t.append(btn('خارج کردن',()=>send('eject',{name:x.name})))
  tiles.set(x.name,t);$('tiles').append(t)
 }
@@ -48,7 +48,7 @@ async function connect(x){
   const v=tiles.get(name).querySelector('video')
   v.srcObject=p.stream;v.play().catch(()=>{$('play').hidden=false})
  }
- p.onconnectionstatechange=()=>{if(p.connectionState==='failed')toast('ارتباط مستقیم با '+name+' برقرار نشد.')}
+ p.onconnectionstatechange=()=>{if(p.connectionState==='failed')toast('ارتباط مستقیم با '+displayName(name,true)+' برقرار نشد.')}
  if(me.name<name){
   for(const kind of ['audio','video']){
    const t=p.addTransceiver(kind,{direction:direction(kind==='audio'?1:2,x.rights)})
@@ -64,6 +64,7 @@ function stopRecording(){
  recording=null;requesting=false;$('consent').hidden=true;$('yes').hidden=false
 }
 function mediaReset(){
+ resetCallView()
  stopRecording()
  for(const p of peers.values())p.close()
  peers.clear();people=[];tiles.clear();$('tiles').replaceChildren()
@@ -80,10 +81,11 @@ async function mediaReceive(m){
   for(const x of people){
    if(!tiles.has(x.name))createTile(x)
    const tile=tiles.get(x.name)
-   tile.querySelector('span').textContent=(x.rank==='Admin'?'مدیر · ':x.rank==='Darling'?'♥ ':'')+x.name+(x.name===me.name?' (شما)':'')+(x.audio?'':' · بی‌صدا')
+   paintTile(x,tile)
    tile.querySelector('video').classList.toggle('on',!!x.video)
    if(x.name!==me.name&&!peers.has(x.name))await connect(x)
   }
+  arrangeCall()
   return
  }
  if(m.type==='ask'){
@@ -132,7 +134,7 @@ async function capture(){
   people.forEach((x,i)=>{
    const v=tiles.get(x.name)?.querySelector('video'),left=i%cols*w,top=Math.floor(i/cols)*h
    if(v?.readyState>=2&&x.video)ctx.drawImage(v,left,top,w,h)
-   ctx.fillStyle='white';ctx.font='16px sans-serif';ctx.fillText(x.name,left+12,top+h-16)
+   ctx.fillStyle='white';ctx.font='16px sans-serif';ctx.fillText(displayName(x.name,true),left+12,top+h-16)
    const track=x.name===me.name?local.audio:peers.get(x.name)?.stream.getAudioTracks()[0]
    if(track&&!sources.has(track)){
     const input=audio.createMediaStreamSource(new MediaStream([track]))
