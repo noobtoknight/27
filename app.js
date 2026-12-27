@@ -158,7 +158,7 @@ function directory(){
  for(const f of group){
   const item=node('div',null,'person'),info=node('div')
   const p=identity(f.name,!!room)
-  info.append(node('b',p.display),node('small',room?(f.audio?tr('میکروفون روشن'):tr('میکروفون خاموش')):statusLine(p,true)))
+  info.append(styledName('b',p),node('small',room?(f.audio?tr('میکروفون روشن'):tr('میکروفون خاموش')):statusLine(p,true)))
   item.append(profileLink(avatar(f.name,!!room),f.name,!!room),profileLink(info,f.name,!!room))
   if(room)item.append(pinButton(f),symbol(f.audio?'mic':'mic-off'))
   else{
@@ -180,15 +180,16 @@ function friends(){
   const row=node('div',null,'user')
   const manage=action=>send('friend',{name,action})
   const p=identity(name),label=node('b',p.display)
-  label.append(node('small','@'+p.handle))
+  label.replaceChildren(styledName('span',p),node('small','@'+p.handle))
   row.append(profileLink(avatar(name),name),profileLink(label,name))
   if(f.accepted){
-   const contact=btn(p.display,open,36),face=avatar(name)
+   const contact=btn('',open,36),face=avatar(name)
+   contact.append(styledName('bdi',p))
    face.classList.add(f.online?'online':'offline')
    contact.title='@'+p.handle+' · '+statusLine(p,f.online)
    contact.prepend(face);contact.dataset.friend=name;dms.append(contact)
    const thread=btn('',open,36),desc=node('div')
-   desc.append(node('b',p.display),node('small',statusLine(p,f.online)))
+   desc.append(styledName('b',p),node('small',statusLine(p,f.online)))
    thread.append(face.cloneNode(true),desc,symbol('messages-square'));$('threadList').append(thread)
    row.append(btn(tr('پیام خصوصی'),open,36),btn(tr('حذف دوستی'),()=>{if(confirm(tr('دوستی با ')+p.display+tr(' حذف شود؟')))manage('remove')}))
   }else if(f.initiator===me.name)row.append(btn(tr('لغو درخواست'),()=>manage('remove')))

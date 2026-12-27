@@ -1,3 +1,38 @@
+// Only editable fields and the actual message body participate in selection.
+const selectableContent='input:not([type=button],[type=submit],[type=checkbox],[type=radio],[type=file],[type=color],[type=range],[type=reset]),textarea,[contenteditable=true],#messages .bubble p,.glassMessage p'
+function acceptsSelection(target){
+ return (target?.nodeType===Node.ELEMENT_NODE?target:target?.parentElement)?.closest(selectableContent)
+}
+for(const type of ['selectstart','dragstart'])document.addEventListener(type,event=>{
+ if(!acceptsSelection(event.target))event.preventDefault()
+})
+document.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='a'&&!acceptsSelection(event.target)){
+  event.preventDefault()
+  const chat=document.querySelector('#channel:not([hidden]) #chat:not([hidden]) #messages')
+  if(!chat||document.querySelector('dialog[open]')||!acceptsSelection(getSelection()?.anchorNode))return
+  const lines=chat.querySelectorAll('.bubble p')
+  if(lines.length){
+   const range=document.createRange()
+   range.setStartBefore(lines[0]);range.setEndAfter(lines[lines.length-1])
+   const selection=getSelection()
+   selection.removeAllRanges();selection.addRange(range)
+  }
+ }
+})
+// A range crossing two messages may also include headers and timestamps.
+document.addEventListener('copy',event=>{
+ if(acceptsSelection(event.target)?.matches('input,textarea,[contenteditable=true]'))return
+ const selection=getSelection()
+ if(!selection?.rangeCount||selection.isCollapsed||!event.clipboardData)return
+ const range=selection.getRangeAt(0)
+ const body=range.cloneContents()
+ const lines=body.querySelectorAll('.bubble p')
+ if(lines.length){
+  event.preventDefault()
+  event.clipboardData.setData('text/plain',Array.from(lines,line=>line.textContent).join('\n'))
+ }
+})
 function symbol(id,emoji=false){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use')
  svg.setAttribute('class',emoji?'emoji':'ico')

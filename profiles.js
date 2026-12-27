@@ -32,8 +32,30 @@ profileView.addEventListener('click',e=>{
 function pfColors(el,p){
  el.style.setProperty('--tone',p.theme||'#8571eb')
  el.style.setProperty('--tint',p.accent||'#e5a5d6')
- el.dataset.font=p.font||'normal'
  return el
+}
+// Brighten very dark choices against the profile and message backgrounds.
+function readableInk(hex){
+ const [r,g,b]=hex.slice(1).match(/../g).map(v=>parseInt(v,16))
+ const light=.2126*r+.7152*g+.0722*b
+ if(light>=158)return hex
+ const mix=(158-light)/(255-light)
+ return 'rgb('+[r,g,b].map(n=>Math.round(n+(255-n)*mix)).join(',')+')'
+}
+function styleName(el,p,style=p.font||'normal'){
+ el.classList.add('pfName')
+ el.dataset.font=style
+ el.dataset.size=p.size||'medium'
+ el.style.setProperty('--first',readableInk(p.ink||'#edeaff'))
+ el.style.setProperty('--second',readableInk(p.ink2||'#8fdcff'))
+ el.style.setProperty('--weight',p.weight||'700')
+ el.style.setProperty('--angle',(p.angle||'110')+'deg')
+ return el
+}
+function styledName(tag,p){
+ const el=node(tag,p.display)
+ el.dir='auto'
+ return styleName(el,p)
 }
 function profileAvatar(p){
  const a=pfColors(node('div',null,'avatar'),p)
@@ -59,20 +81,20 @@ function profileLink(el,name,scoped=false){
  return el
 }
 function profileLabel(name){
- const p=identity(name,true),b=pfColors(node('b',p.display,'pfName'),p)
+ const p=identity(name,true),b=styledName('b',p)
  b.dir='auto'
  if(p.rank==='Admin'){const badge=symbol('shield-check');badge.classList.add('adminMark');b.append(badge)}
  return profileLink(b,name,true)
 }
 function accountProfile(){
  const info=node('div'),p=identity(me.name)
- info.append(node('b',p.display),node('small','@'+p.handle))
+ info.append(styledName('b',p),node('small','@'+p.handle))
  $('accountLine').replaceChildren(avatar(me.name),info,symbol('chevron-left'))
  profileLink($('accountLine'),me.name)
 }
 function paintSelf(){
  const p=identity(me.name)
- $('username').textContent=p.display
+ styleName($('username'),p).textContent=p.display
  $('rank').textContent='@'+p.handle
  const av=profileLink(avatar(me.name),me.name);av.id='initial';$('initial').replaceWith(av)
  profileLink($('username').parentElement,me.name)
@@ -86,7 +108,7 @@ function paintSelf(){
 function setChannelProfile(){
  const title=$('title')
  if(dmName){
-  const info=node('span',displayName(dmName))
+  const info=styledName('span',identity(dmName))
   info.dir='auto'
   const face=avatar(dmName)
   face.classList.add(me.friends.some(f=>f.name===dmName&&f.online)?'online':'offline')
@@ -105,8 +127,9 @@ function paintTile(x,tile){
  profileLink(label,x.name,true)
 }
 function clearProfiles(){
- globalPeople.clear();localPeople.clear();pfDraft=null
- for(const id of ['viewCard','viewExtra','previewCard','pastPhotos'])$(id).replaceChildren()
+ globalPeople.clear();localPeople.clear();pfDraft=null;lastStyleSample=''
+ for(const el of $('nameGallery').querySelectorAll('bdi'))el.textContent=''
+ for(const id of ['viewCard','viewExtra','previewCard','recentAvatar','recentBanner'])$(id).replaceChildren()
  $('profileForm').reset()
 }
 function repaintPerson(name){
@@ -159,17 +182,8 @@ async function copyProfile(value){
 function drawCard(host,p,preview=false){
  const card=pfColors(node('div',null,'pfCard'),p)
  const banner=node('div',null,'pfBanner')
- banner.dataset.cover=p.cover
+ banner.style.backgroundColor=p.solid||p.theme
  if(p.banner)banner.style.backgroundImage='url('+photoURL(p.banner)+')'
- if(p.effect!=='none'){
-  const stars=node('div',null,'pfMotion');stars.dataset.effect=p.effect;stars.setAttribute('aria-hidden','true')
-  for(let i=0;i<13;i++){
-   const star=node('i',p.effect==='rain'?'':p.effect==='hearts'?'♥':'✦')
-   star.style.left=((i*43+3)%98)+'%';star.style.top=((i*31+12)%95)+'%'
-   star.style.animationDelay=(-i*0.47)+'s';star.style.fontSize=10+(i*3%13)+'px';stars.append(star)
-  }
-  banner.append(stars)
- }
  const body=node('div',null,'pfContent'),line=node('div',null,'pfIntro'),av=profileAvatar(p)
  av.classList.add('pfLarge');av.title=pfStatusNames[p.presence]
  const rank=node('div',p.rank==='Admin'?tr('مدیر'):p.rank==='Member'?tr('عضو'):p.rank==='Custom'?tr('سفارشی'):p.rank,'pfBadge')
@@ -177,11 +191,11 @@ function drawCard(host,p,preview=false){
  line.append(av,rank)
  if(preview){
   for(const [el,kind,title] of [[banner,'banner',tr('تغییر بنر')],[av,'avatar',tr('تغییر عکس')]]){
-   const b=pfAction('',kind==='banner'?'sparkles':'user-round-cog',()=>chooseFile(kind))
+   const b=pfAction('',kind==='banner'?'image':'user-round-cog',()=>chooseFile(kind))
    b.className='pfIcon pfChange';b.title=title;b.setAttribute('aria-label',title);el.append(b)
   }
  }
- const title=node('h2',p.display,'pfName');title.dir='auto'
+ const title=styledName('h2',p)
  const sub=node('div',null,'pfByline')
  const tag=pfAction('@'+p.handle,'copy',()=>copyProfile('@'+p.handle))
  tag.dir='ltr';tag.title=tr('کپی آیدی');sub.append(tag)
@@ -262,12 +276,64 @@ function showProfile(p,scope){
  view.scrollTop=0
 }
 let pfDraft,pfRoom='',uploadKind,crop
-const fields=['Display','Handle','Pronouns','Status','Presence','Bio','Theme','Accent','Effect','Font']
+const fields=['Display','Handle','Pronouns','Status','Presence','Bio','Theme','Accent','Solid','Font','Ink','Ink2','Weight','Size','Angle']
 const palettes=[['#8571eb','#e5a5d6'],['#3059c9','#62d5ff'],['#136c65','#86ead2'],['#b13964','#ffb391'],['#9049df','#56b7fe'],['#494c59','#c5ceda']]
 const pfLinks=Array.from({length:3},(_,i)=>{
  const link=node('input');link.type='url';link.dir='ltr';link.placeholder='https://';link.maxLength=240
  link.setAttribute('aria-label',tr('لینک ')+number(i+1));$('pfLinks').append(link);return link
 })
+const nameStyles={
+ normal:'ساده',gradient:'دورنگ',glow:'درخشان',classic:'کلاسیک',mono:'ماشین تحریر',prism:'منشور',
+ outline:'دورخط',offset:'دو لایه',marker:'ماژیک',chrome:'فلزی',line:'زیرخط',shadow:'سایه‌دار'
+}
+let bannerMode='solid'
+function setBannerMode(mode){
+ bannerMode=mode
+ updatePreview()
+}
+$('solidMode').onclick=()=>setBannerMode('solid')
+$('imageMode').onclick=()=>setBannerMode('image')
+$('solidHex').oninput=e=>{
+ const value=e.target.value.trim().replace(/^#/,'')
+ const valid=/^[a-f0-9]{6}$/i.test(value)
+ e.target.setAttribute('aria-invalid',String(!valid))
+ if(valid)$('pfSolid').value='#'+value
+}
+$('pfSolid').oninput=()=>$('solidHex').removeAttribute('aria-invalid')
+$('resetName').onclick=()=>{
+ for(const [key,value] of Object.entries({Font:'normal',Ink:'#edeaff',Ink2:'#8fdcff',Weight:'700',Size:'medium',Angle:'110'}))$('pf'+key).value=value
+ updatePreview()
+}
+for(const [id,label] of Object.entries(nameStyles)){
+ const button=btn('',()=>{$('pfFont').value=id;updatePreview()})
+ button.dataset.value=id
+ button.setAttribute('aria-label',tr(label))
+ const example=node('bdi',null,'pfName')
+ button.append(example,node('small',tr(label)),symbol('check'))
+ $('nameGallery').append(button)
+}
+let lastStyleSample=''
+function updateStyleTools(){
+ const solid=bannerMode==='solid'
+ $('solidMode').setAttribute('aria-pressed',String(solid))
+ $('imageMode').setAttribute('aria-pressed',String(!solid))
+ $('solidTools').hidden=!solid;$('bannerTools').hidden=solid
+ $('solidDot').style.backgroundColor=pfDraft.solid
+ if(!solid)$('solidHex').removeAttribute('aria-invalid')
+ if(document.activeElement!==$('solidHex')&&!$('solidHex').matches('[aria-invalid=true]'))$('solidHex').value=pfDraft.solid.toUpperCase()
+ $('angleRow').hidden=!['gradient','prism','chrome'].includes(pfDraft.font)
+ $('pfInk2').closest('label').hidden=['normal','classic','mono'].includes(pfDraft.font)
+ const signature=JSON.stringify([pfDraft.display,pfDraft.ink,pfDraft.ink2,pfDraft.weight,pfDraft.font,pfDraft.angle])
+ if(lastStyleSample===signature)return
+ lastStyleSample=signature
+ for(const button of $('nameGallery').children){
+  const style=button.dataset.value
+  button.setAttribute('aria-pressed',String(style===pfDraft.font))
+  const example=button.firstElementChild
+  example.textContent=pfDraft.display.trim()||tr('نام نمایشی')
+  styleName(example,pfDraft,style)
+ }
+}
 function updatePreview(){
  if(!pfDraft)return
  $('pfError').textContent=''
@@ -276,11 +342,12 @@ function updatePreview(){
  pfDraft.until=pfDraft.minutes===-1?pfDraft.originalUntil:0
  pfDraft.links=pfLinks.map(l=>l.value.trim()).filter(Boolean)
  pfDraft.tags=$('pfTags').value.split(/[,،]/).map(t=>t.trim()).filter(Boolean)
- $('bioCount').textContent=number(pfDraft.bio.length)+' / ۳۰۰'
+ $('bioCount').textContent=number(pfDraft.bio.length)+' / '+number(300)
  $('pfPresenceHelp').textContent=({dnd:tr('تماس ورودی و اعلان پیام خصوصی بی‌صدا می‌شوند.'),invisible:tr('در فهرست دوستان آفلاین دیده می‌شوی. حضورت در اتاق مشخص است.')})[pfDraft.presence]||''
- drawCard($('previewCard'),{...pfDraft,display:pfDraft.display.trim()||tr('نام نمایشی'),handle:pfDraft.handle.replace(/^@/,'')},true)
+ updateStyleTools()
+ drawCard($('previewCard'),{...pfDraft,banner:bannerMode==='image'?pfDraft.banner:'',display:pfDraft.display.trim()||tr('نام نمایشی'),handle:pfDraft.handle.replace(/^@/,'')},true)
  for(const el of document.querySelectorAll('#pfLook [data-value]')){
-  el.setAttribute('aria-pressed',String(el.dataset.value===({swatches:pfDraft.theme+pfDraft.accent,coverPicker:pfDraft.banner?'':pfDraft.cover,frames:pfDraft.frame})[el.parentElement.id]))
+  el.setAttribute('aria-pressed',String(el.dataset.value===({swatches:pfDraft.theme+pfDraft.accent,frames:pfDraft.frame})[el.parentElement.id]))
  }
 }
 function selectTab(id){
@@ -289,17 +356,13 @@ function selectTab(id){
   $(b.dataset.tab).hidden=!active
   b.setAttribute('aria-pressed',String(active))
  }
- $('pfFields').scrollTop=0
+ $('pfFields').scrollTop=0;$('pfBody').scrollTop=0
 }
 for(const b of $('pfTabs').children)b.onclick=()=>selectTab(b.dataset.tab)
 function pfChoice(where,label,value,fn,icon){
  const b=pfAction('',icon,()=>{fn();updatePreview()})
  b.title=label;b.setAttribute('aria-label',label);b.dataset.value=value;$(where).append(b)
  return b
-}
-for(const [v,t] of Object.entries({roof:tr('بام شهر'),silk:tr('ابریشم'),dusk:tr('غروب'),plain:tr('تک‌رنگ')})){
- const b=pfChoice('coverPicker',t,v,()=>{pfDraft.cover=v;pfDraft.banner=''})
- b.dataset.cover=v
 }
 for(const [theme,accent] of palettes){
  const b=pfChoice('swatches',tr('انتخاب رنگ ')+theme,theme+accent,()=>{$('pfTheme').value=theme;$('pfAccent').value=accent})
@@ -313,24 +376,32 @@ for(const c of ['🎧','🌙','💜','🎮','💻','☕','🎵','🐾']){
  $('pfEmojis').append(b)
 }
 function recentPhotos(){
- const host=$('pastPhotos');host.replaceChildren()
  for(const kind of ['avatar','banner']){
+  const row=$(kind==='avatar'?'recentAvatar':'recentBanner')
+  row.replaceChildren()
   const list=pfDraft.recent.filter(x=>x.kind===kind).slice(0,3)
   if(!list.length&&!pfDraft[kind])continue
-  const row=node('div')
   row.append(node('small',kind==='avatar'?tr('عکس‌های اخیر'):tr('بنرهای اخیر')))
   for(const item of list){
-   const b=btn('',()=>{pfDraft[kind]=item.id;updatePreview()})
+   const b=btn('',()=>{
+    pfDraft[kind]=item.id
+    if(kind==='banner')bannerMode='image'
+    updatePreview()
+   })
    b.style.backgroundImage='url('+photoURL(item.id)+')';b.setAttribute('aria-label',tr('انتخاب تصویر قبلی'))
    row.append(b)
   }
-  row.append(pfAction(tr('حذف'),'x',()=>{pfDraft[kind]='';updatePreview()}))
-  host.append(row)
+  row.append(pfAction(tr('حذف'),'x',()=>{
+   pfDraft[kind]=''
+   if(kind==='banner')bannerMode='solid'
+   updatePreview()
+  }))
  }
 }
 function editProfile(p,scope){
  $('profileView').close()
- pfDraft={...p,originalUntil:p.until};pfRoom=scope
+ pfDraft={...p,originalUntil:p.until};pfRoom=scope;bannerMode=p.banner?'image':'solid'
+ $('solidHex').removeAttribute('aria-invalid')
  $('profileForm').classList.toggle('scoped',!!scope)
  $('editTitle').textContent=scope?tr('پروفایل اتاق ')+room.title:tr('ویرایش پروفایل')
  $('pfLogin').textContent=tr('نام ورودت ')+me.name+tr(' می‌ماند. آیدی ۳ تا ۲۴ حرف، عدد، خط تیره یا زیرخط است.')
@@ -354,7 +425,13 @@ $('profileForm').onsubmit=e=>{
  if(!pfRoom&&pfLinks.some(l=>l.value&&(!l.validity.valid||!/^https:\/\//i.test(l.value)))){
   selectTab('pfInfo');$('pfError').textContent=tr('لینک باید با https:// شروع شود.');return
  }
- const data={...pfDraft};delete data.recent
+ if(bannerMode==='solid'&&$('solidHex').matches('[aria-invalid=true]')){
+  selectTab('pfLook');$('pfError').textContent=tr('کد رنگ شش‌رقمی وارد کن.');$('solidHex').focus();return
+ }
+ if(bannerMode==='image'&&!pfDraft.banner){
+  selectTab('pfLook');$('pfError').textContent=tr('یک تصویر انتخاب کن یا رنگ یکدست را بزن.');return
+ }
+ const data={...pfDraft,banner:bannerMode==='image'?pfDraft.banner:''};delete data.recent
  $('pfSave').disabled=true;send('saveProfile',{scope:pfRoom,data})
 }
 $('resetRoomProfile').onclick=()=>{if(confirm(tr('ظاهر اختصاصی این اتاق حذف شود؟')))send('resetRoomProfile',{scope:pfRoom})}
@@ -407,6 +484,8 @@ $('applyCrop').onclick=async()=>{
   if(current!==crop)return
   if(!result.ok)return toast(result.status===429?tr('یک دقیقه دیگر تلاش کن.'):result.status===413?tr('حجم یا تعداد فریم زیاد است. تصویر سبک‌تری انتخاب کن.'):tr('تصویر پردازش نشد. تصویر دیگری انتخاب کن.'))
   const {id}=await result.json()
+  if(current!==crop)return
+  if(uploadKind==='banner')bannerMode='image'
   pfDraft[uploadKind]=id;pfDraft.recent.unshift({id,kind:uploadKind})
   $('pfCrop').close();recentPhotos();updatePreview()
  }catch{toast(tr('ارسال تصویر انجام نشد. دوباره امتحان کن.'))}

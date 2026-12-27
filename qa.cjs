@@ -19,6 +19,7 @@ const url='http://127.0.0.1:8976'
  await admin.reload();await admin.waitForSelector('#panel')
  console.log('admin reload OK')
  await admin.fill('#quota','2');await admin.selectOption('#defaults select','Darling');await admin.click('#issue button');await admin.waitForSelector('#result')
+ assert.equal(await admin.locator('#code').evaluate(el=>getComputedStyle(el).userSelect),'none')
  const code=await admin.innerText('#code')
  async function login(name,inv,route=''){
   const p=await pg(route)

@@ -1,5 +1,7 @@
-body{-webkit-user-select:none;user-select:none}
-input,textarea,[contenteditable=true],#messages,#messages *,.glassMessage,.glassMessage *,#result #code{-webkit-user-select:text;user-select:text}
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:where(input:not([type=button],[type=submit],[type=checkbox],[type=radio],[type=file],[type=color],[type=range],[type=reset]),textarea,[contenteditable=true],#messages .bubble p,.glassMessage p),
+:where([contenteditable=true],#messages .bubble p,.glassMessage p) *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+body :is(img,svg,a,video){-webkit-user-drag:none}
 #foldChat,#fullCall,#channel #togglePeople,.roomRow .deleteRoom,.person .pinCamera{background:none;color:#cfd1db;padding:0;width:40px;height:40px;flex:none;min-width:0}
 #foldChat{position:relative}
 #foldChat[data-unread]:after{content:attr(data-unread);position:absolute;top:0;left:0;padding:1px 5px;background:#d94760;color:white;border-radius:20px;font-size:10px}

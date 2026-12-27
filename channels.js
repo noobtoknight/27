@@ -70,7 +70,7 @@ const community=(()=>{
   for(const p of g.members){
    const row=node('div',null,'person'),info=node('div'),face=avatar(p.name)
    face.classList.add(p.online?'online':'offline')
-   info.append(node('b',displayName(p.name)),node('small',roleLabel(p.role)))
+   info.append(styledName('b',identity(p.name)),node('small',roleLabel(p.role)))
    row.append(profileLink(face,p.name),profileLink(info,p.name))
    if(p.role!=='member')row.append(symbol(p.role==='owner'?'crown':'shield-check'))
    box.append(row)
@@ -98,7 +98,7 @@ const community=(()=>{
   box.append(node('h4',tr('اعضا')+' · '+number(g.members.length)))
   for(const p of g.members){
    const row=node('div',null,'memberRow'),info=node('div')
-   info.append(node('b',displayName(p.name)),node('small','@'+identity(p.name).handle))
+   info.append(styledName('b',identity(p.name)),node('small','@'+identity(p.name).handle))
    row.append(profileLink(avatar(p.name),p.name),info)
    if(g.role==='owner'&&p.role!=='owner'){
     const select=node('select')
@@ -159,7 +159,7 @@ const community=(()=>{
    side.append(entry)
    for(const name of v.names){
     const row=node('div',null,'voiceMember')
-    row.append(avatar(name),node('bdi',displayName(name)))
+    row.append(avatar(name),styledName('bdi',identity(name)))
     side.append(profileLink(row,name))
    }
   }

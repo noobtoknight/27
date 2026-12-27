@@ -31,7 +31,7 @@ html[dir=ltr] #groupList>button .ico,html[dir=ltr] #groupBack .ico{transform:sca
 #groupPanel .memberRow,#groupPanel .codeRow,.groupButtons{display:flex;align-items:center;gap:8px}
 .groupButtons{justify-content:flex-end}
 .codeRow{padding:6px;border-radius:10px;background:var(--base)}
-#inviteToken{flex:1;text-align:center;user-select:text;-webkit-user-select:text;letter-spacing:1px;color:#d9ddff;font:600 15px monospace}
+#inviteToken{flex:1;text-align:center;letter-spacing:1px;color:#d9ddff;font:600 15px monospace}
 .memberRow{padding:9px 0;border-bottom:1px solid var(--edge)}
 .memberRow>div:nth-child(2),.memberRow>b{flex:1;min-width:0}
 .memberRow .avatar{width:34px;height:34px}

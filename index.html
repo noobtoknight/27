@@ -105,7 +105,7 @@
   <div id="pfBody">
    <div id="pfPreview"><div id="previewCard"></div></div>
    <div id="pfFields">
-    <div id="pfTabs"><button type="button" data-tab="pfBasic">مشخصات</button><button type="button" data-tab="pfLook">ظاهر</button><button type="button" data-tab="pfInfo">دربارهٔ من</button></div>
+    <div id="pfTabs"><button type="button" data-tab="pfBasic">مشخصات</button><button type="button" data-tab="pfLook">ظاهر</button><button type="button" data-tab="pfNames">نام</button><button type="button" data-tab="pfInfo">دربارهٔ من</button></div>
     <div id="pfBasic" class="pfGroup">
      <label>نام نمایشی<input id="pfDisplay" dir="auto" maxlength="40" autocomplete="off" placeholder="نامی که دیگران می‌بینند"></label>
      <label class="globalField">آیدی یکتا<div class="handleField" dir="ltr"><span>@</span><input id="pfHandle" maxlength="25" autocapitalize="none" spellcheck="false" autocomplete="off"></div><small id="pfLogin"></small></label>
@@ -120,16 +120,32 @@
      <button id="resetRoomProfile" type="button">بازگشت به پروفایل اصلی</button>
     </div>
     <div id="pfLook" class="pfGroup" hidden>
-     <div class="pfPair"><button type="button" id="changeAvatar" data-icon="user-round">تغییر عکس</button><button type="button" id="changeBanner" data-icon="sparkles">تغییر بنر</button></div>
      <input type="file" id="pfFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-     <small>JPG، PNG، WebP یا GIF تا ۶ مگابایت</small>
-     <div id="pastPhotos"></div>
-     <div><h4>طرح بنر</h4><div id="coverPicker" class="pfChoices"></div></div>
+     <div class="lookSection">
+      <h4>بنر پروفایل</h4>
+      <div id="coverPicker" class="pfPair">
+       <button id="solidMode" type="button" aria-controls="solidTools"><span id="solidDot"></span>رنگ یکدست</button>
+       <button id="imageMode" type="button" aria-controls="bannerTools" data-icon="image">تصویر</button>
+      </div>
+      <div id="solidTools"><label class="pfColor"><input type="color" id="pfSolid">رنگ بنر</label><input id="solidHex" dir="ltr" spellcheck="false" maxlength="7" aria-label="کد رنگ بنر" autocomplete="off"></div>
+      <div id="bannerTools" hidden><button type="button" id="changeBanner" data-icon="image">آپلود تصویر</button><div id="recentBanner" class="photoHistory"></div></div>
+     </div>
+     <div class="lookSection"><button type="button" id="changeAvatar" data-icon="user-round">تغییر عکس</button><div id="recentAvatar" class="photoHistory"></div>
+     <small>JPG، PNG، WebP یا GIF تا ۶ مگابایت</small></div>
      <div><h4>ترکیب رنگ</h4><div id="swatches" class="pfChoices"></div></div>
      <div class="pfPair"><label class="pfColor"><input type="color" id="pfTheme">رنگ اصلی</label><label class="pfColor"><input type="color" id="pfAccent">رنگ دوم</label></div>
      <div><h4>قاب تصویر</h4><div id="frames" class="pfChoices"></div></div>
-     <div class="pfPair"><label>جلوهٔ کارت<select id="pfEffect"><option value="none">ساده</option><option value="stars">ستاره‌باران</option><option value="hearts">قلب‌های شناور</option><option value="rain">باران</option></select></label>
-     <label>استایل نام<select id="pfFont"><option value="normal">ساده</option><option value="glow">درخشان</option><option value="gradient">دورنگ</option><option value="classic">کلاسیک</option></select></label></div>
+    </div>
+    <div id="pfNames" class="pfGroup" hidden>
+     <input id="pfFont" type="hidden">
+     <div class="nameHeading"><h4>استایل نام</h4><button type="button" id="resetName" data-icon="refresh-cw">بازنشانی</button></div>
+     <div id="nameGallery" role="group" aria-label="استایل نام"></div>
+     <div class="pfPair"><label class="pfColor"><input type="color" id="pfInk">رنگ نام</label><label class="pfColor"><input type="color" id="pfInk2">رنگ مکمل</label></div>
+     <div class="pfPair">
+      <label>ضخامت<select id="pfWeight"><option value="500">متوسط</option><option value="600">نیمه‌ضخیم</option><option value="700">ضخیم</option><option value="800">خیلی ضخیم</option></select></label>
+      <label>اندازه در پروفایل<select id="pfSize"><option value="small">کوچک</option><option value="medium">متوسط</option><option value="large">بزرگ</option></select></label>
+     </div>
+     <label id="angleRow">جهت رنگ<select id="pfAngle"><option value="110">مورب</option><option value="90">به راست</option><option value="270">به چپ</option><option value="180">به پایین</option></select></label>
     </div>
     <div id="pfInfo" class="pfGroup" hidden>
      <label>دربارهٔ من<textarea rows="4" dir="auto" id="pfBio" maxlength="300" placeholder="از خودت بنویس…"></textarea><small id="bioCount" dir="ltr"></small></label>

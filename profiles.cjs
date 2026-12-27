@@ -12,24 +12,27 @@ const lookup=sql('SELECT p.*,u.rank,u.created,u.disabled,u.rights FROM profiles 
 const local=sql('SELECT data FROM room_profiles WHERE name=? AND room=?')
 const normalize=v=>typeof v==='string'?v.normalize('NFKC').trim().replace(/^@/,'').toLowerCase():''
 const resolve=id=>sql('SELECT name FROM profiles WHERE handle=?').get(normalize(id))?.name
-const defaults={bio:'',pronouns:'',status:'',until:0,presence:'online',avatar:'',banner:'',theme:'#8571eb',accent:'#e5a5d6',frame:'none',effect:'none',font:'normal',cover:'roof',links:[],tags:[]}
+const styles=['normal','gradient','glow','classic','mono','prism','outline','offset','marker','chrome','line','shadow']
+const defaults={ink:'#edeaff',ink2:'#8fdcff',weight:'700',size:'medium',angle:'110',bio:'',pronouns:'',status:'',until:0,presence:'online',avatar:'',banner:'',theme:'#8571eb',accent:'#e5a5d6',frame:'none',font:'normal',links:[],tags:[]}
 function read(name,room=''){
  const u=lookup.get(name)
  if(!u||u.disabled)return
  const scoped=room&&local.get(name,room)
  const p={...defaults,display:name,...JSON.parse(u.data),...scoped&&JSON.parse(scoped.data),name,handle:u.handle,rank:u.rank,created:u.created,canFriend:!!(u.rights&32),custom:!!scoped}
+ p.solid??=p.theme
+ delete p.cover;delete p.effect
  if(p.until&&p.until<=Date.now()){p.status='';p.until=0}
  return p
 }
 function summary(name,room=''){
  const p=read(name,room)
  if(!p)return {name,display:name,handle:name}
- const {display,handle,avatar,frame,theme,accent,font,status,until,presence,rank}=p
- return {name,display,handle,avatar,frame,theme,accent,font,status,until,rank,presence:presence==='invisible'?'offline':presence}
+ const {display,handle,avatar,frame,theme,accent,font,ink,ink2,angle,size,weight,status,until,presence,rank}=p
+ return {name,display,handle,avatar,frame,theme,accent,font,ink,ink2,angle,size,weight,status,until,rank,presence:presence==='invisible'?'offline':presence}
 }
 function cardDetails(name){
- const {banner,cover,effect,bio,pronouns,tags,links,created}=read(name)
- return {banner,cover,effect,bio,pronouns,tags,links,created}
+ const {banner,solid,bio,pronouns,tags,links,created}=read(name)
+ return {banner,solid,bio,pronouns,tags,links,created}
 }
 function include(names,room=''){
  return [...new Set(names)].filter(Boolean).map(n=>summary(n,room))
@@ -51,11 +54,15 @@ function save(name,d,room){
  check(d&&typeof d==='object')
  const display=oneLine(d.display,40)
  check(display&&/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(display),'نام نمایشی را بنویس.')
- check([d.theme,d.accent].every(x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x)))
+ const solid=d.solid??d.theme,ink=d.ink??defaults.ink,ink2=d.ink2??defaults.ink2
+ check([d.theme,d.accent,solid,ink,ink2].every(x=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x)))
  const data={display,bio:clean(d.bio,300),pronouns:oneLine(d.pronouns,32),theme:d.theme,accent:d.accent,
   frame:choice(d.frame,['none','orbit','cat','heart','crown','bloom']),
-  effect:choice(d.effect,['none','stars','hearts','rain']),font:choice(d.font,['normal','glow','gradient','classic']),
-  cover:choice(d.cover,['roof','silk','dusk','plain']),avatar:photo(d.avatar,name,'avatar'),banner:photo(d.banner,name,'banner')}
+  solid,ink,ink2,font:choice(d.font,styles),
+  weight:choice(d.weight??defaults.weight,['500','600','700','800']),
+  size:choice(d.size??defaults.size,['small','medium','large']),
+  angle:choice(d.angle??defaults.angle,['90','110','180','270']),
+  avatar:photo(d.avatar,name,'avatar'),banner:photo(d.banner,name,'banner')}
  if(room){
   check(local.get(name,room)||sql('SELECT count(*) n FROM room_profiles WHERE name=?').get(name).n<12,'حداکثر ۱۲ پروفایل اتاق می‌توانی بسازی.')
   sql('INSERT OR REPLACE INTO room_profiles VALUES(?,?,?)').run(name,room,JSON.stringify(data))
