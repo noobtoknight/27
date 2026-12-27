@@ -1,4 +1,4 @@
-let pinnedName=null,focusCall=false,unreadChat=0,chosenRoom,coverVideo=false
+let pinnedName=null,focusCall=false,unreadChat=0,chosenRoom,coverVideo=true
 function toolIcon(el,name,path){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  for(const [k,v] of Object.entries({class:'ico',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.9,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))svg.setAttribute(k,v)
@@ -68,7 +68,7 @@ function setFull(on){
   if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
   $('floatFeed').replaceChildren()
  }
- if(!on)coverVideo=false
+ if(!on)coverVideo=true
  fullLabel();foldChat(on||previousView.chat)
 }
 $('fitVideo').onclick=()=>{coverVideo=!coverVideo;arrangeCall()}
@@ -81,17 +81,39 @@ function setupCallView(){
  fullLabel();foldChat(false)
 }
 function resetCallView(){
- pinnedName=null;setFull(false);foldChat(false);$('fitVideo').hidden=true
+ pinnedName=null;coverVideo=true;setFull(false);foldChat(false);$('fitVideo').hidden=true
  $('floatFeed').replaceChildren()
+}
+function setPreview(tile,name,small){
+ let swap=tile.querySelector('.swapView')
+ if(!small){
+  swap?.remove()
+  tile.querySelector('.avatar').removeAttribute('inert')
+  return
+ }
+ tile.querySelector('.avatar').setAttribute('inert','')
+ if(!swap){
+  swap=btn('',()=>{
+   if(tiles.size!==2||!tiles.has(name))return
+   const keyboard=swap.matches(':focus-visible')
+   pinnedName=name
+   arrangeCall();directory()
+   if(keyboard)$('tiles').querySelector('.swapView')?.focus({preventScroll:true})
+  })
+  swap.className='swapView'
+  tile.append(swap)
+ }
+ toolIcon(swap,'نمایش '+displayName(name,true)+' در تصویر اصلی','M5 8h14l-4-4M19 16H5l4 4')
 }
 function arrangeCall(){
  const grid=$('tiles'),n=tiles.size
  if(!n||!room)return
  if(!tiles.has(pinnedName))pinnedName=null
- const primary=pinnedName||(focusCall&&n===2?people.find(x=>x.name!==me.name)?.name:null)
- const expanded=$('chat').hidden||!!pinnedName&&n>1
- const pinned=!!primary&&n>1&&expanded,dual=focusCall&&n===2&&$('chat').hidden
- $('fitVideo').hidden=!dual
+ const dual=n===2
+ const primary=pinnedName||(dual?people.find(x=>x.name!==me.name)?.name:null)
+ const expanded=$('chat').hidden||!dual&&!!pinnedName&&n>1
+ const pinned=!!primary&&n>1&&(dual||expanded)
+ $('fitVideo').hidden=!(dual&&focusCall&&$('chat').hidden)
  $('fitVideo').setAttribute('aria-pressed',String(coverVideo))
  toolIcon($('fitVideo'),coverVideo?'نمایش کل تصویر':'پُر کردن قاب تصویر','M3 5h18v14H3z M9 9H7v2m8 4h2v-2')
  grid.classList.toggle('balanced',expanded);grid.classList.toggle('pairFocus',dual)
@@ -114,6 +136,7 @@ function arrangeCall(){
  for(const [name,tile] of tiles){
   const big=pinned&&name===primary
   tile.classList.toggle('leading',big)
+  setPreview(tile,name,dual&&!big)
   tile.querySelector('video').classList.toggle('cover',dual&&big&&coverVideo)
   tile.style.gridColumn=big&&!dual?(wide?'1':'1/-1'):''
   tile.style.gridRow=big&&!dual?(wide?'1/-1':'1'):''

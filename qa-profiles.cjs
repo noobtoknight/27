@@ -66,7 +66,32 @@ async function run(){
  console.log('IDs, duplicate names, search, GIF, banner, notes and DMs OK')
  await a.click('#callFriend');await c.tap('#accept');await c.waitForSelector('#tiles .tile:nth-child(2)')
  for(const p of [a,c]){await p.click('#cam');await p.waitForSelector('#cam.on')}
+ const swap='.pairFocus .swapView'
+ await c.tap(swap)
+ assert(await c.evaluate(()=>tiles.get(me.name).classList.contains('leading')))
+ await c.tap(swap)
  await c.tap('#fullCall');await c.waitForSelector('.pairFocus .leading')
+ await c.waitForFunction(()=>[...tiles.values()].every(t=>t.querySelector('video').videoWidth>0))
+ await c.evaluate(()=>{window.beforeSwap=[...tiles.values()].map(t=>t.querySelector('video').srcObject)})
+ const verifyView=async localMain=>{
+  const geometry=await c.evaluate(()=>{
+   const video=document.querySelector('.leading video'),small=document.querySelector('.swapView')
+   const r=video.getBoundingClientRect(),s=small.getBoundingClientRect()
+   return {full:r.width>=innerWidth-2&&r.height>=innerHeight-2,cover:getComputedStyle(video).objectFit==='cover',
+    small:s.width*s.height<innerWidth*innerHeight*.09&&s.width>=44&&s.height>=44,
+    hit:small.contains(document.elementFromPoint(s.x+s.width/2,s.y+s.height/2)),localMain:video.muted,
+    intact:[...tiles.values()].every((t,i)=>t.querySelector('video').srcObject===beforeSwap[i])}
+  })
+  assert.deepEqual(geometry,{full:true,cover:true,small:true,hit:true,localMain,intact:true})
+ }
+ await shot(c,'defaultPair');await verifyView(false)
+ await c.tap(swap);await verifyView(true);await shot(c,'switched')
+ await c.setViewportSize({width:844,height:390});await shot(c,'landscapePair');await verifyView(true)
+ await c.tap(swap);await verifyView(false)
+ await c.setViewportSize({width:390,height:844});await sleep(250)
+ await a.click(swap);assert(await a.evaluate(()=>tiles.get(me.name).classList.contains('leading')))
+ await verifyView(false)
+ console.log('Mobile and desktop swap, fullscreen geometry and media continuity OK')
  await a.fill('#text','پیام روی تصویر 👋');await a.click('#sendMsg')
  await c.waitForSelector('.glassMessage')
  await shot(c,'full')
@@ -78,6 +103,7 @@ async function run(){
  const opacity=await c.locator('.glassMessage').evaluate(el=>Number(getComputedStyle(el).opacity))
  assert(opacity>0&&opacity<1)
  await c.waitForSelector('.glassMessage',{state:'detached'})
+ await c.tap('#fitVideo');await c.waitForSelector('.tile.leading video:not(.cover)')
  await c.tap('#fitVideo');await c.waitForSelector('.tile.leading video.cover')
  await c.tap('#foldChat');await c.getByText('پیام روی تصویر',{exact:false}).first().waitFor()
  await c.tap('#fullCall')

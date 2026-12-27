@@ -8,7 +8,7 @@ input,textarea,[contenteditable=true],#messages,#messages *,.glassMessage,.glass
 .roomRow .deleteRoom:hover{color:#ffa5af;background:#ed4a6128}
 .roomRow:has(.deleteRoom){gap:8px}
 .roomRow .deleteRoom .ico{width:18px}
-#channel.folded{display:flex;flex-direction:column}
+#dash #channel.folded{display:flex;flex-direction:column}
 #channel.folded #call{flex:1;max-height:none;min-height:0;height:auto;padding-bottom:max(9px,env(safe-area-inset-bottom))}
 #call{position:relative}
 #channel.folded #tiles{flex:1;display:grid;min-height:0;gap:6px;overflow:hidden}
@@ -35,10 +35,52 @@ input,textarea,[contenteditable=true],#messages,#messages *,.glassMessage,.glass
 #dash.fullCall #people{position:absolute;left:0;bottom:0;z-index:7;top:calc(54px + env(safe-area-inset-top));width:min(285px,88%);box-shadow:6px 12px 25px #0005}
 #dash.fullCall #channel>.line{padding:5px max(9px,env(safe-area-inset-right)) 5px max(9px,env(safe-area-inset-left));padding-top:max(5px,env(safe-area-inset-top));background:#15161b}
 #dash.fullCall #call{padding:0 6px max(8px,env(safe-area-inset-bottom))}
-#dash.fullCall #tiles.pairFocus{display:block;position:relative}
-#dash.fullCall #channel #call #tiles.pairFocus .tile:not(.leading){position:absolute;top:10px;left:10px;width:clamp(94px,27%,220px);height:clamp(80px,19%,180px);max-height:43%;box-shadow:0 3px 14px #0007;border:1px solid #fff4;z-index:2;border-radius:14px}
-#dash.fullCall #tiles.pairFocus video.on{object-fit:contain}
-#dash.fullCall #channel #call #tiles.pairFocus .tile:not(.leading) video.on{object-fit:cover}
+/* Two participants share one video surface. Resizing never moves the video nodes. */
+#channel #call #tiles.pairFocus{position:relative;container-type:size;isolation:isolate;overflow:hidden}
+#channel:not(.folded) #tiles.pairFocus{height:clamp(145px,26dvh,390px)}
+#channel #call #tiles.pairFocus>.tile{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;grid-column:auto;grid-row:auto}
+#channel #call #tiles.pairFocus>.tile:not(.leading){
+ inset:10px auto auto 10px;width:clamp(64px,min(22cqw,20cqh),152px);height:auto;aspect-ratio:3/4;
+ max-height:58%;border-radius:13px;border:1px solid #ffffff80;box-shadow:0 3px 16px #0007;z-index:2
+}
+@container (aspect-ratio > 1/1){
+ #channel #call #tiles.pairFocus>.tile:not(.leading){width:clamp(78px,min(21cqw,31cqh),180px);aspect-ratio:4/3}
+}
+#tiles.pairFocus .tile:not(.leading) video.on,#tiles.pairFocus .leading video.cover{object-fit:cover}
+#tiles.pairFocus .tile:not(.leading)>:is(span,button:not(.swapView)){display:none}
+#channel #call #tiles.pairFocus .swapView{
+ position:absolute;inset:0;z-index:1;display:flex;align-items:flex-end;justify-content:flex-end;
+ padding:5px!important;width:100%;height:100%;max-width:none;min-height:0!important;
+ background:none;border:0;border-radius:inherit;touch-action:manipulation;cursor:pointer;transform:none
+}
+#tiles .swapView .ico{width:22px;height:22px;padding:3px;background:#11141b9e;color:white;border-radius:50%}
+#tiles .swapView:focus-visible{outline-offset:-3px}
+#tiles .swapView:active{box-shadow:inset 0 0 0 2px #fff}
+@media(max-width:800px){#channel:not(.folded) #tiles.pairFocus{height:20dvh}}
+/* Keep controls and captions above the edge-to-edge picture. */
+#dash.fullCall #channel.folded:has(.pairFocus){position:relative}
+#dash.fullCall #channel.folded:has(.pairFocus)>.line{
+ position:absolute;inset:0 0 auto;z-index:5;border:0;box-shadow:none;
+ background:linear-gradient(#080b12ba,transparent);text-shadow:0 1px 5px #000;
+ padding-inline:max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-left))
+}
+#dash.fullCall #channel.folded:has(.pairFocus)>.line button{background:#12151d99;border-radius:50%;color:#fff}
+#dash.fullCall #channel.folded:has(.pairFocus)>.line #share{border-radius:20px}
+#dash.fullCall #channel.folded #call:has(.pairFocus){padding:0;justify-content:flex-end}
+#dash.fullCall #channel.folded #call #tiles.pairFocus{position:absolute;inset:0}
+#dash.fullCall #channel.folded #call #tiles.pairFocus>.leading{border-radius:0}
+#dash.fullCall #channel.folded #call #tiles.pairFocus>.tile:not(.leading){
+ top:calc(65px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));max-height:calc(100% - 155px)
+}
+#dash.fullCall #channel.folded #call #tiles.pairFocus>.leading>span{display:none}
+#dash.fullCall #channel.folded #call #tiles.pairFocus>.leading>button{top:calc(65px + env(safe-area-inset-top))}
+#dash.fullCall #channel.folded #tiles.pairFocus~#controls{position:relative;z-index:3;gap:10px;padding:22px 4px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#070913a8)}
+#dash.fullCall #channel.folded #tiles.pairFocus~#controls button{box-shadow:0 1px 7px #0005}
+#dash.fullCall #channel.folded #tiles.pairFocus~#consent{position:relative;z-index:4;margin:0;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#dash.fullCall #tiles.pairFocus+#floatFeed{bottom:calc(77px + env(safe-area-inset-bottom));max-height:49%;max-width:min(470px,calc(100% - 32px))}
+@media(orientation:landscape){
+ #dash.fullCall #tiles.pairFocus+#floatFeed{width:min(55%,470px);right:max(15px,env(safe-area-inset-right))}
+}
 #floatFeed{position:absolute;bottom:calc(86px + env(safe-area-inset-bottom));right:16px;width:min(470px,calc(100% - 32px));max-height:55%;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;overflow:hidden;z-index:3}
 .glassMessage{display:flex;gap:10px;align-items:flex-start;color:white;background:rgba(14,17,28,.76);backdrop-filter:blur(14px);border:1px solid #ffffff36;box-shadow:0 3px 14px #0002;border-radius:15px;padding:10px 13px;width:fit-content;max-width:100%;pointer-events:auto;transition:opacity 3s ease;flex:none}
 .glassMessage .avatar{width:31px;height:31px}
