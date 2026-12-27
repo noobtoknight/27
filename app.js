@@ -97,17 +97,34 @@ async function receive(m){
   }
  }
 }
+let register=false
+$('mode').onclick=()=>{
+ if(socket)return
+ register=!register
+ error('')
+ $('codeLabel').hidden=!register;$('code').required=register
+ $('key').autocomplete=register?'new-password':'current-password'
+ $('hint').textContent=register?'یک رمز شخصی حداقل ۱۰ کاراکتری انتخاب کنید.':'با حساب شخصی خود وارد شوید.'
+ $('mode').textContent=register?'قبلاً ثبت‌نام کرده‌ام':'ثبت‌نام با کد دعوت'
+ $('submit').textContent=register?'ساخت حساب':'ورود به اتاق'
+}
 $('login').onsubmit=e=>{
  e.preventDefault();if(socket)return
  error('');const name=$('name').value.trim()||'مهمان'
  $('me').textContent=Array.from(name)[0]
  const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/call')
- s.onopen=()=>s.send(JSON.stringify({type:'join',key:$('key').value.trim(),name}))
+ const code=$('code').value.replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16)
+ s.onopen=()=>s.send(JSON.stringify({type:register?'register':'join',key:$('key').value,name,code:register?code:undefined}))
  s.onmessage=e=>{queue=queue.then(()=>{if(s===socket)return receive(JSON.parse(e.data))}).catch(()=>error('خطای اتصال. دوباره وارد شوید.'))}
  s.onclose=e=>{
   if(socket!==s)return
   socket=null;stop()
-  error(({4001:'رمز اتاق اشتباه است.',4002:'هر دو جای اتاق پر است.',4003:'یک دقیقه دیگر تلاش کنید.'})[e.code]||'ارتباط با سرور قطع شد. دوباره وارد شوید.')
+  if(e.code===4007){
+   $('mode').click();$('code').value=''
+   $('hint').textContent='حساب ساخته شد. برای شروع، ورود به اتاق را بزنید.'
+   return
+  }
+  error(({4001:'نام کاربری یا رمز اشتباه است.',4004:'کد دعوت نامعتبر یا مصرف‌شده است.',4005:'نام کاربری ۳ تا ۲۴ حرف یا عدد بدون فاصله و رمز حداقل ۱۰ کاراکتر باشد.',4006:'نام کاربری قبلاً ثبت شده است.',4008:'این حساب هم‌اکنون در اتاق است.',4002:'هر دو جای اتاق پر است.',4003:'یک دقیقه دیگر تلاش کنید.'})[e.code]||'ارتباط با سرور قطع شد. دوباره وارد شوید.')
  }
 }
 window.addEventListener('pagehide',()=>{socket?.close();stop()})

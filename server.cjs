@@ -1,11 +1,7 @@
 const fs=require('node:fs'),crypto=require('node:crypto'),http=require('node:http')
 const {WebSocketServer}=require('ws')
 const {ip,file,redirect,load,issue}=require('./tls.cjs')
-const secret=file('room-key.txt')
-if(!fs.existsSync(secret))fs.writeFileSync(secret,crypto.randomBytes(18).toString('base64url'),{flag:'wx'})
-const hash=s=>crypto.createHash('sha256').update(s).digest()
-const key=fs.readFileSync(secret,'utf8').trim()
-if(key.length<20)throw Error('Room key too short')
+const {auth}=require('./accounts.cjs')
 const assets=new Map([['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
 function serve(req,res){
  res.setHeader('Cache-Control','no-store')
@@ -38,7 +34,7 @@ ws.on('connection',(s,req)=>{
  let count=0,last=Date.now()
  const other=()=>[...room].find(p=>p!==s)
  s.on('close',()=>{clearTimeout(timer);if(room.delete(s)&&room.size)send([...room][0],{type:'left'})})
- s.on('message',(buf,binary)=>{
+ s.on('message',async(buf,binary)=>{
   if(s.readyState!==1)return
   if(Date.now()-last>1000){count=0;last=Date.now()}
   if(binary||++count>80)return s.terminate()
@@ -48,12 +44,19 @@ ws.on('connection',(s,req)=>{
   if(!room.has(s)){
    const n=fail.get(addr)||0
    if(n>=8)return s.close(4003)
-   if(m.type!=='join'||typeof m.key!=='string'||!crypto.timingSafeEqual(hash(m.key),hash(key))){
-    fail.set(addr,n+1);return s.close(4001)
-   }
+   if(s.pending)return s.close(4003)
+   s.pending=true
+   fail.set(addr,n+1)
+   let result
+   try{result=await auth(m)}catch{return s.close(4010)}
+   if(s.readyState!==1)return
+   if(typeof result==='number')return s.close(result)
+   fail.set(addr,Math.max(0,(fail.get(addr)||1)-1))
+   if(m.type==='register')return s.close(4007)
+   if([...room].some(p=>p.name===result))return s.close(4008)
    if(room.size>=2)return s.close(4002)
    clearTimeout(timer)
-   s.name=String(m.name||'مهمان').replace(/[\p{C}]/gu,'').slice(0,24)||'مهمان'
+   s.name=result
    room.add(s);send(s,{type:'ready'})
    const p=other()
    if(p){send(p,{type:'peer',name:s.name,offer:true});send(s,{type:'peer',name:p.name,offer:false})}

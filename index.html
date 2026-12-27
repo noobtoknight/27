@@ -11,10 +11,13 @@
 <path fill="#29224c" d="M0 249L177 320 321 249 400 224V420H0Z"/>
 <path fill="#19182e" d="M0 309Q150 265 400 374V420H0Z"/>
 <g fill="white"><circle cx="64" cy="66" r="2"/><circle cx="330" cy="95" r="3"/><circle cx="83" cy="177" r="2"/><circle cx="278" cy="47" r="1.6"/><path d="M106 78l3 11 11 3-11 3-3 11-3-11-11-3 11-3Z"/></g></svg></aside>
-<form id="login"><h1>اتاق خصوصی</h1><p>برای تماس صوتی یا تصویری وارد شوید.</p>
-<label>نام نمایشی<input id="name" maxlength="24" required autocomplete="nickname" placeholder="نام شما"></label>
-<label>رمز اتاق<input dir="ltr" id="key" type="password" required autocomplete="current-password"></label>
-<button>ورود به اتاق</button><small>میکروفون و دوربین در شروع خاموش‌اند.</small></form></section>
+<form id="login"><h1>اتاق خصوصی</h1>
+<p id="hint">با حساب شخصی خود وارد شوید.</p>
+<label>نام کاربری<input id="name" minlength="3" maxlength="24" required autocomplete="username" placeholder="حداقل ۳ حرف، بدون فاصله"></label>
+<label>رمز عبور<input dir="ltr" id="key" type="password" minlength="10" maxlength="128" required autocomplete="current-password"></label>
+<label id="codeLabel" hidden>کد دعوت ۱۲ رقمی<input dir="ltr" id="code" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+<button id="submit">ورود به اتاق</button><button type="button" id="mode">ثبت‌نام با کد دعوت</button>
+<small>میکروفون و دوربین در شروع خاموش‌اند.</small></form></section>
 <section id="room" hidden><div id="state"></div><div class="grid">
 <article><strong id="avatar">؟</strong><video id="remote" autoplay playsinline></video><span id="peer">منتظر مهمان</span></article>
 <article><strong id="me"></strong><video id="local" autoplay playsinline muted></video><span>شما</span></article></div>
