@@ -31,15 +31,16 @@ for(const ev of ['mouseover','focusin'])document.addEventListener(ev,tooltip)
 for(const ev of ['mouseout','focusout'])document.addEventListener(ev,()=>$('tip').hidden=true)
 document.addEventListener('click',e=>{if(e.target.closest('.locked')){e.preventDefault();e.stopImmediatePropagation();tooltip(e);setTimeout(()=>$('tip').hidden=true,1800)}},true)
 function page(id){
- for(const p of ['lobby','channel','social','inbox'])$(p).hidden=p!==id
- $('breadcrumb').textContent=({lobby:tr('خانه'),social:tr('دوستان'),inbox:tr('پیام‌ها'),channel:tr('گفت‌وگو')})[id]
+ for(const p of ['lobby','channel','social','inbox','groups'])$(p).hidden=p!==id
+ $('breadcrumb').textContent=({groups:tr('کانال‌ها'),lobby:tr('خانه'),social:tr('دوستان'),inbox:tr('پیام‌ها'),channel:tr('گفت‌وگو')})[id]
  $('mobileNav').hidden=id==='channel'
- for(const [section,key] of [['lobby','navRooms'],['inbox','navInbox'],['social','navFriends']]){
+ for(const [section,key] of [['groups','navGroups'],['lobby','navRooms'],['inbox','navInbox'],['social','navFriends']]){
   if(id===section)$(key).setAttribute('aria-current','page')
   else $(key).removeAttribute('aria-current')
  }
  if(compact.matches)membersOpen(false)
  $('home').className=id==='lobby'?'active':''
+ $('groupsBtn').classList.toggle('active',id==='groups')
  $('friendsBtn').classList.toggle('active',id==='social')
  drawer(false)
  alignChannelTools()
@@ -47,8 +48,8 @@ function page(id){
 }
 function navigate(id){
  if(room){toast(tr('برای جابه‌جایی، ابتدا تماس را ترک کن.'));return}
- if(id!=='channel'){peerCard=null;$('dmDetails').hidden=true;$('dmDetails').replaceChildren();channel=dmName=null;$('messages').replaceChildren();send('home')}
- page(id);highlight()
+ if(id!=='channel'){community.clear();peerCard=null;$('dmDetails').hidden=true;$('dmDetails').replaceChildren();channel=dmName=null;$('messages').replaceChildren();send('home')}
+ page(id);highlight();directory()
 }
 $('home').onclick=()=>navigate('lobby')
 $('friendsBtn').onclick=()=>navigate('social')
@@ -84,12 +85,12 @@ $('togglePeople').onclick=()=>membersOpen($('people').hidden)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){drawer(false);if(compact.matches)membersOpen(false)}})
 $('primary').addEventListener('pointerdown',e=>{if(!e.target.closest('#togglePeople')&&(compact.matches||$('dash').classList.contains('fullCall')))membersOpen(false)})
 $('sessionExit').onclick=$('logout').onclick=signOut
-$('back').onclick=()=>mobileBack.enabled()?mobileBack.back():navigate('lobby')
+$('back').onclick=()=>community.active()?navigate('groups'):mobileBack.enabled()?mobileBack.back():navigate('lobby')
 $('new').onclick=()=>$('make').showModal()
 $('join').onclick=()=>$('find').showModal()
 document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 $('create').onsubmit=e=>{
- e.preventDefault();send('create',{title:$('roomName').value,cap:Number($('cap').value),password:$('pass').value,permanent:$('perm').checked})
+ e.preventDefault();send('create',{title:$('roomName').value,cap:Number($('cap').value),password:$('pass').value})
 }
 $('enter').onsubmit=e=>{e.preventDefault();send('enter',{id:digits($('roomId').value),password:$('roomKey').value})}
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(room.id);toast(tr('کد اتاق کپی شد'))}catch{toast(room.id)}}
@@ -117,14 +118,13 @@ function list(){
   const row=node('div',null,'roomRow'),info=node('div'),icon=node('div',null,'roomIcon')
   icon.append(symbol(x.locked?'lock-keyhole':'volume-2'))
   const meta=node('small')
-  meta.append(profileLink(node('b',displayName(x.owner)),x.owner),' · '+(x.permanent?tr('دائمی'):tr('موقت'))+' · '+x.id)
+  meta.append(profileLink(node('b',displayName(x.owner)),x.owner),' · '+tr('موقت')+' · '+x.id)
   info.append(node('b',x.title),meta)
   const count=node('span',number(x.count)+' / '+number(x.cap),'count')
   count.dir='ltr';count.title=tr('تعداد حاضر / ظرفیت')
   if(x.count)count.classList.add('present')
   const go=btn(x.count>=x.cap?tr('تکمیل'):uiLanguage==='en'?'Join':'ورود',join);go.disabled=x.count>=x.cap
   row.append(icon,info,count,go)
-  if(x.permanent&&x.owner===me.name)row.append(deleteRoomButton(x))
   rooms.append(row)
  }
  if(!rooms.children.length)empty(rooms,q?tr('نتیجه‌ای پیدا نشد'):scope==='live'?tr('فعلاً کسی در اتاق‌ها نیست'):tr('هنوز اتاقی اینجا نیست'),q?tr('نام یا کد دیگری را جست‌وجو کن.'):can(8)?tr('یک اتاق بساز یا با کد شش‌رقمی وارد شو.'):tr('با کد شش‌رقمی وارد اتاق شو.'))
@@ -152,6 +152,7 @@ function directory(){
  renderPeer()
  const box=$('personList')
  box.replaceChildren()
+ if(!room&&community.active())return community.members(box)
  const group=room?people:me.friends.filter(f=>f.accepted&&f.online)
  box.append(node('h4',(room?tr('اعضای تماس'):tr('دوستان آنلاین'))+' — '+number(group.length)))
  for(const f of group){
@@ -205,6 +206,7 @@ function highlight(){
  for(const b of $('dms').children)b.classList.toggle('active',!!dmName&&b.dataset.friend===dmName)
 }
 function openChannel(m){
+ community.clear()
  channel=m.id;first=null
  $('toast').hidden=true;$('messages').replaceChildren();$('older').hidden=true
  $('call').hidden=!room;$('back').hidden=!!room;$('share').hidden=!room||!!room.private
@@ -271,6 +273,8 @@ function receive(m){
  if(m.type==='entered'||m.type==='left')localPeople.clear()
  if(m.profiles)remember(m.profiles,m.type!=='home'&&!!profileScope())
  switch(m.type){
+ case 'groups':case 'groupState':case 'topic':case 'groupClosed':return community.receive(m)
+ case 'latency':return voicePing.reply(m.seq)
  case 'profileData':case 'profileChanged':case 'profileError':case 'noteSaved':return profileEvent(m)
  case 'panelTicket':
   if(me?.admin&&$('panelBox').open)$('panelFrame').contentWindow.postMessage({ticket:m.id},location.origin)
@@ -284,10 +288,15 @@ function receive(m){
  case 'entered':
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   $('create').reset();$('enter').reset();incomingCall.stop()
-  peerCard=null;room=m;dmName=m.private?m.title:null;openChannel(m);renderPeer();break
- case 'roomRemoved':$('removeRoom').close();toast(tr('اتاق «')+m.title+tr('» حذف شد.'));break
+  peerCard=null;room=m;dmName=m.private?m.title:null
+  if(m.gid)community.voice(true)
+  else openChannel(m)
+  voicePing.start();renderPeer();break
  case 'left':
-  mediaReset();room=dmName=channel=peerCard=null;renderPeer();$('messages').replaceChildren();mobileBack.left();if(languagePending)location.reload();break
+  mediaReset();room=dmName=peerCard=null;renderPeer()
+  if(m.gid&&community.active()){mobileBack.returned();community.voice(false)}
+  else{community.clear();channel=null;$('messages').replaceChildren();mobileBack.left()}
+  if(languagePending)location.reload();break
  case 'sounds':incomingCall.configure(m);break
  case 'ring':incomingCall.start(m);break
  case 'ringEnded':incomingCall.stop(m.id);break
@@ -321,7 +330,7 @@ $('mode').onclick=()=>{
 let queue=Promise.resolve()
 function loginError(code){
  $('login').hidden=false
- toast(({4001:tr('اطلاعات ورود صحیح نیست.'),4003:tr('یک دقیقه دیگر تلاش کن.'),4004:tr('کد دعوت معتبر نیست یا اعتبار آن تمام شده.'),4005:tr('نام کاربری ۳ تا ۲۴ حرف یا عدد و رمز حداقل ۱۰ کاراکتر باشد.'),4006:tr('نام کاربری قبلاً ثبت شده.'),4008:tr('این حساب روی دستگاه دیگری فعال است.'),4009:tr('حساب تعلیق شده است.'),4011:tr('نشست پایان یافت.'),4013:tr('دسترسی تغییر کرد. دوباره وارد شو.'),4014:tr('حساب در برگهٔ دیگری باز شد.')})[code]||tr('ارتباط قطع شد. صفحه را دوباره بارگذاری کن.'))
+ toast(({4001:tr('اطلاعات ورود صحیح نیست.'),4003:tr('یک دقیقه دیگر تلاش کن.'),4004:tr('کد دعوت معتبر نیست یا اعتبار آن تمام شده.'),4005:tr('نام کاربری ۳ تا ۲۴ حرف یا عدد و رمز حداقل ۱۰ کاراکتر باشد.'),4006:tr('نام کاربری قبلاً ثبت شده.'),4008:tr('این حساب روی دستگاه دیگری فعال است.'),4009:tr('حساب تعلیق شده است.'),4011:tr('نشست پایان یافت.'),4013:tr('نشان حساب تغییر کرد. دوباره وارد شو.'),4014:tr('حساب در برگهٔ دیگری باز شد.')})[code]||tr('ارتباط قطع شد. صفحه را دوباره بارگذاری کن.'))
 }
 $('login').onsubmit=async e=>{
  e.preventDefault();if(ws||$('submit').disabled)return
@@ -349,7 +358,7 @@ function connectAccount(){
    $('panelBox').close();mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
    $('dash').hidden=true;$('gate').hidden=false;$('accountLine').replaceChildren();$('threadList').replaceChildren();incomingCall.reset()
    $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren()
-   mobileBack.reset();clearProfiles();peerCard=null;$('dmDetails').replaceChildren();$('dmDetails').hidden=true;me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
+   mobileBack.reset();community.reset();clearProfiles();peerCard=null;$('dmDetails').replaceChildren();$('dmDetails').hidden=true;me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
   }
   $('sessionExit').hidden=[4009,4011,4013].includes(e.code)
   loginError(e.code)

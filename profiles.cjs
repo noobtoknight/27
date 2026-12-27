@@ -131,7 +131,7 @@ function handle(s,m,all,refresh){
      emit(user,{type:'profileChanged',person:summary(name),card:user.dm===name&&!user.space?cardDetails(name):undefined,local:active?summary(name,active):null})
     }
    }
-   refresh(all)
+   refresh(all,s.name)
   }
  }catch(e){emit(s,{type:'profileError',text:/[آ-ی]/.test(e.message)?e.message:'ذخیره انجام نشد. ورودی‌ها را بررسی کن.'})}
 }

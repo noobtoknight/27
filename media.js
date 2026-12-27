@@ -27,6 +27,16 @@ async function toggle(kind,id,bit){
  }catch{local[kind]?.stop();delete local[kind];toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
  finally{$(id).disabled=false;paint()}
 }
+function updateEject(tile,x){
+ if(!x)return
+ const existing=tile.querySelector('.eject')
+ const canRemove=me.admin||(room.gid?community.canRemove(x.name):me.name===room.owner)
+ if(room.private||!canRemove||x.name===me.name||x.rank==='Admin'){existing?.remove();return}
+ if(!existing){
+  const remove=btn(tr('خارج کردن'),()=>send('eject',{name:x.name}))
+  remove.className='eject';tile.append(remove)
+ }
+}
 function createTile(x){
  const t=node('div',null,'tile'),v=node('video')
  v.autoplay=true;v.playsInline=true;v.muted=x.name===me.name
@@ -34,7 +44,7 @@ function createTile(x){
   if(v.videoWidth&&v.videoHeight)t.style.setProperty('--feed',v.videoWidth/v.videoHeight)
  }
  t.append(profileLink(avatar(x.name,true),x.name,true),v,profileLink(node('span'),x.name,true))
- if((me.admin||me.name===room.owner)&&x.name!==me.name&&x.rank!=='Admin')t.append(btn(tr('خارج کردن'),()=>send('eject',{name:x.name})))
+ updateEject(t,x)
  tiles.set(x.name,t);$('tiles').append(t)
 }
 function direction(bit,other){
@@ -67,6 +77,7 @@ function stopRecording(){
  recording=null;requesting=false;$('consent').hidden=true;$('yes').hidden=false
 }
 function mediaReset(){
+ voicePing.stop()
  resetCallView()
  stopRecording()
  for(const p of peers.values())p.close()

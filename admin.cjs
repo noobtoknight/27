@@ -76,8 +76,9 @@ module.exports=function admin(s,addr,room,timer,req){
   if(Date.now()-windowStart>60000){windowStart=Date.now();count=0}
   if(binary||buf.length>1024||++count>90)return s.close(4003)
   try{
-   const {action,token,name,id,hours,label,rank,rights,quota}=JSON.parse(buf)
-   const valid=['Member','Darling','Custom'].includes(rank)&&Number.isInteger(rights)&&rights>=0&&rights<=127&&(rank==='Custom'||rights===(rank==='Darling'?127:15))
+   const {action,token,name,id,hours,label,rank,quota}=JSON.parse(buf)
+   const valid=['Member','Darling','Custom'].includes(rank)
+   const rights=127
    let code,target
    if(!ok){
     const n=attempts.get(addr)||0
@@ -94,7 +95,7 @@ module.exports=function admin(s,addr,room,timer,req){
    }else if(s.session.expires<=Date.now())return s.close(4011)
    else if(['suspend','restore','kick','rights'].includes(action)&&name==='admin27')return s.close(4005)
    else if(action==='create'&&valid&&Number.isInteger(hours)&&hours>=1&&hours<=8760&&Number.isInteger(quota)&&quota>=1&&quota<=1000&&typeof label==='string'){
-    code=invite(hours,label.trim().slice(0,40),quota,rank,rights);target='•••• '+code.slice(-4)
+    code=invite(hours,label.trim().slice(0,40),quota,rank);target='•••• '+code.slice(-4)
    }else if(action==='rights'&&valid&&typeof name==='string'){
     db.prepare('UPDATE users SET rank=?,rights=? WHERE name=?').run(rank,rights,name)
     sessions.revoke(name)

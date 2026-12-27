@@ -6,7 +6,7 @@ const sessions=require('./sessions.cjs')
 const admin=require('./admin.cjs')
 const hub=require('./hub.cjs')
 const profileImage=require('./profile-images.cjs')
-const assets=new Map([['/vazir.woff2','vazir.woff2','font/woff2'],['/night.webp','night.webp','image/webp'],['/quiet.svg','quiet.svg','image/svg+xml'],['/vazir-license.txt','vazir-license.txt','text/plain'],['/icons.js','icons.js','application/javascript'],['/icons.css','icons.css','text/css'],['/emoji-data.js','emoji-data.js','application/javascript'],['/lucide.svg','lucide.svg','image/svg+xml'],['/twemoji.svg','twemoji.svg','image/svg+xml'],['/credits.txt','credits.txt','text/plain'],['/lucide-license.txt','lucide-license.txt','text/plain'],['/cat27.svg','27.svg','image/svg+xml'],['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/session.js','session.js','application/javascript'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/lang.js','lang.js','application/javascript'],['/ring.js','ring.js','application/javascript'],['/mobile-back.js','mobile-back.js','application/javascript'],['/call.css','call.css','text/css'],['/call.js','call.js','application/javascript'],['/profiles.js','profiles.js','application/javascript'],['/profiles.css','profiles.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
+const assets=new Map([['/vazir.woff2','vazir.woff2','font/woff2'],['/night.webp','night.webp','image/webp'],['/quiet.svg','quiet.svg','image/svg+xml'],['/vazir-license.txt','vazir-license.txt','text/plain'],['/icons.js','icons.js','application/javascript'],['/icons.css','icons.css','text/css'],['/emoji-data.js','emoji-data.js','application/javascript'],['/lucide.svg','lucide.svg','image/svg+xml'],['/twemoji.svg','twemoji.svg','image/svg+xml'],['/credits.txt','credits.txt','text/plain'],['/lucide-license.txt','lucide-license.txt','text/plain'],['/cat27.svg','27.svg','image/svg+xml'],['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/session.js','session.js','application/javascript'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/channels.css','channels.css','text/css'],['/channels.js','channels.js','application/javascript'],['/lang.js','lang.js','application/javascript'],['/ring.js','ring.js','application/javascript'],['/mobile-back.js','mobile-back.js','application/javascript'],['/call.css','call.css','text/css'],['/call.js','call.js','application/javascript'],['/profiles.js','profiles.js','application/javascript'],['/profiles.css','profiles.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
 const packed=new Map([...assets].filter(([p])=>/\.(svg|css|js)$/.test(p)||['/','/27-admin','/moderator'].includes(p)).map(([p,[body]])=>[p,require('node:zlib').gzipSync(body)]))
 function serve(req,res,origins){
  res.setHeader('Cache-Control','no-store')
@@ -58,7 +58,7 @@ ws.on('connection',(s,req)=>{
  const timer=setTimeout(()=>s.terminate(),12000)
  let count=0,last=Date.now()
  if(req.url==='/manage')return admin(s,addr,room,timer,req)
- s.on('close',()=>{clearTimeout(timer);if(room.delete(s)){hub.leave(s,room);hub.refresh(room)}})
+ s.on('close',()=>{clearTimeout(timer);if(room.delete(s)){hub.leave(s,room);hub.refresh(room,s.name)}})
  s.on('message',async(buf,binary)=>{
   if(s.readyState!==1)return
   if(Date.now()-last>1000){count=0;last=Date.now()}
@@ -81,7 +81,7 @@ ws.on('connection',(s,req)=>{
    if(!u||u.disabled)return s.close(4009)
    clearTimeout(timer)
    Object.assign(s,{name:result,rank:u.rank,rights:u.rights})
-   room.add(s);hub.refresh(room)
+   room.add(s);hub.refresh(room,s.name)
   }else{
    if(s.session.expires<=Date.now())return s.close(4011)
    if(m.type==='openPanel')return admin.grant(s)

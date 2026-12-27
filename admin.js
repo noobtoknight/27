@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const titles={create:tr('ساخت دعوت'),rights:tr('تغییر دسترسی'),revoke:tr('لغو دعوت'),kick:tr('پایان نشست'),suspend:tr('تعلیق حساب'),restore:tr('فعال‌سازی')}
+const titles={create:tr('ساخت دعوت'),rights:tr('نشان حساب'),revoke:tr('لغو دعوت'),kick:tr('پایان نشست'),suspend:tr('تعلیق حساب'),restore:tr('فعال‌سازی')}
 let socket,data,tab='invites'
 const date=t=>t?new Date(t).toLocaleString(uiLocale,{dateStyle:'short',timeStyle:'short'}):'—'
 const state=i=>i.used===1?tr('مصرف شده'):i.used===2?tr('لغو شده'):i.expires&&i.expires<=Date.now()?tr('منقضی'):tr('فعال')
@@ -34,7 +34,7 @@ function render(){
    sub.textContent=tr('آخرین احراز هویت ')+date(x.seen)+tr(' | عضویت ')+date(x.created)
    sub.append(' | '+x.rank)
    const edit=document.createElement('button')
-   edit.textContent=tr('سطح دسترسی')
+   edit.textContent=tr('نشان حساب')
    edit.onclick=()=>editRole(x)
    buttons.append(edit)
    if(x.online)action('kick',x.name,{name:x.name})
@@ -108,25 +108,18 @@ $('exit').onclick=()=>{if(parent===window)return signOut();parent.postMessage({c
 $('search').oninput=render
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render();send('list')})
 window.addEventListener('pagehide',()=>socket?.close())
-function rolePicker(parent,rank='Member',rights=15){
- const select=document.createElement('select');select.setAttribute('aria-label',tr('سطح دسترسی'))
+function rolePicker(parent,rank='Member'){
+ const select=document.createElement('select');select.setAttribute('aria-label',tr('نشان حساب'))
  for(const [v,t] of [['Member',tr('عضو عادی')],['Darling','Darling'],['Custom',tr('سفارشی')]])select.add(new Option(t,v))
  select.value=rank;parent.append(select)
- const bits=[tr('میکروفون'),tr('وب‌کم'),tr('چت'),tr('ساخت اتاق'),tr('اتاق دائمی'),tr('دوستان و پیام خصوصی'),tr('تماس خصوصی')].map((t,i)=>{
-  const lab=document.createElement('label'),check=document.createElement('input')
-  check.type='checkbox';check.checked=!!(rights&(1<<i))
-  check.onchange=()=>{select.value='Custom'}
-  lab.append(check,t);parent.append(lab);return check
- })
- select.onchange=()=>{if(select.value!=='Custom')bits.forEach((b,i)=>b.checked=select.value==='Darling'||i<4)}
- return ()=>({rank:select.value,rights:bits.reduce((a,b,i)=>a+(b.checked?1<<i:0),0)})
+ return ()=>({rank:select.value})
 }
 const defaults=rolePicker($('defaults'))
 function editRole(x){
  const box=document.createElement('dialog'),title=document.createElement('h2')
- title.textContent=tr('دسترسی ')+x.display+' (@'+x.handle+')';box.append(title)
- const read=rolePicker(box,x.rank,x.rights)
- const p=document.createElement('p');p.textContent=tr('اعمال تغییر، نشست فعلی کاربر را پایان می‌دهد. تماس خصوصی به دوستی و چت هم نیاز دارد.')
+ title.textContent=tr('نشان حساب')+' · '+x.display+' (@'+x.handle+')';box.append(title)
+ const read=rolePicker(box,x.rank)
+ const p=document.createElement('p');p.textContent=tr('تغییر نشان باعث خروج کاربر از حساب می‌شود. امکانات همهٔ حساب‌ها یکسان است.')
  const save=document.createElement('button'),cancel=document.createElement('button')
  save.textContent=tr('ثبت تغییرات');cancel.textContent=tr('انصراف')
  save.onclick=()=>{send('rights',{name:x.name,...read()});box.close()}

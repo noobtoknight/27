@@ -5,12 +5,14 @@ const db=new DatabaseSync(file('accounts.sqlite'))
 db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;  CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt BLOB,digest BLOB); CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY,used INTEGER DEFAULT 0)')
 const hash=c=>createHash('sha256').update(c).digest('hex')
 const fs=require('node:fs'),crypto=require('node:crypto')
-const columns={users:{disabled:'INTEGER DEFAULT 0',created:'INTEGER',seen:'INTEGER',rank:"TEXT DEFAULT 'Member'",rights:'INTEGER DEFAULT 15'},invites:{created:'INTEGER',expires:'INTEGER',label:'TEXT',suffix:'TEXT',claimed:'TEXT',uses:'INTEGER DEFAULT 0',quota:'INTEGER DEFAULT 1',rank:"TEXT DEFAULT 'Member'",rights:'INTEGER DEFAULT 15',sealed:'TEXT'}}
+const columns={users:{disabled:'INTEGER DEFAULT 0',created:'INTEGER',seen:'INTEGER',rank:"TEXT DEFAULT 'Member'",rights:'INTEGER DEFAULT 127'},invites:{created:'INTEGER',expires:'INTEGER',label:'TEXT',suffix:'TEXT',claimed:'TEXT',uses:'INTEGER DEFAULT 0',quota:'INTEGER DEFAULT 1',rank:"TEXT DEFAULT 'Member'",rights:'INTEGER DEFAULT 127',sealed:'TEXT'}}
 for(const [table,defs] of Object.entries(columns)){
  const known=db.prepare('PRAGMA table_info('+table+')').all()
  for(const [col,def] of Object.entries(defs))if(!known.some(c=>c.name===col))db.exec('ALTER TABLE '+table+' ADD COLUMN '+col+' '+def)
 }
 db.exec(`
+UPDATE users SET rights=127 WHERE rights IS NOT 127;
+UPDATE invites SET rights=127 WHERE rights IS NOT 127;
 CREATE TABLE IF NOT EXISTS events(at INTEGER, action TEXT, target TEXT);
 CREATE TABLE IF NOT EXISTS claims(code TEXT,name TEXT PRIMARY KEY,at INTEGER);
 INSERT OR IGNORE INTO claims SELECT code,claimed,NULL FROM invites WHERE claimed IS NOT NULL;
@@ -45,9 +47,9 @@ function reveal(text){
 if(fs.existsSync(file('invites.txt')))for(const code of fs.readFileSync(file('invites.txt'),'utf8').split(/\s+/)){
  if(/^\d{12}$/.test(code))db.prepare('UPDATE invites SET sealed=? WHERE code=? AND sealed IS NULL').run(seal(code),hash(code))
 }
-function invite(hours=168,label='',quota=1,rank='Member',rights=15){
+function invite(hours=168,label='',quota=1,rank='Member'){
  const code=String(randomInt(100000000000,1000000000000))
- db.prepare('INSERT INTO invites(code,created,expires,label,suffix,quota,rank,rights,sealed) VALUES(?,?,?,?,?,?,?,?,?)').run(hash(code),Date.now(),Date.now()+hours*3600000,label,code.slice(-4),quota,rank,rights,seal(code))
+ db.prepare('INSERT INTO invites(code,created,expires,label,suffix,quota,rank,rights,sealed) VALUES(?,?,?,?,?,?,?,?,?)').run(hash(code),Date.now(),Date.now()+hours*3600000,label,code.slice(-4),quota,rank,127,seal(code))
  return code
 }
 if(require.main===module){
@@ -81,7 +83,7 @@ async function auth(m){
   if(db.prepare('SELECT 1 FROM profiles WHERE handle=?').get(name)){db.exec('ROLLBACK');return 4006}
   const inv=db.prepare('UPDATE invites SET uses=uses+1,used=(uses+1>=quota) WHERE code=? AND used=0 AND uses<quota AND (expires IS NULL OR expires>?) RETURNING rank,rights').get(code,Date.now())
   if(!inv){db.exec('ROLLBACK');return 4004}
-  if(!db.prepare('INSERT OR IGNORE INTO users(name,salt,digest,created,rank,rights) VALUES(?,?,?,?,?,?)').run(name,salt,digest,Date.now(),inv.rank,inv.rights).changes){db.exec('ROLLBACK');return 4006}
+  if(!db.prepare('INSERT OR IGNORE INTO users(name,salt,digest,created,rank,rights) VALUES(?,?,?,?,?,?)').run(name,salt,digest,Date.now(),inv.rank,127).changes){db.exec('ROLLBACK');return 4006}
   db.prepare('INSERT INTO claims VALUES(?,?,?)').run(code,name,Date.now())
   db.exec('COMMIT');return name
  }catch(e){db.exec('ROLLBACK');throw e}

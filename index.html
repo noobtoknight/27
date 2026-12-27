@@ -1,5 +1,5 @@
 <!doctype html><html dir="ltr" lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/profiles.css"><link rel="stylesheet" href="/call.css"><script defer src="/lang.js"></script><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script><script defer src="/profiles.js"></script><script defer src="/call.js"></script><script defer src="/ring.js"></script><script defer src="/mobile-back.js"></script>
+<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/profiles.css"><link rel="stylesheet" href="/call.css"><link rel="stylesheet" href="/channels.css"><script defer src="/lang.js"></script><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script><script defer src="/profiles.js"></script><script defer src="/call.js"></script><script defer src="/ring.js"></script><script defer src="/channels.js"></script><script defer src="/mobile-back.js"></script>
 <body><main id="gate">
 <img class="night" src="/night.webp" alt="" fetchpriority="high"><form id="login" hidden><img width="54" height="54" src="/cat27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای دیدن اتاق‌ها و پیام‌هایت وارد شو.</p>
 <label id="userLabel">نام کاربری<input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" required></label>
@@ -10,10 +10,11 @@
 <div class="loginLinks"><button type="button" class="switchLanguage">فارسی</button><button type="button" id="loginPrivacy">حریم شخصی</button><a href="/27-admin">ورود مدیر</a></div></form></main>
 <div id="dash" hidden>
 <aside aria-label="ناوبری">
-<div id="rail"><button id="logoHome" title="خانه" aria-label="خانه"><img src="/cat27.svg" width="46" height="46" alt="27"></button><div id="shortcuts"></div><button id="quickMake" data-bit="8" aria-label="ساخت اتاق" title="ساخت اتاق"></button><button id="quickJoin" aria-label="ورود با کد" title="ورود با کد"></button></div>
+<div id="rail"><button id="logoHome" title="خانه" aria-label="خانه"><img src="/cat27.svg" width="46" height="46" alt="27"></button><div id="groupRail"></div><button id="quickGroup" title="ساخت کانال" aria-label="ساخت کانال" data-icon="circle-plus"></button><div id="shortcuts"></div><button id="quickMake" data-bit="8" aria-label="ساخت اتاق" title="ساخت اتاق"></button><button id="quickJoin" aria-label="ورود با کد" title="ورود با کد"></button></div>
 <div class="directory">
 <div class="brand"><b>فضای من</b><button id="closeNav" aria-label="بستن فهرست"></button></div>
-<div class="sideList"><button id="home" class="active">اتاق‌ها</button><button id="friendsBtn" data-bit="32">دوستان</button>
+<div class="sideList" id="groupNav" hidden></div>
+<div class="sideList" id="normalNav"><button id="home" class="active">اتاق‌ها</button><button id="groupsBtn" data-icon="hash">کانال‌ها</button><button id="friendsBtn" data-bit="32">دوستان</button>
 <button id="myProfile" data-icon="user-round">پروفایل من</button><button id="settingsOpen">تنظیمات</button><button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
 <h4>اتاق‌های من</h4><div id="mine"></div></div>
 <div class="profile"><div class="avatar" id="initial"></div><div><b id="username"></b><small id="rank"></small></div><button aria-label="خروج از حساب" id="logout" title="خروج از حساب">خروج</button></div></div></aside><button id="scrim" aria-label="بستن فهرست"></button>
@@ -23,11 +24,15 @@
 <div class="line"><h1 id="greet">اتاق‌ها</h1><div class="actions"><button id="join">ورود با کد</button><button id="new" data-bit="8" class="primary">ساخت اتاق</button></div></div>
 <div class="toolbar"><div id="tabs"><button data-scope="all" aria-pressed="true">همه</button><button data-scope="live" aria-pressed="false">فعال</button><button data-scope="mine" aria-pressed="false">اتاق‌های من</button></div><input placeholder="جست‌وجوی نام یا کد" aria-label="جست‌وجوی اتاق" id="filter"></div>
 <div id="rooms"></div></section>
+<section id="groups" hidden>
+<div class="line"><h1>کانال‌ها</h1><div class="actions"><button id="joinGroup" data-icon="key-round">پیوستن</button><button id="createGroup" class="primary" data-icon="circle-plus">ساخت کانال</button></div></div>
+<div id="groupList"></div></section>
 <section hidden id="social"><h1>دوستان</h1><form id="request" class="line"><input aria-label="آیدی دوست" id="friend" dir="ltr" autocapitalize="none" placeholder="@username" required maxlength="25"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
 <section id="inbox" hidden><h1>پیام‌های خصوصی</h1><div id="threadList"></div></section>
 <section hidden id="channel">
 <div class="line"><h2 id="title"></h2><button id="foldChat" aria-controls="chat" aria-expanded="true" hidden></button><button id="fullCall" aria-pressed="false" hidden></button><button id="share" aria-label="کپی کد" title="کپی کد">کپی کد</button><button id="callFriend" title="تماس خصوصی" class="primary" data-bit="64" hidden>تماس خصوصی</button><button id="back" title="بازگشت" aria-label="بازگشت">بازگشت</button></div>
-<div id="call"><div id="tiles"></div><div id="floatFeed" aria-live="polite"></div><div id="controls">
+<div id="groupBar" hidden><button id="groupDrawer" data-icon="messages-square"></button><button id="quickVoice" data-icon="volume-2">ساخت ویس</button></div>
+<div id="call"><output id="latency" dir="ltr" hidden><i></i><span></span></output><div id="tiles"></div><div id="floatFeed" aria-live="polite"></div><div id="controls">
 <button id="mic" title="میکروفون" data-bit="1">میکروفون خاموش</button><button id="cam" title="وب‌کم" data-bit="2">وب‌کم خاموش</button><button id="play" title="پخش صدا" hidden>پخش صدا</button>
 <button id="rec" title="درخواست ضبط" hidden>درخواست ضبط</button><button id="leave" title="ترک تماس" class="danger">ترک تماس</button></div>
 <div hidden id="consent" role="status" aria-live="assertive"><span id="question"></span> <button id="yes">موافقم</button> <button id="no">توقف / رد</button></div></div>
@@ -36,6 +41,7 @@
 </section></div><div id="people"><div id="dmDetails" hidden></div><div id="personList"></div></div></div>
 <nav id="mobileNav" aria-label="دسترسی سریع">
 <button id="navRooms" aria-current="page">اتاق‌ها</button>
+<button id="navGroups" data-icon="hash">کانال‌ها</button>
 <button id="navInbox" data-bit="36">پیام‌ها</button>
 <button id="navFriends" data-bit="32">دوستان</button>
 <button id="navSettings">تنظیمات</button></nav>
@@ -57,7 +63,7 @@
 <h3>پروفایل</h3>
 <p>اعضای واردشده با آیدی می‌توانند پروفایل تو را ببینند. لینک‌ها و علایق هم نمایش داده می‌شوند. یادداشت‌ها فقط برای نویسنده دیده می‌شوند. عکس‌های اخیر برای انتخاب دوباره روی سرور می‌مانند. نامرئی بودن وضعیت آنلاین را پنهان می‌کند، اما حضورت در تماس برای اعضای اتاق مشخص است.</p>
 <h3>پیام‌ها</h3>
-<p>پیام‌های خصوصی و پیام‌های اتاق دائمی روی سرور می‌مانند. ارتباط با سایت رمزگذاری شده، اما متن پیام‌ها در پایگاه داده برای کسی که به فایل آن دسترسی دارد خواندنی است.</p>
+<p>پیام‌های خصوصی و پیام‌های متنی کانال‌ها روی سرور می‌مانند. ارتباط با سایت رمزگذاری شده، اما متن پیام‌ها در پایگاه داده برای کسی که به فایل آن دسترسی دارد خواندنی است.</p>
 <p>در اتاق موقت فقط ۶۰ پیام آخر در حافظهٔ سرور می‌ماند. با خروج آخرین نفر یا راه‌اندازی دوبارهٔ سرور، این تاریخچه پاک می‌شود.</p>
 <h3>اعضا و مدیر</h3>
 <p>دوستانت وضعیت آنلاین تو را می‌بینند. مدیر به فهرست حساب‌ها، آخرین ورود و سابقهٔ استفاده از دعوت‌ها دسترسی دارد. او می‌تواند به اتاق‌های رمزدار هم وارد شود و نامش با نشان مدیر در فهرست اعضا دیده می‌شود. از پنل مدیریت به پیام‌های خصوصی دسترسی ندارد.</p>
@@ -70,18 +76,21 @@
 <p>انتخاب مصرف اینترنت و ۲۴ ایموجی اخیر برای حساب تو در همین مرورگر می‌مانند.</p>
 <button id="clearRecent">پاک کردن فهرست ایموجی‌های اخیر</button><small id="clearStatus" role="status"></small>
 </article></dialog>
+<dialog id="groupForm" aria-labelledby="groupFormTitle">
+<form id="groupSubmit"><h2 id="groupFormTitle"></h2>
+<label id="groupTitleField">نام<input id="groupTitle" maxlength="42" autocomplete="off" dir="auto"></label>
+<label id="groupCodeField" hidden>کد دعوت کانال<input id="groupCode" dir="ltr" minlength="12" maxlength="12" autocomplete="off" placeholder="A3B4D82C7E9F"></label>
+<label id="groupCapField" hidden>ظرفیت (۲ تا ۱۲ نفر)<input id="groupCap" type="number" min="2" max="12" value="6"></label>
+<p id="groupHelp"></p><div class="groupButtons"><button type="button" class="cancel">انصراف</button><button id="submitGroup" class="primary"></button></div></form></dialog>
+<dialog id="groupPanel" aria-labelledby="groupPanelTitle">
+<div class="line"><h2 id="groupPanelTitle"></h2><button class="cancel" aria-label="بستن" data-icon="x"></button></div><div id="groupPanelBody"></div></dialog>
 <dialog id="make"><form id="create"><h2>ساخت اتاق</h2>
 <label>نام اتاق<input id="roomName" maxlength="48" required></label>
 <label>ظرفیت (۲ تا ۱۲ نفر)<input type="number" id="cap" min="2" max="12" value="4" required></label>
 <label>رمز اختیاری<input id="pass" type="password" minlength="6" maxlength="128" autocomplete="new-password" placeholder="خالی بگذار تا اتاق عمومی باشد"></label>
-<label data-bit="16"><input id="perm" type="checkbox"> اتاق دائمی</label>
 <p>اتاق موقت با خروج آخرین نفر بسته می‌شود.</p><button class="primary">ساخت و ورود</button><button type="button" class="cancel">انصراف</button></form></dialog>
 <dialog id="find"><form id="enter"><h2>ورود به اتاق</h2><label>کد ۶ رقمی<input id="roomId" dir="ltr" inputmode="numeric" minlength="6" maxlength="6" required></label>
 <label>رمز اتاق (در صورت نیاز)<input id="roomKey" type="password" autocomplete="off" maxlength="128"></label><button class="primary">ورود</button><button class="cancel" type="button">انصراف</button></form></dialog>
-<dialog id="removeRoom" aria-labelledby="removeTitle"><form id="destroyRoom">
-<h2 id="removeTitle">حذف اتاق دائمی</h2><p id="removeWarning"></p>
-<label>برای تأیید، کد شش‌رقمی اتاق را وارد کن.<input id="removeCode" dir="ltr" inputmode="numeric" required maxlength="6" autocomplete="off"></label>
-<button class="danger">حذف برای همه</button><button class="cancel" type="button">انصراف</button></form></dialog>
 <dialog id="profileView" aria-label="پروفایل کاربر">
  <button class="pfIcon pfClose" type="button" aria-label="بستن" data-icon="x"></button>
  <div id="viewCard"></div><div id="viewExtra"></div>

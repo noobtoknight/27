@@ -169,12 +169,9 @@ async function run(){
  await c.tap('#togglePeople');await c.waitForSelector('#people',{state:'hidden'})
  await c.tap('#leave');await a.waitForSelector('#lobby')
  console.log('Full screen, 12s hold, 3s fade, chat history OK')
- await a.click('#new');await a.fill('#roomName','دورهمی');await a.check('#perm');await a.click('#create button.primary')
+ await a.click('#new');await a.fill('#roomName','دورهمی');assert.equal(await a.locator('#perm').count(),0);await a.click('#create button.primary')
  await a.waitForSelector('#call');const id=await a.evaluate(()=>room.id)
  for(const p of [c,d]){await p.click('#rooms button');await p.waitForSelector('#call')}
- await a.click('#initial');await a.click('.pfSwap');await a.getByText('ویرایش در این اتاق',{exact:true}).click()
- await a.fill('#pfDisplay','فقط در اتاق');await a.click('#pfSave');await a.waitForSelector('#profileView');await a.click('#profileView>.pfClose')
- await c.getByText(/فقط در اتاق/).first().waitFor()
  await a.fill('#text','room message');await a.click('#sendMsg');await c.waitForSelector('#messages .bubble')
  await c.tap('#togglePeople');await c.locator('.pinCamera').first().tap()
  await c.waitForSelector('#tiles .leading');await shot(c,'pin')
@@ -203,13 +200,12 @@ async function run(){
  await c.evaluate(id=>send('deleteRoom',{id,confirm:id}),id)
  await c.waitForFunction(()=>document.querySelector('#toast').textContent.includes('کافی'))
  assert(db.prepare('SELECT 1 FROM rooms WHERE id=?').get(id))
- await a.click('#leave');await a.click('.deleteRoom');await a.fill('#removeCode',id);await a.click('#destroyRoom button.danger')
- await c.waitForSelector('#lobby');await d.waitForSelector('#lobby')
+ for(const p of [a,c,d]){await p.click('#leave');await p.waitForSelector('#lobby')}
  assert.equal(await a.innerText('#username'),'سارا')
  for(const [table,column] of [['rooms','id'],['room_profiles','room'],['messages','channel']])assert(!db.prepare('SELECT 1 FROM '+table+' WHERE '+column+'=?').get(id))
  assert(db.prepare('SELECT 1 FROM messages WHERE channel LIKE ?').get('dm:%'))
  assert.deepEqual(errors,[])
- console.log('Per-room profiles, pin, folding, owner deletion and history isolation OK')
+ console.log('Pinning, folding, automatic call removal and direct message isolation OK')
  }finally{server.kill();await b?.close();db.close()}
 }
 run().catch(e=>{console.error(e.message,e.stack?.split('\n').slice(-2));process.exitCode=1})

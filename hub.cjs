@@ -42,19 +42,24 @@ function soundSettings(s){
  send(s,'sounds',{calls:prefs?.calls!==0,messages:prefs?.messages!==0,muted})
  s.sentSounds=true
 }
+const groups=require('./channels.cjs')({live,send,deny,identities,enter,leave,history})
 function sync(s,all){
+ if(!s.listed)groups.list(s)
  if(!s.sentSounds)soundSettings(s)
- const list=sql('SELECT id,owner,title,cap,permanent,secret IS NOT NULL AS locked FROM rooms').all()
+ const list=sql('SELECT id,owner,title,cap,permanent,secret IS NOT NULL AS locked FROM rooms WHERE permanent=0').all()
  const rooms=list.filter(r=>!r.locked||r.owner===s.name||s.admin||s.space?.id===r.id)
  for(const r of rooms)r.count=live.get(r.id)?.members.size||0
  const friends=allowed(s,32)?contacts(s).map(f=>({...f,online:!!byName(all,f.name)&&profiles.read(f.name)?.presence!=='invisible'})):[]
  send(s,'home',{rooms,friends,profiles:identities(s,[s.name,...friends.map(f=>f.name),...rooms.map(r=>r.owner)]),name:s.name,rank:s.rank,rights:s.rights,admin:!!s.admin})
 }
-function refresh(all){for(const s of all)sync(s,all)}
+function refresh(all,changed){
+ for(const s of all)sync(s,all)
+ if(changed)groups.presence(all,changed)
+}
 function broadcast(r,type,data){for(const x of r.members)send(x,type,data)}
 function members(r){
  const people=[...r.members].map(x=>({name:x.name,rights:x.rights,rank:x.rank,audio:x.audio,video:x.video}))
- for(const s of r.members)send(s,'members',{people,profiles:identities(s,people.map(p=>p.name),r.permanent&&!r.private?r.id:'')})
+ for(const s of r.members)send(s,'members',{people,profiles:identities(s,people.map(p=>p.name))})
 }
 function cancel(r){
  if(!r.rec)return
@@ -76,7 +81,7 @@ function leave(s,all){
  const r=s.space
  if(!r)return
  clearRing(r);cancel(r);r.members.delete(s);s.space=null;s.dm=null;s.audio=s.video=false
- send(s,'left')
+ send(s,'left',{gid:s.gid,topic:s.topic})
  if(r.private&&r.members.size===1){
   const remaining=[...r.members][0]
   r.members.clear();remaining.space=null;remaining.dm=null;remaining.audio=remaining.video=false
@@ -84,14 +89,15 @@ function leave(s,all){
  }
  if(!r.members.size){
   live.delete(r.id)
-  if(!r.permanent&&!r.private)sql('DELETE FROM rooms WHERE id=?').run(r.id)
+  if(!r.gid&&!r.private)sql('DELETE FROM rooms WHERE id=? AND permanent=0').run(r.id)
  }else members(r)
+ groups.update(r.gid,all)
  refresh(all)
 }
 function history(s,channel,before=Number.MAX_SAFE_INTEGER){
  if(!Number.isSafeInteger(before))return
  const items=sql('SELECT * FROM messages WHERE channel=? AND id<? ORDER BY id DESC LIMIT 60').all(channel,before).reverse()
- send(s,'history',{channel,items,profiles:identities(s,items.map(x=>x.sender),s.space?.permanent&&!s.space.private?channel:''),older:before!==Number.MAX_SAFE_INTEGER})
+ send(s,'history',{channel,items,profiles:identities(s,items.map(x=>x.sender)),older:before!==Number.MAX_SAFE_INTEGER})
 }
 function enter(s,row,all){
  if(s.space)return deny(s,'اول از تماس فعلی خارج شوید.')
@@ -100,11 +106,13 @@ function enter(s,row,all){
  if(r.rec)return deny(s,'تا پایان ضبط، ورود بسته است.')
  if(s.incoming&&s.incoming!==r.ring)leave(s.incoming.caller,all)
  clearRing(r)
+ if(!r.gid)groups.clear(s)
  live.set(r.id,r);s.space=r;r.members.add(s)
- send(s,'entered',{id:r.id,title:r.private?s.dm:r.title,owner:r.owner,permanent:r.permanent,private:!!r.private,cap:r.cap})
+ send(s,'entered',{id:r.id,title:r.private?s.dm:r.title,owner:r.owner,gid:r.gid,topic:s.topic,private:!!r.private,cap:r.cap})
  members(r)
  if(allowed(s,4)){
-  if(r.permanent||r.private)history(s,r.id)
+  if(r.gid)groups.update(r.gid,all)
+  else if(r.private)history(s,r.id)
   else send(s,'history',{channel:r.id,items:r.recent,profiles:identities(s,r.recent.map(x=>x.sender))})
  }
  refresh(all)
@@ -134,6 +142,8 @@ async function handle(s,m,all){
   return profiles.handle(s,m,all,refresh)
  }
  const r=s.space,n=m.type==='friend'&&m.action==='add'&&m.handle!==undefined?profiles.resolve(m.handle):m.name,peer=typeof n==='string'?byName(all,n):null
+ if(m.type==='latency'&&r&&Number.isSafeInteger(m.seq))return send(s,'latency',{seq:m.seq})
+ if(m.type.startsWith('group'))return groups.handle(s,m,all)
  if(m.type==='sounds'){
   if(typeof m.calls!=='boolean'||typeof m.messages!=='boolean')return deny(s)
   sql('INSERT OR REPLACE INTO sound_preferences VALUES(?,?,?)').run(s.name,+m.calls,+m.messages)
@@ -145,47 +155,26 @@ async function handle(s,m,all){
   return soundSettings(s)
  }
  if(m.type==='leave')return leave(s,all)
- if(m.type==='home'){if(!r)s.dm=null;return sync(s,all)}
- if(m.type==='deleteRoom'){
-  if(typeof m.id!=='string'||!/^\d{6}$/.test(m.id)||m.confirm!==m.id)return deny(s,'کد اتاق را بررسی کن.')
-  const target=sql('SELECT title,owner,permanent FROM rooms WHERE id=?').get(m.id)
-  if(!target?.permanent||target.owner!==s.name)return deny(s)
-  db.exec('BEGIN IMMEDIATE')
-  try{
-   sql('DELETE FROM messages WHERE channel=?').run(m.id)
-   sql('DELETE FROM rooms WHERE id=? AND owner=? AND permanent=1').run(m.id,s.name)
-   db.exec('COMMIT')
-  }catch(e){db.exec('ROLLBACK');throw e}
-  const active=live.get(m.id)
-  const affected=new Set([s])
-  if(active){
-   cancel(active);live.delete(m.id)
-   for(const user of active.members){
-    affected.add(user);user.space=null;user.audio=user.video=false;send(user,'left')
-   }
-   active.members.clear()
-  }
-  for(const user of affected)send(user,'roomRemoved',{title:target.title})
-  return refresh(all)
- }
+ if(m.type==='home'){if(!r){s.dm=null;groups.clear(s)}return sync(s,all)}
+ if(m.type==='deleteRoom')return deny(s)
  if(m.type==='create'||m.type==='enter'){
   if(r||s.working||typeof m.password!=='string'||m.password.length>128)return
   s.working=true
   try{
    if(m.type==='create'){
-    if(!allowed(s,8)||(m.permanent&&!allowed(s,16)) )return deny(s)
+    if(m.permanent)return deny(s,'اتاق تماس فقط موقت است.')
     if(!Number.isInteger(m.cap)||m.cap<2||m.cap>12||typeof m.title!=='string'||!m.title.trim()||m.title.length>48)return deny(s,'عنوان یا ظرفیت درست نیست.')
     if(m.password&&m.password.length<6)return deny(s,'رمز حداقل ۶ کاراکتر باشد.')
-    if(sql('SELECT count(*) AS n FROM rooms WHERE owner=?').get(s.name).n>=20)return deny(s,'سقف ۲۰ اتاق برای هر حساب')
+    if(sql('SELECT count(*) AS n FROM rooms WHERE owner=? AND permanent=0').get(s.name).n>=20)return deny(s,'سقف ۲۰ اتاق برای هر حساب')
     const secret=m.password?await pass(m.password):null
     if(s.readyState!==1||s.space)return
     let id
     do{id=String(crypto.randomInt(100000,1000000))}while(sql('SELECT 1 FROM rooms WHERE id=?').get(id))
-    sql('INSERT INTO rooms VALUES(?,?,?,?,?,?)').run(id,m.title.trim(),s.name,m.cap,secret,Number(!!m.permanent))
+    sql('INSERT INTO rooms VALUES(?,?,?,?,?,?)').run(id,m.title.trim(),s.name,m.cap,secret,0)
     m.id=id
    }
    if(!/^\d{6}$/.test(m.id))return deny(s,'کد اتاق ۶ رقمی است.')
-   const row=sql('SELECT * FROM rooms WHERE id=?').get(m.id)
+   const row=sql('SELECT * FROM rooms WHERE id=? AND permanent=0').get(m.id)
    if(!row)return deny(s,'اتاق پیدا نشد.')
    if(row.secret&&s.name!==row.owner&&!s.admin){
     const k=s.name+':'+row.id,num=failures.get(k)||0
@@ -223,14 +212,14 @@ async function handle(s,m,all){
   const id=dm(s.name,n)
   if(m.type==='dm'){
    if(!allowed(s,4))return deny(s)
-   s.dm=n;send(s,'dm',{name:n,id,card:profiles.cardDetails(n)});history(s,id);return
+   groups.clear(s);s.dm=n;send(s,'dm',{name:n,id,card:profiles.cardDetails(n)});history(s,id);return
   }
   if(!allowed(s,68)||(profile(n).rights&68)!==68)return deny(s)
   if(m.ringId!==undefined&&(!s.incoming||s.incoming.caller!==peer||s.incoming.id!==m.ringId))return deny(s,'تماس پایان یافت.')
   if(peer?.incoming)return deny(s,'دوستت در حال دریافت تماس است.')
   if(peer&&profiles.read(n)?.presence==='dnd'&&!peer.space)return deny(s,'دوستت در حالت مزاحم نشو است.')
   if(!peer||peer.space&&peer.space.id!==id)return deny(s,'دوستتان آفلاین یا در تماس است.')
-  s.dm=n;enter(s,{id,cap:2,private:true,permanent:1},all)
+  s.dm=n;enter(s,{id,cap:2,private:true},all)
   if(!peer.space){
    const space=s.space
    const call=space.ring=peer.incoming={caller:s,target:peer,id:crypto.randomUUID()}
@@ -242,6 +231,7 @@ async function handle(s,m,all){
   return
  }
  if(m.type==='message'||m.type==='history'){
+  if(s.topic)return groups.chat(s,m,all)
   const privateChat=!r||r.private
   if(!allowed(s,4)||(privateChat&&(!s.dm||!connected(s,s.dm))))return deny(s)
   const channel=r?.id||dm(s.name,s.dm)
@@ -250,13 +240,13 @@ async function handle(s,m,all){
   if(typeof m.text!=='string'||!m.text.trim()||m.text.length>2000||Date.now()-s.lastText<350)return
   s.lastText=Date.now()
   const msg={channel,body:m.text.trim(),sender:s.name,at:Date.now()}
-  if(privateChat||r.permanent)msg.id=sql('INSERT INTO messages(channel,sender,body,at) VALUES(?,?,?,?)').run(channel,s.name,msg.body,msg.at).lastInsertRowid
+  if(privateChat)msg.id=sql('INSERT INTO messages(channel,sender,body,at) VALUES(?,?,?,?)').run(channel,s.name,msg.body,msg.at).lastInsertRowid
   else {r.recent.push(msg);if(r.recent.length>60)r.recent.shift()}
   for(const p of privateChat?[s,byName(all,s.dm)]:r.members)if(p&&allowed(p,4))send(p,'message',msg)
   return
  }
  if(!r)return
- if(m.type==='eject'&&!r.private&&(r.owner===s.name||s.admin)&&peer?.space===r&&!peer.admin){
+ if(m.type==='eject'&&!r.private&&peer?.space===r&&peer!==s&&!peer.admin&&(s.admin||(r.gid?groups.moderate(s,peer):r.owner===s.name))){
   leave(peer,all);return deny(peer,'از اتاق خارج شدید.')
  }
  if(m.type==='media'){

@@ -1,26 +1,10 @@
-let pinnedName=null,focusCall=false,unreadChat=0,chosenRoom
+let pinnedName=null,focusCall=false,unreadChat=0
 function toolIcon(el,name,path){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  for(const [k,v] of Object.entries({class:'ico',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.9,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))svg.setAttribute(k,v)
  const d=document.createElementNS(svg.namespaceURI,'path')
  d.setAttribute('d',path);svg.append(d);el.replaceChildren(svg)
  el.title=name;el.setAttribute('aria-label',name)
-}
-function deleteRoomButton(x){
- const b=btn('',()=>{
-  chosenRoom=x.id
-  $('removeWarning').textContent=tr('اتاق «')+x.title+tr('» با کد ')+x.id+tr('، تمام پیام‌ها و پروفایل‌های مخصوص این اتاق حذف می‌شوند. تماس فعال هم پایان می‌یابد. این کار قابل بازگشت نیست.')
-  $('removeCode').value='';$('removeRoom').showModal()
- })
- b.className='deleteRoom'
- toolIcon(b,tr('حذف اتاق ')+x.title,'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')
- return b
-}
-$('destroyRoom').onsubmit=e=>{
- e.preventDefault()
- const confirm=digits($('removeCode').value)
- if(confirm!==chosenRoom)return toast(tr('کد اتاق درست نیست.'))
- send('deleteRoom',{id:chosenRoom,confirm})
 }
 function pinButton(person){
  const active=pinnedName===person.name

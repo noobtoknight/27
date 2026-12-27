@@ -111,5 +111,5 @@ const mobileBack=(()=>{
  handset.addEventListener('change',sync)
  touch.addEventListener('change',sync)
  sync()
- return {remember,back,enabled,left,reset(){leaving=false;returnChat=null;trail=['lobby']}}
+ return {remember,back,enabled,left,returned(){leaving=false;returnChat=null;sync()},reset(){leaving=false;returnChat=null;trail=['lobby']}}
 })()
