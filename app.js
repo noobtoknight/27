@@ -1,34 +1,113 @@
-const el=id=>document.getElementById(id)
-const pad=n=>String(n).padStart(2,'0')
-let data, start
-function tick(){
-  if(!data)return
-  const delta=performance.now()-start
-  const seconds=data.uptime+Math.floor(delta/1000)
-  el('uptime').textContent=Math.floor(seconds/86400)+'d '+[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60].map(pad).join(':')
-  const zone=Math.abs(data.offset)
-  el('time').textContent=new Date(data.time+delta+data.offset*60000).toISOString().slice(0,19).replace('T',' ')
-  const label=document.createElement('small')
-  label.textContent='UTC'+(data.offset<0?'-':'+')+pad(Math.floor(zone/60))+':'+pad(zone%60)
-  el('time').append(label)
+const $=id=>document.getElementById(id)
+let socket,pc,senders={},tracks={},remote,queue=Promise.resolve()
+const send=(type,value)=>{if(socket?.readyState===1)socket.send(JSON.stringify({type,value}))}
+const status=t=>$('state').textContent=t
+const error=t=>$('error').textContent=t
+function media(){send('media',{video:!!tracks.video,audio:!!tracks.audio})}
+function reset(){
+ pc?.close();pc=null;senders={}
+ remote=new MediaStream();$('remote').srcObject=null;$('remote').className=''
+ $('peer').textContent='منتظر مهمان';$('avatar').textContent='؟';$('play').hidden=true
+ status('منتظر ورود نفر دوم…')
 }
-async function refresh(){
-  try{
-    const response=await fetch('/status',{signal:AbortSignal.timeout(4500)})
-    if(!response.ok)throw Error()
-    data=await response.json()
-    start=performance.now()
-    tick()
-    el('ip').textContent=data.ip
-  }catch{
-    data=null
-    for(const id of ['time','uptime','ip'])el(id).textContent='—'
+function stop(){
+ reset()
+ for(const t of Object.values(tracks))t.stop()
+ tracks={};$('local').srcObject=null;paint()
+ $('room').hidden=true;$('gate').hidden=false
+}
+function paint(){
+ for(const [kind,id,label] of [['audio','mic','میکروفون'],['video','cam','دوربین']]){
+  const on=!!tracks[kind]
+  $(id).setAttribute('aria-pressed',String(on))
+  $(id).textContent=label+(on?' روشن':' خاموش')
+ }
+ $('local').classList.toggle('on',!!tracks.video)
+}
+async function toggle(kind,id){
+ const session=socket
+ $(id).disabled=true;error('')
+ try{
+  if(tracks[kind]){
+   tracks[kind].stop();delete tracks[kind]
+   await senders[kind]?.replaceTrack(null)
+  }else{
+   const stream=await navigator.mediaDevices.getUserMedia({[kind]:kind==='video'?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:18,max:24}}:{echoCancellation:true,noiseSuppression:true}})
+   const track=stream.getTracks()[0]
+   if(session!==socket||session.readyState!==1){track.stop();return}
+   tracks[kind]=track
+   track.onended=()=>{if(tracks[kind]===track){delete tracks[kind];paint();media()}}
+   if(kind==='video')$('local').srcObject=stream
+   await senders[kind]?.replaceTrack(track)
   }
-  document.body.classList.toggle('off',!data)
-  el('title').textContent=data?'Server Online':'Connection Lost'
-  el('state').textContent=data?'Online':'Unreachable'
-  el('message').textContent=data?'Successfully connected to the server.':'Unable to reach the server. Retrying…'
+ }catch{tracks[kind]?.stop();delete tracks[kind];error('مجوز مرورگر و اتصال دستگاه را بررسی کنید.')}
+ finally{$(id).disabled=false;paint();media()}
 }
-refresh()
-setInterval(refresh,10000)
-setInterval(tick,1000)
+$('mic').onclick=()=>toggle('audio','mic')
+$('cam').onclick=()=>toggle('video','cam')
+$('leave').onclick=()=>{socket.close();socket=null;stop();error('')}
+$('play').onclick=async()=>{await $('remote').play();$('play').hidden=true}
+async function receive(m){
+ if(m.type==='ready'){
+  $('gate').hidden=true;$('room').hidden=false;$('key').value='';reset();return
+ }
+ if(m.type==='left'){
+  for(const t of Object.values(tracks))t.stop()
+  tracks={};$('local').srcObject=null;paint();reset();return
+ }
+ if(m.type==='peer'){
+  reset()
+  $('peer').textContent=m.name;$('avatar').textContent=Array.from(m.name)[0]
+  status('در حال اتصال…')
+  const p=pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]})
+  p.onicecandidate=e=>{if(p===pc&&e.candidate)send('ice',e.candidate)}
+  p.ontrack=e=>{
+   if(pc!==p)return
+   remote.addTrack(e.track);$('remote').srcObject=remote
+   $('remote').play().then(()=>$('play').hidden=true).catch(()=>{$('play').hidden=false})
+  }
+  p.onconnectionstatechange=()=>{
+   if(pc!==p)return
+   status(({connected:'متصل · ارتباط رمزگذاری‌شده',failed:'اتصال مستقیم برقرار نشد. شبکه را تغییر دهید و دوباره وارد شوید.',disconnected:'ارتباط قطع شد…'})[p.connectionState]||'در حال اتصال…')
+  }
+  if(m.offer){
+   for(const kind of ['audio','video']){
+    senders[kind]=p.addTransceiver(kind,{direction:'sendrecv'}).sender
+    if(tracks[kind])await senders[kind].replaceTrack(tracks[kind])
+   }
+   await p.setLocalDescription(await p.createOffer());if(pc===p)send('offer',p.localDescription)
+  }
+  media();return
+ }
+ const p=pc
+ if(!p)return
+ if(m.type==='media'){
+  $('remote').classList.toggle('on',!!m.value.video)
+  $('peer').textContent=$('peer').textContent.split(' · ')[0]+(m.value.audio?'':' · بی‌صدا')
+ }else if(m.type==='ice')await p.addIceCandidate(m.value)
+ else if(['answer','offer'].includes(m.type)){
+  await p.setRemoteDescription({type:m.type,sdp:m.value.sdp})
+  if(m.type==='offer'){
+   for(const t of p.getTransceivers()){
+    const kind=t.receiver.track.kind
+    t.direction='sendrecv';senders[kind]=t.sender
+    await t.sender.replaceTrack(tracks[kind]||null)
+   }
+   await p.setLocalDescription(await p.createAnswer());if(pc===p)send('answer',p.localDescription)
+  }
+ }
+}
+$('login').onsubmit=e=>{
+ e.preventDefault();if(socket)return
+ error('');const name=$('name').value.trim()||'مهمان'
+ $('me').textContent=Array.from(name)[0]
+ const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/call')
+ s.onopen=()=>s.send(JSON.stringify({type:'join',key:$('key').value.trim(),name}))
+ s.onmessage=e=>{queue=queue.then(()=>{if(s===socket)return receive(JSON.parse(e.data))}).catch(()=>error('خطای اتصال. دوباره وارد شوید.'))}
+ s.onclose=e=>{
+  if(socket!==s)return
+  socket=null;stop()
+  error(({4001:'رمز اتاق اشتباه است.',4002:'هر دو جای اتاق پر است.',4003:'یک دقیقه دیگر تلاش کنید.'})[e.code]||'ارتباط با سرور قطع شد. دوباره وارد شوید.')
+ }
+}
+window.addEventListener('pagehide',()=>{socket?.close();stop()})

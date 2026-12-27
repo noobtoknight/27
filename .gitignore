@@ -1,2 +1,5 @@
 server.log
 *.bak
+node_modules/
+*.pem
+*.log

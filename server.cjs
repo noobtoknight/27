@@ -1,22 +1,80 @@
-const http = require('node:http')
-const fs = require('node:fs')
-const port = process.argv.includes('--8080') ? 8080 : 80
-const pages = new Map([['/', 'text/html'], ['/style.css','text/css'], ['/app.js','text/javascript']].map(([url,type])=>[url,[type,fs.readFileSync(url==='/'?'index.html':url.slice(1))]]))
+const fs=require('node:fs'),crypto=require('node:crypto'),http=require('node:http')
+const {WebSocketServer}=require('ws')
+const {ip,file,redirect,load,issue}=require('./tls.cjs')
+const secret=file('room-key.txt')
+if(!fs.existsSync(secret))fs.writeFileSync(secret,crypto.randomBytes(18).toString('base64url'),{flag:'wx'})
+const hash=s=>crypto.createHash('sha256').update(s).digest()
+const key=fs.readFileSync(secret,'utf8').trim()
+if(key.length<20)throw Error('Room key too short')
+const assets=new Map([['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
 function serve(req,res){
-  res.setHeader('Cache-Control','no-store')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-  res.setHeader('X-Content-Type-Options','nosniff')
-  if(!['GET','HEAD'].includes(req.method)) return res.writeHead(405,{Allow:'GET, HEAD'}).end()
-  const route=req.url.split('?')[0]
-  const file=route==='/status' ? ['application/json',JSON.stringify({
-    ip:'151.234.223.193', uptime:Math.floor(process.uptime()), time:Date.now(),
-    offset:-new Date().getTimezoneOffset()
-  })] : pages.get(route)
-  if(!file) return res.writeHead(404).end()
-  res.writeHead(200,{'Content-Type':file[0]+'; charset=utf-8'}).end(file[1])
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+ip+" ws://localhost ws://127.0.0.1; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+ res.setHeader('Permissions-Policy','camera=(self), microphone=(self), geolocation=()')
+ res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('X-Content-Type-Options','nosniff')
+ const entry=assets.get(req.url)
+ if(!entry||!['GET','HEAD'].includes(req.method))return res.writeHead(404).end()
+ res.writeHead(200,{'Content-Type':entry[1]+'; charset=utf-8'}).end(entry[0])
 }
-for(const host of ['127.0.0.1',...(process.argv.includes('--local')?[]:['192.168.100.2'])]){
-  const server=http.createServer({requestTimeout:15000,headersTimeout:10000},serve)
-  server.maxConnections=128
-  server.listen(port,host)
+const room=new Set(),fail=new Map(),ws=new WebSocketServer({noServer:true,maxPayload:32768})
+const send=(s,m)=>{if(s.readyState===1)s.send(JSON.stringify(m))}
+function wire(server,origins){
+ server.maxConnections=100
+ server.on('upgrade',(req,socket,head)=>{
+  if(req.url!='/call'||!origins.includes(req.headers.origin)||ws.clients.size>=48)return socket.destroy()
+  ws.handleUpgrade(req,socket,head,s=>ws.emit('connection',s,req))
+ })
+ return server
+}
+setInterval(()=>{fail.clear()},60000)
+setInterval(()=>{for(const s of ws.clients){if(!s.alive)s.terminate();else{s.alive=false;s.ping()}}},15000)
+ws.on('connection',(s,req)=>{
+ const addr=req.socket.remoteAddress
+ s.alive=true
+ s.on('pong',()=>s.alive=true)
+ s.on('error',()=>s.terminate())
+ const timer=setTimeout(()=>s.terminate(),12000)
+ let count=0,last=Date.now()
+ const other=()=>[...room].find(p=>p!==s)
+ s.on('close',()=>{clearTimeout(timer);if(room.delete(s)&&room.size)send([...room][0],{type:'left'})})
+ s.on('message',(buf,binary)=>{
+  if(s.readyState!==1)return
+  if(Date.now()-last>1000){count=0;last=Date.now()}
+  if(binary||++count>80)return s.terminate()
+  let m
+  try{m=JSON.parse(buf)}catch{return s.terminate()}
+  if(!m||typeof m.type!=='string')return s.terminate()
+  if(!room.has(s)){
+   const n=fail.get(addr)||0
+   if(n>=8)return s.close(4003)
+   if(m.type!=='join'||typeof m.key!=='string'||!crypto.timingSafeEqual(hash(m.key),hash(key))){
+    fail.set(addr,n+1);return s.close(4001)
+   }
+   if(room.size>=2)return s.close(4002)
+   clearTimeout(timer)
+   s.name=String(m.name||'مهمان').replace(/[\p{C}]/gu,'').slice(0,24)||'مهمان'
+   room.add(s);send(s,{type:'ready'})
+   const p=other()
+   if(p){send(p,{type:'peer',name:s.name,offer:true});send(s,{type:'peer',name:p.name,offer:false})}
+  }else if(other()&&['offer','answer','ice','media'].includes(m.type)){
+   send(other(),{type:m.type,value:m.value})
+  }
+ })
+})
+wire(http.createServer(serve),['http://localhost','http://127.0.0.1']).listen(80,'127.0.0.1')
+if(!process.argv.includes('--local')){
+ const host='192.168.100.2'
+ http.createServer(redirect).listen(80,host)
+ let pair=load()
+ const https=wire(require('node:https').createServer({...pair,minVersion:'TLSv1.2'},serve),['https://'+ip])
+ https.listen(443,host)
+ let renewing=false
+ async function renew(){
+  if(renewing||Date.parse(new crypto.X509Certificate(pair.cert).validTo)-Date.now()>72*3600000)return
+  renewing=true
+  try{pair=await issue();https.setSecureContext({...pair,minVersion:'TLSv1.2'})}
+  catch(e){console.error(new Date(),e.message)}finally{renewing=false}
+ }
+ renew();setInterval(renew,6*3600000)
 }

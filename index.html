@@ -1,18 +1,23 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Relay · Server status</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
-<main>
-<header><strong><i>≋</i> Relay</strong> SERVER MONITOR</header>
-<section>
-<div class="signal" aria-hidden="true"><svg viewBox="0 0 640 120" preserveAspectRatio="none"><path d="M0 65H214L229 54L244 76L263 65H286L301 87L319 9L340 110L355 48L371 65H399L417 58L431 65H640"/></svg></div>
-<h1 id="title">Connecting…</h1>
-<p role="status" id="message">Waiting for the server</p>
-<dl>
-<div><dt>Public IP Address</dt><dd id="ip">—</dd></div>
-<div><dt>Server Status</dt><dd id="state">Checking</dd></div>
-<div><dt>Server Uptime</dt><dd id="uptime">—</dd></div>
-<div><dt>Server Date &amp; Time</dt><dd id="time">—</dd></div>
-</dl>
-</section>
-<footer>HTTP / IPv4 <span>Refreshes every 10 seconds</span></footer>
-</main></html>
+<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit · اتاق خصوصی</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+<body><header><b dir="ltr"><i>◉</i> Orbit</b><span>اتاق خصوصی · ۲ نفره</span></header>
+<main><section id="gate">
+<aside><svg viewBox="0 0 400 420" aria-hidden="true">
+<defs><linearGradient id="moon" x2=".35" y2="1"><stop stop-color="#ffe2be"/><stop offset="1" stop-color="#e572b6"/></linearGradient></defs>
+<circle cx="210" cy="191" r="103" fill="url(#moon)"/>
+<g fill="none" stroke="#fbe8ff"><ellipse cx="210" cy="191" rx="177" ry="43" transform="rotate(-27 210 191)"/><circle cx="210" cy="191" r="153" opacity=".23"/></g>
+<path fill="#433575" d="M0 278L80 221 160 275 282 208 400 264V420H0Z"/>
+<path fill="#29224c" d="M0 249L177 320 321 249 400 224V420H0Z"/>
+<path fill="#19182e" d="M0 309Q150 265 400 374V420H0Z"/>
+<g fill="white"><circle cx="64" cy="66" r="2"/><circle cx="330" cy="95" r="3"/><circle cx="83" cy="177" r="2"/><circle cx="278" cy="47" r="1.6"/><path d="M106 78l3 11 11 3-11 3-3 11-3-11-11-3 11-3Z"/></g></svg></aside>
+<form id="login"><h1>اتاق خصوصی</h1><p>برای تماس صوتی یا تصویری وارد شوید.</p>
+<label>نام نمایشی<input id="name" maxlength="24" required autocomplete="nickname" placeholder="نام شما"></label>
+<label>رمز اتاق<input dir="ltr" id="key" type="password" required autocomplete="current-password"></label>
+<button>ورود به اتاق</button><small>میکروفون و دوربین در شروع خاموش‌اند.</small></form></section>
+<section id="room" hidden><div id="state"></div><div class="grid">
+<article><strong id="avatar">؟</strong><video id="remote" autoplay playsinline></video><span id="peer">منتظر مهمان</span></article>
+<article><strong id="me"></strong><video id="local" autoplay playsinline muted></video><span>شما</span></article></div>
+<nav><button id="mic" aria-pressed="false">میکروفون خاموش</button><button id="cam" aria-pressed="false">دوربین خاموش</button><button id="leave">خروج</button></nav>
+<button hidden id="play">پخش صدای مهمان</button></section>
+<div role="alert" id="error"></div></main><footer>تماس مستقیم با WebRTC · بدون ضبط روی سرور</footer></body></html>
