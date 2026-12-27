@@ -26,7 +26,24 @@ function connected(s,name){
  const u=profile(name)
  return !!(allowed(s,32)&&u&&!u.disabled&&(u.rights&32)&&sql('SELECT accepted FROM friends WHERE a=? AND b=?').get(...pair(name,s.name))?.accepted)
 }
+db.exec(`
+ CREATE TABLE IF NOT EXISTS sound_preferences(
+  name TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE,
+  calls INTEGER NOT NULL, messages INTEGER NOT NULL
+ );
+ CREATE TABLE IF NOT EXISTS notification_mutes(
+  owner TEXT REFERENCES users(name) ON DELETE CASCADE,
+  target TEXT REFERENCES users(name) ON DELETE CASCADE,
+  PRIMARY KEY(owner,target)
+ );`)
+function soundSettings(s){
+ const prefs=sql('SELECT calls,messages FROM sound_preferences WHERE name=?').get(s.name)
+ const muted=sql('SELECT target FROM notification_mutes WHERE owner=?').all(s.name).map(x=>x.target)
+ send(s,'sounds',{calls:prefs?.calls!==0,messages:prefs?.messages!==0,muted})
+ s.sentSounds=true
+}
 function sync(s,all){
+ if(!s.sentSounds)soundSettings(s)
  const list=sql('SELECT id,owner,title,cap,permanent,secret IS NOT NULL AS locked FROM rooms').all()
  const rooms=list.filter(r=>!r.locked||r.owner===s.name||s.admin||s.space?.id===r.id)
  for(const r of rooms)r.count=live.get(r.id)?.members.size||0
@@ -43,10 +60,22 @@ function cancel(r){
  if(!r.rec)return
  clearTimeout(r.rec.timer);r.rec=null;broadcast(r,'recordEnd')
 }
+function clearRing(r){
+ const call=r?.ring
+ if(!call)return
+ clearTimeout(call.timer)
+ r.ring=null
+ if(call.target.incoming===call)call.target.incoming=null
+ send(call.target,'ringEnded',{id:call.id})
+}
 function leave(s,all){
+ if(s.incoming){
+  const caller=s.incoming.caller
+  if(caller.space?.ring===s.incoming)leave(caller,all)
+ }
  const r=s.space
  if(!r)return
- cancel(r);r.members.delete(s);s.space=null;s.dm=null;s.audio=s.video=false
+ clearRing(r);cancel(r);r.members.delete(s);s.space=null;s.dm=null;s.audio=s.video=false
  send(s,'left')
  if(r.private&&r.members.size===1){
   const remaining=[...r.members][0]
@@ -69,6 +98,8 @@ function enter(s,row,all){
  const r=live.get(row.id)||{...row,members:new Set(),recent:[]}
  if(r.members.size>=r.cap)return deny(s,'ظرفیت اتاق تکمیل است.')
  if(r.rec)return deny(s,'تا پایان ضبط، ورود بسته است.')
+ if(s.incoming&&s.incoming!==r.ring)leave(s.incoming.caller,all)
+ clearRing(r)
  live.set(r.id,r);s.space=r;r.members.add(s)
  send(s,'entered',{id:r.id,title:r.private?s.dm:r.title,owner:r.owner,permanent:r.permanent,private:!!r.private,cap:r.cap})
  members(r)
@@ -103,6 +134,16 @@ async function handle(s,m,all){
   return profiles.handle(s,m,all,refresh)
  }
  const r=s.space,n=m.type==='friend'&&m.action==='add'&&m.handle!==undefined?profiles.resolve(m.handle):m.name,peer=typeof n==='string'?byName(all,n):null
+ if(m.type==='sounds'){
+  if(typeof m.calls!=='boolean'||typeof m.messages!=='boolean')return deny(s)
+  sql('INSERT OR REPLACE INTO sound_preferences VALUES(?,?,?)').run(s.name,+m.calls,+m.messages)
+  return soundSettings(s)
+ }
+ if(m.type==='mute'){
+  if(typeof n!=='string'||s.name===n||typeof m.muted!=='boolean'||!profile(n))return deny(s)
+  sql(m.muted?'INSERT OR IGNORE INTO notification_mutes VALUES(?,?)':'DELETE FROM notification_mutes WHERE owner=? AND target=?').run(s.name,n)
+  return soundSettings(s)
+ }
  if(m.type==='leave')return leave(s,all)
  if(m.type==='home'){if(!r)s.dm=null;return sync(s,all)}
  if(m.type==='deleteRoom'){
@@ -174,7 +215,7 @@ async function handle(s,m,all){
   }
   refresh(all);return
  }
- if(m.type==='decline'&&peer?.space?.private&&peer.dm===s.name){
+ if(m.type==='decline'&&peer&&s.incoming?.caller===peer&&s.incoming.id===m.ringId){
   leave(peer,all);return deny(peer,'تماس رد شد.')
  }
  if(m.type==='dm'||m.type==='callFriend'){
@@ -185,14 +226,18 @@ async function handle(s,m,all){
    s.dm=n;send(s,'dm',{name:n,id,card:profiles.cardDetails(n)});history(s,id);return
   }
   if(!allowed(s,68)||(profile(n).rights&68)!==68)return deny(s)
+  if(m.ringId!==undefined&&(!s.incoming||s.incoming.caller!==peer||s.incoming.id!==m.ringId))return deny(s,'تماس پایان یافت.')
+  if(peer?.incoming)return deny(s,'دوستت در حال دریافت تماس است.')
   if(peer&&profiles.read(n)?.presence==='dnd'&&!peer.space)return deny(s,'دوستت در حالت مزاحم نشو است.')
   if(!peer||peer.space&&peer.space.id!==id)return deny(s,'دوستتان آفلاین یا در تماس است.')
   s.dm=n;enter(s,{id,cap:2,private:true,permanent:1},all)
   if(!peer.space){
-   send(peer,'ring',{name:s.name})
    const space=s.space
-   const timeout=setTimeout(()=>{if(space&&s.space===space&&space.members.size===1){leave(s,all);deny(s,'پاسخی دریافت نشد.')}},30000)
-   timeout.unref()
+   const call=space.ring=peer.incoming={caller:s,target:peer,id:crypto.randomUUID()}
+   send(peer,'ring',{name:s.name,id:call.id})
+   call.timer=setTimeout(()=>{
+    if(space.ring===call){leave(s,all);deny(s,'پاسخی دریافت نشد.')}
+   },30000).unref()
   }
   return
  }

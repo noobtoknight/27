@@ -31,7 +31,7 @@ dialog::backdrop{background:#070910b8}dialog form{display:grid;gap:14px}dialog p
 #login,#auth{width:min(418px,100%);padding:30px 34px;text-align:center}
 #login h1,#auth h1{font-size:25px;line-height:1.55;margin:9px 0 4px}
 #auth p,#hint{font-size:14px;margin-bottom:22px}
-#login label,#auth label{text-align:right;margin:14px 0}
+#login label,#auth label{text-align:start;margin:14px 0}
 #login input,#auth input{min-height:46px;font-size:16px}
 #submit,#auth button{width:100%;height:46px;margin:6px 0 8px;font-size:15px}
 #mode{width:100%;min-height:44px}
@@ -60,7 +60,7 @@ aside{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:0;backgro
 .brand,.line,.toolbar{justify-content:space-between}
 #menu,#closeNav,#scrim{display:none}
 .sideList{padding:12px 9px;overflow:auto;flex:1}
-.sideList button{width:100%;padding:7px 11px;background:none;color:#cacbd4;justify-content:flex-start;text-align:right;font-size:14px;min-height:42px}
+.sideList button{width:100%;padding:7px 11px;background:none;color:#cacbd4;justify-content:flex-start;text-align:start;font-size:14px;min-height:42px}
 .sideList button:hover,.person button:hover,header button:hover,.profile button:hover{background:var(--hover);color:white}
 .sideList button.active,#tabs button[aria-pressed=true]{background:var(--selected);color:white}
 .sideList h4{margin:20px 8px 6px;padding-top:14px;border-top:1px solid var(--edge)}
@@ -68,16 +68,16 @@ aside{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:0;backgro
 #dms button{padding-block:5px}
 .profile{background:#191a20;padding:12px;flex:none;min-height:68px}
 .profile button,.person button,header button{background:none;padding:6px;color:var(--sub);width:38px;flex:none}
-.profile button{margin-right:auto;font-size:0;gap:0}
+.profile button{margin-inline-start:auto;font-size:0;gap:0}
 .profile>div:nth-child(2){min-width:0}
-#rank{direction:ltr;text-align:right}
+#rank{direction:ltr;text-align:start}
 .avatar,.roomIcon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:white;background:#6259bb;flex:none;position:relative;font-size:17px;font-weight:700}
 .avatar[data-hue="1"]{background:#327064}.avatar[data-hue="2"]{background:#a34361}.avatar[data-hue="3"]{background:#435dab}.avatar[data-hue="4"]{background:#94512e}.avatar[data-hue="5"]{background:#7d4797}
 #dms .avatar,.person .avatar{width:33px;height:33px;font-size:15px}
 .online:after,.offline:after,#initial:after{content:'';position:absolute;bottom:-2px;right:-2px;background:var(--green);border:3px solid var(--side);width:9px;height:9px;border-radius:50%}
 .offline:after{background:#989aaa}
 #content{background:var(--bg);height:100dvh}
-header{gap:12px}#connection{font-size:12px;margin-right:auto;color:var(--green)}
+header{gap:12px}#connection{font-size:12px;margin-inline-start:auto;color:var(--green)}
 #connection:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-left:6px}
 #workspace{display:flex;min-height:0;flex:1;position:relative}
 #primary{flex:1}
@@ -129,8 +129,8 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
 #chatForm #text{font:inherit;line-height:24px;color:inherit;background:none;outline:none;border:none;flex:1;padding:8px 6px;resize:none;min-width:0;min-height:40px;max-height:min(160px,24dvh);scrollbar-width:thin}
 #text::placeholder{color:#acafbc}
 #chatForm button{flex:none}#emojiBtn{color:#cfd1df;background:none;padding:8px}#sendMsg{padding:6px 12px}
-#toast,#tip,#ring{position:fixed;left:50%;transform:translateX(-50%);z-index:50;bottom:22px;background:#121318;color:white;border:1px solid #484956;border-radius:8px;max-width:92vw;width:max-content;padding:12px 18px;box-shadow:0 8px 30px #0005}
-#toast{bottom:auto;top:15px;pointer-events:none}#tip{pointer-events:none;bottom:auto;font-size:13px}#ring{bottom:auto;top:12px}#ring span{margin-left:10px}
+#toast,#tip{position:fixed;left:50%;transform:translateX(-50%);z-index:50;bottom:22px;background:#121318;color:white;border:1px solid #484956;border-radius:8px;max-width:92vw;width:max-content;padding:12px 18px;box-shadow:0 8px 30px #0005}
+#toast{bottom:auto;top:15px;pointer-events:none}#tip{pointer-events:none;bottom:auto;font-size:13px}
 .locked,.locked:hover{color:#a3a4ac!important;background:#25262c!important;filter:grayscale(1);cursor:not-allowed}.locked input{pointer-events:none}
 #panelBox{width:min(1160px,97vw);height:94dvh;padding:8px;overflow:hidden;background:var(--base)}#panelFrame{width:100%;height:calc(100% - 55px);border:0}#panelClose{margin-bottom:6px;background:none}
 @media(max-width:1060px){
@@ -183,7 +183,7 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
 #togglePeople[aria-expanded=true]{color:white}#make,#find{overscroll-behavior:contain}
 @media(min-width:801px){#login{padding-block:26px}}
 
-.bubble p{text-align:right}#controls button{white-space:nowrap}#controls{gap:7px}
+.bubble p{text-align:start}#controls button{white-space:nowrap}#controls{gap:7px}
 @media(min-width:801px){#controls button{font-size:13px;padding:8px 11px;gap:6px}}
 @media(max-width:450px){#tiles:has(>.tile:nth-child(3):last-child) .tile:last-child{grid-column:1/-1;width:calc(50% - 4px);justify-self:center}}
 @media(max-width:800px){#togglePeople,.person button,.profile button{width:44px}.sideList button{min-height:44px}}
@@ -191,7 +191,7 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
 
 /* Settings */
 .loginLinks{display:flex;align-items:center;justify-content:center;gap:12px;border-top:1px solid var(--edge);margin-top:8px;padding-top:8px}
-#login .loginLinks a,#loginPrivacy{display:inline-flex;align-items:center;justify-content:center;background:none;border:0;margin:0;padding:0 10px;min-height:44px;color:var(--sub);font-size:13px}
+#login .loginLinks a,#loginPrivacy,#login .switchLanguage{display:inline-flex;align-items:center;justify-content:center;background:none;border:0;margin:0;padding:0 10px;min-height:44px;color:var(--sub);font-size:13px}
 #loginPrivacy:hover{color:white}
 #settings{padding:0;width:min(470px,94vw);max-height:min(86dvh,780px);overscroll-behavior:contain}
 .prefsHead,#accountLine,.prefRow{display:flex;align-items:center;gap:12px}
@@ -201,15 +201,15 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
 #prefsMain,#privacy{padding:12px 22px 24px}
 #accountLine{padding:10px 0 18px;font-size:17px}
 #accountLine .avatar{width:48px;height:48px}
-.prefRow{width:100%;text-align:right;justify-content:flex-start;background:none;padding:14px 0;min-height:58px;font-size:15px;border:0;border-radius:0;border-top:1px solid var(--edge);cursor:pointer}
+.prefRow{width:100%;text-align:start;justify-content:flex-start;background:none;padding:14px 0;min-height:58px;font-size:15px;border:0;border-radius:0;border-top:1px solid var(--edge);cursor:pointer}
 .prefRow small{font-weight:400;margin-top:3px}
 #prefsLogout{color:var(--red)}
-#privacyOpen:after,#prefsAdmin:after{content:'‹';margin-right:auto;direction:ltr;font:22px Arial;color:var(--sub)}
+#privacyOpen:after,#prefsAdmin:after{content:'‹';margin-inline-start:auto;direction:ltr;font:22px Arial;color:var(--sub)}
 .prefRow:hover{color:var(--link)}
-#lite{appearance:none;display:inline-block;flex:none;border:0;background:#646572;width:44px;height:26px;border-radius:20px;margin:0 auto 0 0;padding:3px;cursor:pointer}
-#lite:before{content:'';display:block;background:white;width:20px;height:20px;border-radius:50%}
-#lite:checked{background:var(--blue)}
-#lite:checked:before{transform:translateX(-18px)}
+.prefRow input[role=switch]{appearance:none;display:inline-block;flex:none;border:0;background:#646572;width:44px;height:26px;border-radius:20px;margin:0;margin-inline-start:auto;padding:3px;cursor:pointer}
+.prefRow input[role=switch]:before{content:'';display:block;background:white;width:20px;height:20px;border-radius:50%}
+.prefRow input[role=switch]:checked{background:var(--blue)}
+.prefRow input[role=switch]:checked:before{transform:translateX(-18px)}
 #privacy h3{margin:16px 0 5px;font-size:15px}
 #privacy h3:first-child{margin-top:5px}
 #privacy p{line-height:2;font-size:14px;color:#d0d1db;margin:0 0 7px}
@@ -219,7 +219,7 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
 #consent.recording #question:before{content:'';display:inline-block;width:10px;height:10px;background:#ff9299;border-radius:50%;margin-left:7px}
 #mobileNav{display:none}
 #inbox{overflow:auto;padding:20px}
-#threadList button{width:100%;min-height:64px;justify-content:flex-start;gap:12px;text-align:right;background:none;border-radius:0;border-bottom:1px solid var(--edge);padding:12px 2px}
+#threadList button{width:100%;min-height:64px;justify-content:flex-start;gap:12px;text-align:start;background:none;border-radius:0;border-bottom:1px solid var(--edge);padding:12px 2px}
 #threadList .ico{margin-inline-start:auto;color:var(--sub)}
 #threadList button:active{background:var(--hover)}
 #threadList .empty{margin-top:10vh}
@@ -247,7 +247,7 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
  #picker button{min-height:44px;padding:6px 0}
  #picker #categories{padding-bottom:3px}
  .credit{padding-inline:5px}
- #toast,#ring{top:calc(10px + env(safe-area-inset-top));max-width:94vw}
+ #toast{top:calc(10px + env(safe-area-inset-top));max-width:94vw}
  #tip{max-width:90vw}
  #controls{gap:7px;margin-top:7px}
  #controls button{touch-action:manipulation}
@@ -375,3 +375,19 @@ time{font-size:12px;color:var(--sub);margin-inline-start:10px;display:inline-blo
  #workspace:has(#channel:not([hidden])) #people{top:calc(52px + env(safe-area-inset-top))}
 }
 
+
+#language{width:auto;margin-inline-start:auto;min-width:108px;padding:7px 10px}
+#login .loginLinks{gap:4px;flex-wrap:wrap}
+#login .loginLinks>*{white-space:nowrap}
+#login .loginLinks .switchLanguage{color:var(--link)}
+:lang(en) .prefRow input[role=switch]:checked:before{transform:translateX(18px)}
+html[dir=ltr] #privacyOpen:after,html[dir=ltr] #prefsAdmin:after{content:'›'}
+html[dir=ltr] #sendMsg .ico{transform:scaleX(-1)}
+html[dir=ltr] #messages:empty:after{content:'Write the first message.'}
+html[dir=ltr] #rail #logoHome:after,html[dir=ltr] #rail .selected:after{left:-13px;right:auto}
+html[dir=ltr] #people{border-right:0;border-left:1px solid var(--edge)}
+html[dir=ltr] #back .ico,html[dir=ltr] #prefsBack .ico,html[dir=ltr] #accountLine>.ico{transform:scaleX(-1)}
+html[dir=ltr] .bubble time{direction:ltr}
+html[dir=ltr] .bubble p{text-align:start}
+@media(max-width:1060px){html[dir=ltr] #people{left:auto;right:0}}
+@media(max-width:800px){html[dir=ltr] aside{left:0;right:auto}}

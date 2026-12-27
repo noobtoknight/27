@@ -10,7 +10,8 @@ const url='http://127.0.0.1:8976'
  const pg=async(route='')=>{
  const p=await b.newPage();p.setDefaultTimeout(4500);p.on('pageerror',e=>console.log('ERR',e.message))
  p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,120))})
- await p.goto(url+route);return p}
+ await p.addInitScript(()=>localStorage.setItem('27-language','fa'))
+  await p.goto(url+route);return p}
  await new Promise(r=>setTimeout(r,1200))
  const admin=await pg('/27-admin')
  const k=fs.readFileSync(path.join(dir,'RelayPrivate','27-admin.txt'),'utf8').trim().split('Password: ')[1]

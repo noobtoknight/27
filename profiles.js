@@ -3,9 +3,9 @@ const profileScope=()=>room?.permanent&&!room.private?room.id:''
 const identity=(name,scoped=false)=>(scoped&&localPeople.get(name))||globalPeople.get(name)||{name,display:name,handle:name}
 const displayName=(name,scoped=false)=>identity(name,scoped).display
 const remember=(items,scoped)=>{for(const p of items)(scoped?localPeople:globalPeople).set(p.name,p)}
-const pfStatusNames={online:'آنلاین',idle:'دور از دسترس',dnd:'مزاحم نشو',invisible:'نامرئی',offline:'آفلاین'}
+const pfStatusNames={online:tr('آنلاین'),idle:tr('دور از دسترس'),dnd:tr('مزاحم نشو'),invisible:tr('نامرئی'),offline:tr('آفلاین')}
 const currentStatus=p=>p.until&&Date.now()>=p.until?'':p.status
-const statusLine=(p,online)=>currentStatus(p)||(online?pfStatusNames[p.presence]:'آفلاین')
+const statusLine=(p,online)=>currentStatus(p)||(online?pfStatusNames[p.presence]:tr('آفلاین'))
 const photoURL=id=>'/profile-image/'+id
 const pfAction=(label,icon,fn,bit)=>{
  const b=btn(label,fn,bit)
@@ -53,7 +53,7 @@ function profileAvatar(p){
 function profileLink(el,name,scoped=false){
  const p=identity(name,scoped)
  el.classList.add('profileLink');el.title='@'+p.handle
- el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','پروفایل '+p.display+' @'+p.handle)
+ el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',tr('پروفایل ')+p.display+' @'+p.handle)
  el.onclick=()=>openProfile(name,scoped?profileScope():'')
  el.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();el.click()}}
  return el
@@ -97,11 +97,11 @@ function setChannelProfile(){
   title.prepend(symbol('volume-2'))
   for(const key of ['tabindex','role','aria-label','title'])title.removeAttribute(key)
  }
- $('text').placeholder=can(4)?(dmName?'پیام به '+displayName(dmName)+'…':room?'پیام در '+room.title+'…':'پیام بنویس…'):'سطح دسترسی کافی نیست'
+ $('text').placeholder=can(4)?(dmName?tr('پیام به ')+displayName(dmName)+'…':room?tr('پیام در ')+room.title+'…':tr('پیام بنویس…')):tr('سطح دسترسی کافی نیست')
 }
 function paintTile(x,tile){
  const label=tile.querySelector(':scope>span')
- label.textContent=(x.rank==='Admin'?'مدیر · ':x.rank==='Darling'?'♥ ':'')+displayName(x.name,true)+(x.name===me.name?' (شما)':'')+(x.audio?'':' · بی‌صدا')
+ label.textContent=(x.rank==='Admin'?tr('مدیر · '):x.rank==='Darling'?'♥ ':'')+displayName(x.name,true)+(x.name===me.name?tr(' (شما)'):'')+(x.audio?'':tr(' · بی‌صدا'))
  profileLink(label,x.name,true)
 }
 function clearProfiles(){
@@ -134,11 +134,11 @@ window.addEventListener('hashchange',()=>{if(me)paintSelf()})
 function profileEvent(m){
  if(m.type==='profileError'){
   $('pfSave').disabled=false
-  if($('profileEdit').open)$('pfError').textContent=m.text
-  else toast(m.text)
+  if($('profileEdit').open)$('pfError').textContent=tr(m.text)
+  else toast(tr(m.text))
   return
  }
- if(m.type==='noteSaved')return toast('یادداشت ذخیره شد.')
+ if(m.type==='noteSaved')return toast(tr('یادداشت ذخیره شد.'))
  if(m.type==='profileChanged'){
   if(m.card&&m.person.name===dmName)peerCard=m.card
   remember([m.person],false)
@@ -151,10 +151,10 @@ function profileEvent(m){
  $('settings').close()
  if(m.saved){$('profileEdit').close();$('pfSave').disabled=false}
  showProfile(m.p,m.scope)
- if(m.saved)toast('پروفایل به‌روز شد.')
+ if(m.saved)toast(tr('پروفایل به‌روز شد.'))
 }
 async function copyProfile(value){
- try{await navigator.clipboard.writeText(value);toast('کپی شد.')}catch{toast(value)}
+ try{await navigator.clipboard.writeText(value);toast(tr('کپی شد.'))}catch{toast(value)}
 }
 function drawCard(host,p,preview=false){
  const card=pfColors(node('div',null,'pfCard'),p)
@@ -172,11 +172,11 @@ function drawCard(host,p,preview=false){
  }
  const body=node('div',null,'pfContent'),line=node('div',null,'pfIntro'),av=profileAvatar(p)
  av.classList.add('pfLarge');av.title=pfStatusNames[p.presence]
- const rank=node('div',p.rank==='Admin'?'مدیر':p.rank==='Member'?'عضو':p.rank==='Custom'?'سفارشی':p.rank,'pfBadge')
+ const rank=node('div',p.rank==='Admin'?tr('مدیر'):p.rank==='Member'?tr('عضو'):p.rank==='Custom'?tr('سفارشی'):p.rank,'pfBadge')
  rank.prepend(symbol(p.rank==='Admin'?'shield-check':p.rank==='Darling'?'heart':'user-round'))
  line.append(av,rank)
  if(preview){
-  for(const [el,kind,title] of [[banner,'banner','تغییر بنر'],[av,'avatar','تغییر عکس']]){
+  for(const [el,kind,title] of [[banner,'banner',tr('تغییر بنر')],[av,'avatar',tr('تغییر عکس')]]){
    const b=pfAction('',kind==='banner'?'sparkles':'user-round-cog',()=>chooseFile(kind))
    b.className='pfIcon pfChange';b.title=title;b.setAttribute('aria-label',title);el.append(b)
   }
@@ -184,7 +184,7 @@ function drawCard(host,p,preview=false){
  const title=node('h2',p.display,'pfName');title.dir='auto'
  const sub=node('div',null,'pfByline')
  const tag=pfAction('@'+p.handle,'copy',()=>copyProfile('@'+p.handle))
- tag.dir='ltr';tag.title='کپی آیدی';sub.append(tag)
+ tag.dir='ltr';tag.title=tr('کپی آیدی');sub.append(tag)
  if(p.pronouns)sub.append(node('span',p.pronouns))
  body.append(line,title,sub)
  if(currentStatus(p)){
@@ -194,7 +194,7 @@ function drawCard(host,p,preview=false){
  const info=node('div',null,'pfDescription')
  if(p.bio){
   const bio=richMessage(p.bio);bio.dir='auto';bio.className='pfBio'
-  info.append(node('h4','دربارهٔ من'),bio)
+  info.append(node('h4',tr('دربارهٔ من')),bio)
  }
  if(p.tags.length){
   const tags=node('div',null,'pfTags')
@@ -208,7 +208,7 @@ function drawCard(host,p,preview=false){
   link.prepend(symbol('globe'));info.append(link)
  }
  if(p.created){
-  const since=node('small','عضو از '+new Date(p.created).toLocaleDateString('fa-IR',{dateStyle:'long'}),'pfSince')
+  const since=node('small',tr('عضو از ')+new Date(p.created).toLocaleDateString(uiLocale,{dateStyle:'long'}),'pfSince')
   since.prepend(symbol('clock-3'));info.append(since)
  }
  body.append(info);card.append(banner,body);host.replaceChildren(card)
@@ -222,35 +222,39 @@ function showProfile(p,scope){
   const b=pfAction(title,icon,fn,bit);actions.append(b);return b
  }
  if(mine){
-  act(scope?'ویرایش در این اتاق':'ویرایش پروفایل','user-round-cog',()=>openProfile(me.name,scope,true)).className='primary'
+  act(scope?tr('ویرایش در این اتاق'):tr('ویرایش پروفایل'),'user-round-cog',()=>openProfile(me.name,scope,true)).className='primary'
  }else{
   const f=me.friends.find(x=>x.name===p.name)
   const friend=action=>{send('friend',{action,name:p.name});close()}
   if(f?.accepted){
-   act('پیام','messages-square',()=>{if(room)return toast('ابتدا تماس را ترک کن.');close();send('dm',{name:p.name})},36).className='primary'
-   act('تماس','phone',()=>{if(room)return toast('ابتدا تماس را ترک کن.');close();send('callFriend',{name:p.name})},68)
+   act(tr('پیام'),'messages-square',()=>{if(room)return toast(tr('ابتدا تماس را ترک کن.'));close();send('dm',{name:p.name})},36).className='primary'
+   act(tr('تماس'),'phone',()=>{if(room)return toast(tr('ابتدا تماس را ترک کن.'));close();send('callFriend',{name:p.name})},68)
   }else if(!f){
-   const b=act('درخواست دوستی','user-plus',()=>friend('add'),32);b.disabled=!p.canFriend
-  }else if(f.initiator===me.name)act('لغو درخواست','x',()=>friend('remove'))
-  else{act('پذیرش','check',()=>friend('accept'));act('رد','x',()=>friend('remove'))}
+   const b=act(tr('درخواست دوستی'),'user-plus',()=>friend('add'),32);b.disabled=!p.canFriend
+  }else if(f.initiator===me.name)act(tr('لغو درخواست'),'x',()=>friend('remove'))
+  else{act(tr('پذیرش'),'check',()=>friend('accept'));act(tr('رد'),'x',()=>friend('remove'))}
  }
- act('لینک','copy',()=>copyProfile(location.origin+'/#u/'+encodeURIComponent(p.handle))).title='کپی لینک پروفایل اصلی'
+ if(!mine){
+  const mute=act('','volume-2',()=>send('mute',{name:p.name,muted:!incomingCall.muted(p.name)}))
+  mute.id='muteUser';mute.dataset.user=p.name
+  incomingCall.updateMute()
+ }
  if(profileScope()&&(mine||people.some(x=>x.name===p.name))){
-  const swap=pfAction(scope?'دیدن پروفایل اصلی':'پروفایل این اتاق','volume-2',()=>openProfile(p.name,scope?'':profileScope()))
+  const swap=pfAction(scope?tr('دیدن پروفایل اصلی'):tr('پروفایل این اتاق'),'volume-2',()=>openProfile(p.name,scope?'':profileScope()))
   swap.className='pfSwap';extra.append(swap)
  }
  if(!mine){
   if(p.mutual.length){
    const mutual=node('div',null,'pfMutual')
-   mutual.append(node('h4','دوستان مشترک · '+number(p.mutual.length)))
+   mutual.append(node('h4',tr('دوستان مشترک · ')+number(p.mutual.length)))
    for(const u of p.mutual){
     const b=pfAction(u.display,null,()=>openProfile(u.name));b.prepend(profileAvatar(u));mutual.append(b)
    }
    extra.append(mutual)
   }
   const note=node('details'),input=node('textarea')
-  input.rows=2;input.value=p.note;input.maxLength=256;input.placeholder='فقط خودت می‌بینی';input.dir='auto'
-  note.append(node('summary','یادداشت شخصی'),input,pfAction('ذخیرهٔ یادداشت','check',()=>send('profileNote',{name:p.name,note:input.value})))
+  input.rows=2;input.value=p.note;input.maxLength=256;input.placeholder=tr('فقط خودت می‌بینی');input.dir='auto'
+  note.append(node('summary',tr('یادداشت شخصی')),input,pfAction(tr('ذخیرهٔ یادداشت'),'check',()=>send('profileNote',{name:p.name,note:input.value})))
   extra.append(note)
  }
  access()
@@ -262,7 +266,7 @@ const fields=['Display','Handle','Pronouns','Status','Presence','Bio','Theme','A
 const palettes=[['#8571eb','#e5a5d6'],['#3059c9','#62d5ff'],['#136c65','#86ead2'],['#b13964','#ffb391'],['#9049df','#56b7fe'],['#494c59','#c5ceda']]
 const pfLinks=Array.from({length:3},(_,i)=>{
  const link=node('input');link.type='url';link.dir='ltr';link.placeholder='https://';link.maxLength=240
- link.setAttribute('aria-label','لینک '+number(i+1));$('pfLinks').append(link);return link
+ link.setAttribute('aria-label',tr('لینک ')+number(i+1));$('pfLinks').append(link);return link
 })
 function updatePreview(){
  if(!pfDraft)return
@@ -273,8 +277,8 @@ function updatePreview(){
  pfDraft.links=pfLinks.map(l=>l.value.trim()).filter(Boolean)
  pfDraft.tags=$('pfTags').value.split(/[,،]/).map(t=>t.trim()).filter(Boolean)
  $('bioCount').textContent=number(pfDraft.bio.length)+' / ۳۰۰'
- $('pfPresenceHelp').textContent=({dnd:'تماس ورودی و اعلان پیام خصوصی بی‌صدا می‌شوند.',invisible:'در فهرست دوستان آفلاین دیده می‌شوی. حضورت در اتاق مشخص است.'})[pfDraft.presence]||''
- drawCard($('previewCard'),{...pfDraft,display:pfDraft.display.trim()||'نام نمایشی',handle:pfDraft.handle.replace(/^@/,'')},true)
+ $('pfPresenceHelp').textContent=({dnd:tr('تماس ورودی و اعلان پیام خصوصی بی‌صدا می‌شوند.'),invisible:tr('در فهرست دوستان آفلاین دیده می‌شوی. حضورت در اتاق مشخص است.')})[pfDraft.presence]||''
+ drawCard($('previewCard'),{...pfDraft,display:pfDraft.display.trim()||tr('نام نمایشی'),handle:pfDraft.handle.replace(/^@/,'')},true)
  for(const el of document.querySelectorAll('#pfLook [data-value]')){
   el.setAttribute('aria-pressed',String(el.dataset.value===({swatches:pfDraft.theme+pfDraft.accent,coverPicker:pfDraft.banner?'':pfDraft.cover,frames:pfDraft.frame})[el.parentElement.id]))
  }
@@ -293,15 +297,15 @@ function pfChoice(where,label,value,fn,icon){
  b.title=label;b.setAttribute('aria-label',label);b.dataset.value=value;$(where).append(b)
  return b
 }
-for(const [v,t] of Object.entries({roof:'بام شهر',silk:'ابریشم',dusk:'غروب',plain:'تک‌رنگ'})){
+for(const [v,t] of Object.entries({roof:tr('بام شهر'),silk:tr('ابریشم'),dusk:tr('غروب'),plain:tr('تک‌رنگ')})){
  const b=pfChoice('coverPicker',t,v,()=>{pfDraft.cover=v;pfDraft.banner=''})
  b.dataset.cover=v
 }
 for(const [theme,accent] of palettes){
- const b=pfChoice('swatches','انتخاب رنگ '+theme,theme+accent,()=>{$('pfTheme').value=theme;$('pfAccent').value=accent})
+ const b=pfChoice('swatches',tr('انتخاب رنگ ')+theme,theme+accent,()=>{$('pfTheme').value=theme;$('pfAccent').value=accent})
  b.style.background='linear-gradient(135deg,'+theme+','+accent+')'
 }
-for(const [v,t,icon] of [['none','بدون قاب','x'],['orbit','مدار','star'],['cat','گربه','paw-print'],['heart','قلب','heart'],['crown','تاج','crown'],['bloom','درخشش','sparkles']]){
+for(const [v,t,icon] of [['none',tr('بدون قاب'),'x'],['orbit',tr('مدار'),'star'],['cat',tr('گربه'),'paw-print'],['heart',tr('قلب'),'heart'],['crown',tr('تاج'),'crown'],['bloom',tr('درخشش'),'sparkles']]){
  pfChoice('frames',t,v,()=>{pfDraft.frame=v},icon)
 }
 for(const c of ['🎧','🌙','💜','🎮','💻','☕','🎵','🐾']){
@@ -314,13 +318,13 @@ function recentPhotos(){
   const list=pfDraft.recent.filter(x=>x.kind===kind).slice(0,3)
   if(!list.length&&!pfDraft[kind])continue
   const row=node('div')
-  row.append(node('small',kind==='avatar'?'عکس‌های اخیر':'بنرهای اخیر'))
+  row.append(node('small',kind==='avatar'?tr('عکس‌های اخیر'):tr('بنرهای اخیر')))
   for(const item of list){
    const b=btn('',()=>{pfDraft[kind]=item.id;updatePreview()})
-   b.style.backgroundImage='url('+photoURL(item.id)+')';b.setAttribute('aria-label','انتخاب تصویر قبلی')
+   b.style.backgroundImage='url('+photoURL(item.id)+')';b.setAttribute('aria-label',tr('انتخاب تصویر قبلی'))
    row.append(b)
   }
-  row.append(pfAction('حذف','x',()=>{pfDraft[kind]='';updatePreview()}))
+  row.append(pfAction(tr('حذف'),'x',()=>{pfDraft[kind]='';updatePreview()}))
   host.append(row)
  }
 }
@@ -328,8 +332,8 @@ function editProfile(p,scope){
  $('profileView').close()
  pfDraft={...p,originalUntil:p.until};pfRoom=scope
  $('profileForm').classList.toggle('scoped',!!scope)
- $('editTitle').textContent=scope?'پروفایل اتاق '+room.title:'ویرایش پروفایل'
- $('pfLogin').textContent='نام ورودت '+me.name+' می‌ماند. آیدی ۳ تا ۲۴ حرف، عدد، خط تیره یا زیرخط است.'
+ $('editTitle').textContent=scope?tr('پروفایل اتاق ')+room.title:tr('ویرایش پروفایل')
+ $('pfLogin').textContent=tr('نام ورودت ')+me.name+tr(' می‌ماند. آیدی ۳ تا ۲۴ حرف، عدد، خط تیره یا زیرخط است.')
  for(const key of fields)$('pf'+key).value=p[key.toLowerCase()]
  $('pfTags').value=p.tags.join('، ')
  pfLinks.forEach((el,i)=>el.value=p.links[i]||'')
@@ -348,12 +352,12 @@ $('profileForm').onsubmit=e=>{
  if($('pfSave').disabled)return
  updatePreview()
  if(!pfRoom&&pfLinks.some(l=>l.value&&(!l.validity.valid||!/^https:\/\//i.test(l.value)))){
-  selectTab('pfInfo');$('pfError').textContent='لینک باید با https:// شروع شود.';return
+  selectTab('pfInfo');$('pfError').textContent=tr('لینک باید با https:// شروع شود.');return
  }
  const data={...pfDraft};delete data.recent
  $('pfSave').disabled=true;send('saveProfile',{scope:pfRoom,data})
 }
-$('resetRoomProfile').onclick=()=>{if(confirm('ظاهر اختصاصی این اتاق حذف شود؟'))send('resetRoomProfile',{scope:pfRoom})}
+$('resetRoomProfile').onclick=()=>{if(confirm(tr('ظاهر اختصاصی این اتاق حذف شود؟')))send('resetRoomProfile',{scope:pfRoom})}
 function chooseFile(kind){
  uploadKind=kind;$('pfFile').value='';$('pfFile').click()
 }
@@ -361,13 +365,13 @@ $('changeAvatar').onclick=()=>chooseFile('avatar')
 $('changeBanner').onclick=()=>chooseFile('banner')
 $('pfFile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
- if(!['image/jpeg','image/webp','image/png','image/gif'].includes(file.type)||file.size>6*1024*1024)return toast('یک تصویر معتبر تا ۶ مگابایت انتخاب کن.')
+ if(!['image/jpeg','image/webp','image/png','image/gif'].includes(file.type)||file.size>6*1024*1024)return toast(tr('یک تصویر معتبر تا ۶ مگابایت انتخاب کن.'))
  const img=$('cropImage')
  img.src=URL.createObjectURL(file)
- try{await img.decode()}catch{URL.revokeObjectURL(img.src);return toast('تصویر خوانده نشد.')}
+ try{await img.decode()}catch{URL.revokeObjectURL(img.src);return toast(tr('تصویر خوانده نشد.'))}
  crop={x:.5,y:.5,file}
  $('zoom').value=1
- $('cropTitle').textContent=uploadKind==='avatar'?'تنظیم عکس پروفایل':'تنظیم بنر'
+ $('cropTitle').textContent=uploadKind==='avatar'?tr('تنظیم عکس پروفایل'):tr('تنظیم بنر')
  $('cropWindow').classList.toggle('round',uploadKind==='avatar')
  $('pfCrop').showModal();renderCrop()
 }
@@ -397,16 +401,16 @@ $('pfCrop').onclose=()=>{
 }
 $('applyCrop').onclick=async()=>{
  const b=$('applyCrop'),current=crop
- b.disabled=true;b.textContent='در حال آماده‌سازی…'
+ b.disabled=true;b.textContent=tr('در حال آماده‌سازی…')
  try{
   const result=await fetch('/profile-image/'+uploadKind,{method:'POST',headers:{'X-Crop':[$('zoom').value,crop.x,crop.y].join(',')},body:crop.file,signal:AbortSignal.timeout(30000)})
   if(current!==crop)return
-  if(!result.ok)return toast(result.status===429?'یک دقیقه دیگر تلاش کن.':result.status===413?'حجم یا تعداد فریم زیاد است. تصویر سبک‌تری انتخاب کن.':'تصویر پردازش نشد. تصویر دیگری انتخاب کن.')
+  if(!result.ok)return toast(result.status===429?tr('یک دقیقه دیگر تلاش کن.'):result.status===413?tr('حجم یا تعداد فریم زیاد است. تصویر سبک‌تری انتخاب کن.'):tr('تصویر پردازش نشد. تصویر دیگری انتخاب کن.'))
   const {id}=await result.json()
   pfDraft[uploadKind]=id;pfDraft.recent.unshift({id,kind:uploadKind})
   $('pfCrop').close();recentPhotos();updatePreview()
- }catch{toast('ارسال تصویر انجام نشد. دوباره امتحان کن.')}
- finally{b.disabled=false;b.textContent='تأیید برش'}
+ }catch{toast(tr('ارسال تصویر انجام نشد. دوباره امتحان کن.'))}
+ finally{b.disabled=false;b.textContent=tr('تأیید برش')}
 }
 setInterval(()=>{
  if(!me)return

@@ -3,7 +3,7 @@ img,svg{-webkit-user-drag:none}
 .profileLink:hover:not(.avatar),.profileLink:hover b{color:#d8d6ff;text-decoration:underline}
 #username,#rank,.person b,.person small,#accountLine b,.tile>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #accountLine div:nth-child(2){min-width:0;flex:1}
-#accountLine small,.user small{direction:ltr;text-align:right}
+#accountLine small,.user small{direction:ltr;text-align:start}
 .roomRow small b.profileLink{font-size:inherit;font-weight:600}
 .tile video:not(.on){pointer-events:none}
 .adminMark{width:16px;height:16px;color:#8ab9ff;margin-inline-start:5px}
@@ -58,7 +58,7 @@ img,svg{-webkit-user-drag:none}
 .pfBadge,.pfTags span{border-radius:7px;background:#ffffff13;padding:3px 9px;font-size:12px}
 .pfBadge{color:#fff;margin-top:8px}
 .pfBadge .ico{color:var(--ink2);width:16px}
-.pfContent h2{font-size:22px;line-height:1.55;text-align:right;font-weight:800}
+.pfContent h2{font-size:22px;line-height:1.55;text-align:start;font-weight:800}
 .pfByline{flex-wrap:wrap;font-size:13px;color:#e3e3ed;overflow-wrap:anywhere}
 .pfByline button{background:none;color:var(--ink);padding:0;min-height:30px;gap:5px}
 .pfByline button:hover{text-decoration:underline}
@@ -115,7 +115,7 @@ dialog textarea{display:block;color:white;font:inherit;width:100%;margin-top:6px
 #pastPhotos:empty,.scoped .globalField,#pfPresenceHelp:empty{display:none}
 #pastPhotos button{min-height:36px;padding:4px 7px;font-size:12px}
 #pastPhotos button[aria-label]{width:36px;background-size:cover;background-position:center}
-#pastPhotos small{margin-left:auto}
+#pastPhotos small{margin-inline-end:auto}
 #pfCrop{padding:0 20px;width:min(94vw,480px)}
 #pfCrop .pfHead,#pfCrop .pfFooter{margin:0 -20px}
 #cropWindow{position:relative;touch-action:none;cursor:grab;margin:18px auto;overflow:hidden;aspect-ratio:5/2;border-radius:10px;background:#15151a}

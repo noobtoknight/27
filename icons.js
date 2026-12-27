@@ -43,22 +43,22 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{localStorage.setItem('27-emotes-'+me.name,JSON.stringify([c,...recent().filter(v=>v!==c)].slice(0,24)))}catch{}
   if(!matchMedia('(pointer:coarse)').matches)field.focus({preventScroll:true})
  }
- const groups=Object.entries(emojiGroups)
+ const groups=Object.entries(emojiGroups).map(([name,items])=>[tr(name),items])
  for(const [,items] of groups)for(const [c] of items)emojiSet.set(c,'e'+c.codePointAt(0).toString(16))
  function choose(i){
-  const [title,items]=i===-1?['اخیراً استفاده‌شده',recent().map(c=>[c,c])]:groups[i]
+  const [title,items]=i===-1?[tr('اخیراً استفاده‌شده'),recent().map(c=>[c,c])]:groups[i]
   get('categoryName').textContent=title
   const grid=get('choices');grid.replaceChildren()
   for(const [c,label] of items){
    const b=document.createElement('button');b.type='button';b.title=label.replaceAll('-',' ');b.setAttribute('aria-label',c)
    b.append(symbol(emojiSet.get(c),true));b.onclick=()=>add(c);grid.append(b)
   }
-  if(!items.length)grid.textContent='هنوز ایموجی انتخاب نکردی.'
+  if(!items.length)grid.textContent=tr('هنوز ایموجی انتخاب نکردی.')
   grid.scrollTop=0
   Array.from(get('categories').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i+1)))
  }
  ;['clock-3','smile','heart','sparkles','paw-print','coffee','party-popper'].forEach((icon,j)=>{
-  const b=document.createElement('button');b.type='button';b.title=j?groups[j-1][0]:'اخیر';b.setAttribute('aria-label',b.title)
+  const b=document.createElement('button');b.type='button';b.title=j?groups[j-1][0]:tr('اخیر');b.setAttribute('aria-label',b.title)
   b.append(symbol(icon));b.onclick=()=>choose(j-1);get('categories').append(b)
  })
  button.onclick=()=>{

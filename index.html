@@ -1,5 +1,5 @@
-<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/profiles.css"><link rel="stylesheet" href="/call.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script><script defer src="/profiles.js"></script><script defer src="/call.js"></script><script defer src="/mobile-back.js"></script>
+<!doctype html><html dir="ltr" lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>27 · خانه</title><link rel="icon" href="/cat27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/profiles.css"><link rel="stylesheet" href="/call.css"><script defer src="/lang.js"></script><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/session.js"></script><script defer src="/app.js"></script><script defer src="/profiles.js"></script><script defer src="/call.js"></script><script defer src="/ring.js"></script><script defer src="/mobile-back.js"></script>
 <body><main id="gate">
 <img class="night" src="/night.webp" alt="" fetchpriority="high"><form id="login" hidden><img width="54" height="54" src="/cat27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای دیدن اتاق‌ها و پیام‌هایت وارد شو.</p>
 <label id="userLabel">نام کاربری<input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" required></label>
@@ -7,7 +7,7 @@
 <label hidden id="codeLabel">کد دعوت ۱۲ رقمی<input id="code" autocomplete="one-time-code" dir="ltr" maxlength="12" inputmode="numeric"></label>
 <button id="submit" class="primary">ورود</button><button type="button" class="ghost" id="mode">ثبت‌نام با کد دعوت</button>
 <button type="button" class="ghost" id="sessionExit" hidden>خروج از حساب در این مرورگر</button>
-<div class="loginLinks"><button type="button" id="loginPrivacy">حریم شخصی</button><a href="/27-admin">ورود مدیر</a></div></form></main>
+<div class="loginLinks"><button type="button" class="switchLanguage">فارسی</button><button type="button" id="loginPrivacy">حریم شخصی</button><a href="/27-admin">ورود مدیر</a></div></form></main>
 <div id="dash" hidden>
 <aside aria-label="ناوبری">
 <div id="rail"><button id="logoHome" title="خانه" aria-label="خانه"><img src="/cat27.svg" width="46" height="46" alt="27"></button><div id="shortcuts"></div><button id="quickMake" data-bit="8" aria-label="ساخت اتاق" title="ساخت اتاق"></button><button id="quickJoin" aria-label="ورود با کد" title="ورود با کد"></button></div>
@@ -45,6 +45,9 @@
 <div id="prefsMain">
 <div id="accountLine"></div>
 <button id="editMe" class="prefRow" data-icon="user-round-cog">ویرایش پروفایل</button>
+<label class="prefRow" for="language"><span>زبان برنامه</span><select id="language" dir="ltr"><option value="en">English</option><option value="fa">فارسی</option></select></label>
+<label class="prefRow" for="callSounds"><span>صدای تماس ورودی</span><input id="callSounds" type="checkbox" role="switch" checked></label>
+<label class="prefRow" for="messageSounds"><span>صدای پیام جدید<small>وقتی در گفت‌وگوی فرستنده نیستی</small></span><input id="messageSounds" type="checkbox" role="switch" checked></label>
 <button id="privacyOpen" class="prefRow">حریم شخصی</button>
 <label class="prefRow" for="lite"><span>مصرف کمتر اینترنت<small>از بار بعد که دوربین را روشن کنی، تصویر با وضوح و نرخ فریم پایین‌تر ارسال می‌شود.</small></span><input id="lite" type="checkbox" role="switch"></label>
 <button id="prefsAdmin" class="prefRow" hidden>پنل مدیریت</button>
@@ -137,10 +140,11 @@
  <div class="pfFooter"><button class="pfClose" type="button">انصراف</button><button class="primary" id="applyCrop">تأیید برش</button></div>
 </dialog>
 <div id="toast" hidden role="status"></div><div id="tip" hidden>سطح دسترسی کافی نیست</div>
-<div id="ring" hidden><span></span><button id="accept">پاسخ</button><button id="reject">رد</button></div>
 <dialog id="leavePrompt" aria-labelledby="leaveQuestion">
 <h2 id="leaveQuestion">از تماس خارج می‌شوی؟</h2>
 <p>اگر می‌خواهی در تماس بمانی، «ادامهٔ تماس» را بزن.</p>
 <div class="actions"><button type="button" class="cancel">ادامهٔ تماس</button><button type="button" id="confirmLeave" class="danger">ترک تماس</button></div>
 </dialog>
-<dialog id="panelBox"><button id="panelClose">بازگشت به داشبورد</button><iframe title="پنل مدیریت" id="panelFrame"></iframe></dialog></body></html>
+<dialog id="panelBox"><button id="panelClose">بازگشت به داشبورد</button><iframe title="پنل مدیریت" id="panelFrame"></iframe></dialog>
+<dialog id="ring" aria-labelledby="incomingName"><div id="ringCaller"><span id="incomingName" tabindex="-1" autofocus></span><button id="enableSound" hidden aria-label="فعال کردن صدای زنگ" title="فعال کردن صدای زنگ"></button></div>
+<div class="ringActions"><button id="accept">پاسخ</button><button id="reject">رد</button></div></dialog></body></html>

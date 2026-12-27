@@ -11,7 +11,8 @@ const url='http://127.0.0.1:8976'
  const pg=async(route='')=>{
  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1})
  p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message))
- await p.goto(url+route);return p}
+ await p.addInitScript(()=>localStorage.setItem('27-language','fa'))
+  await p.goto(url+route);return p}
  async function shot(p,label,targets=[]){
  await p.evaluate(()=>document.fonts.ready)
  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))

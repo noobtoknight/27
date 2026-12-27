@@ -17,6 +17,7 @@ async function main(){
  const page=async name=>{
   const q=await b.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844},deviceScaleFactor:1})
   q.setDefaultTimeout(4500);q.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
+  await q.addInitScript(()=>localStorage.setItem('27-language','fa'))
   await q.goto(url);await q.fill('#name',name);await q.fill('#key',key);await q.tap('#submit');await q.waitForSelector('#dash')
   return q
  }

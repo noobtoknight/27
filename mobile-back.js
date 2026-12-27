@@ -75,7 +75,7 @@ const mobileBack=(()=>{
   pending=null
   if(!enabled())return
   if(!skip&&current<prev&&!back()&&current===0){
-   toast('برای خروج از سایت دوباره برگشت را بزن.')
+   toast(tr('برای خروج از سایت دوباره برگشت را بزن.'))
    exitTimer=setTimeout(()=>{exitTimer=0;$('toast').hidden=true;sync()},2600)
    return
   }

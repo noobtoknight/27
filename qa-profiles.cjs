@@ -21,6 +21,7 @@ async function run(){
   const p=await b.newPage(mobile?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:{viewport:{width:1366,height:840}})
   p.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
   p.setDefaultTimeout(5000)
+  await p.addInitScript(()=>localStorage.setItem('27-language','fa'))
   await p.goto(url);await p.fill('#name',name);await p.fill('#key',key);await p.click('#submit');await p.waitForSelector('#dash')
   return p
  }
@@ -87,7 +88,35 @@ async function run(){
  assert((await a.innerText('#messages .continuation p')).includes('\n'))
  await a.waitForSelector('#dmDetails .pfCard');await shot(a,'desktopDM')
  console.log('IDs, duplicate names, search, GIF, banner, notes and DMs OK')
- await a.click('#callFriend');await c.tap('#accept');await c.waitForSelector('#tiles .tile:nth-child(2)')
+ await c.evaluate(()=>{
+  window.rings=[]
+  const proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop
+  proto.stop=function(...args){const result=stop.apply(this,args);this.stopped=true;return result}
+  proto.start=function(...args){
+   if(this.loop)rings.push(this)
+   return start.apply(this,args)
+  }
+ })
+ async function incoming(i){
+  if(i)await a.click('#dms button')
+  await a.click('#callFriend')
+  await c.waitForSelector('#ring[open]')
+  await c.waitForFunction(i=>{
+   const sound=rings[i]
+   return sound?.context.state==='running'&&sound.buffer.getChannelData(0).some(x=>Math.abs(x)>.01)
+  },i)
+ }
+ async function silent(i){
+  await c.waitForSelector('#ring',{state:'hidden'})
+  await c.waitForFunction(i=>rings[i]?.stopped&&rings[i].context.state==='suspended',i)
+ }
+ await incoming(0)
+ assert.equal(await c.locator('#accept').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(19, 128, 71)')
+ await shot(c,'ring')
+ await a.click('#leave');await silent(0);await a.waitForSelector('#lobby')
+ await incoming(1);await c.tap('#reject');await silent(1);await a.waitForSelector('#lobby')
+ await incoming(2);await c.tap('#accept');await silent(2);await c.waitForSelector('#tiles .tile:nth-child(2)')
+ console.log('Green answer and looping incoming audio stopped on cancel, reject and accept OK')
  for(const p of [a,c]){await p.click('#cam');await p.waitForSelector('#cam.on')}
  const swap='.pairFocus .swapView'
  await c.tap(swap)

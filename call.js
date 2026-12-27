@@ -9,17 +9,17 @@ function toolIcon(el,name,path){
 function deleteRoomButton(x){
  const b=btn('',()=>{
   chosenRoom=x.id
-  $('removeWarning').textContent='اتاق «'+x.title+'» با کد '+x.id+'، تمام پیام‌ها و پروفایل‌های مخصوص این اتاق حذف می‌شوند. تماس فعال هم پایان می‌یابد. این کار قابل بازگشت نیست.'
+  $('removeWarning').textContent=tr('اتاق «')+x.title+tr('» با کد ')+x.id+tr('، تمام پیام‌ها و پروفایل‌های مخصوص این اتاق حذف می‌شوند. تماس فعال هم پایان می‌یابد. این کار قابل بازگشت نیست.')
   $('removeCode').value='';$('removeRoom').showModal()
  })
  b.className='deleteRoom'
- toolIcon(b,'حذف اتاق '+x.title,'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')
+ toolIcon(b,tr('حذف اتاق ')+x.title,'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')
  return b
 }
 $('destroyRoom').onsubmit=e=>{
  e.preventDefault()
  const confirm=digits($('removeCode').value)
- if(confirm!==chosenRoom)return toast('کد اتاق درست نیست.')
+ if(confirm!==chosenRoom)return toast(tr('کد اتاق درست نیست.'))
  send('deleteRoom',{id:chosenRoom,confirm})
 }
 function pinButton(person){
@@ -32,7 +32,7 @@ function pinButton(person){
  })
  b.className='pinCamera'
  b.setAttribute('aria-pressed',String(active))
- const title=(active?'برداشتن پین ':'پین دوربین ')+displayName(person.name,true)
+ const title=(active?tr('برداشتن پین '):tr('پین دوربین '))+displayName(person.name,true)
  toolIcon(b,title,active?'M4 4l16 16M14 4l6 6M10 14l-7 7M7 10l-2 2 7 7 2-2M12 6l2-2 6 6-2 2':'M14 3l7 7-2 2-2-1-4 5-1 4-8-8 4-1 5-4-1-2zM8 16l-5 5')
  return b
 }
@@ -40,7 +40,7 @@ function foldChat(hide){
  const box=$('messages'),end=box.scrollTop+box.clientHeight>=box.scrollHeight-60
  $('chat').hidden=hide;$('channel').classList.toggle('folded',hide)
  $('foldChat').setAttribute('aria-expanded',String(!hide))
- toolIcon($('foldChat'),hide?'باز کردن چت':'جمع کردن چت',hide?'M3 4h18v13H9l-6 4z M8 12l4-4 4 4':'M3 4h18v13H9l-6 4z M8 9l4 4 4-4')
+ toolIcon($('foldChat'),hide?tr('باز کردن چت'):tr('جمع کردن چت'),hide?'M3 4h18v13H9l-6 4z M8 12l4-4 4 4':'M3 4h18v13H9l-6 4z M8 9l4 4 4-4')
  if(hide){closeEmoji();$('text').blur()}
  else{
   if(unreadChat||end)requestAnimationFrame(()=>box.scrollTop=box.scrollHeight)
@@ -50,7 +50,7 @@ function foldChat(hide){
 }
 function fullLabel(){
  $('fullCall').setAttribute('aria-pressed',String(focusCall))
- toolIcon($('fullCall'),focusCall?'خروج از تمام‌صفحه':'تماس تمام‌صفحه',focusCall?'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6':'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6')
+ toolIcon($('fullCall'),focusCall?tr('خروج از تمام‌صفحه'):tr('تماس تمام‌صفحه'),focusCall?'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6':'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6')
 }
 let previousView
 function setFull(on){
@@ -189,7 +189,7 @@ function setPreview(tile,name,small){
   tile.append(swap)
   previewDock.attach(tile,swap)
  }
- toolIcon(swap,'نمایش '+displayName(name,true)+' در تصویر اصلی','M5 8h14l-4-4M19 16H5l4 4')
+ toolIcon(swap,tr('نمایش ')+displayName(name,true)+tr(' در تصویر اصلی'),'M5 8h14l-4-4M19 16H5l4 4')
 }
 function arrangeCall(){
  const grid=$('tiles'),n=tiles.size

@@ -1,8 +1,8 @@
 const peers=new Map(),local={},tiles=new Map()
 let people=[],recording,requesting=false
 function paint(){
- for(const [kind,id,label] of [['audio','mic','میکروفون'],['video','cam','وب‌کم']]){
-  $(id).textContent=label+(local[kind]?' روشن':' خاموش')
+ for(const [kind,id,label] of [['audio','mic',tr('میکروفون')],['video','cam',tr('وب‌کم')]]){
+  $(id).textContent=label+(local[kind]?tr(' روشن'):tr(' خاموش'))
   $(id).classList.toggle('on',!!local[kind]);decorate($(id),id==='mic'?(local[kind]?'mic':'mic-off'):(local[kind]?'video':'video-off'))
  }
  if(me&&tiles.has(me.name)){
@@ -24,7 +24,7 @@ async function toggle(kind,id,bit){
    local[kind]=t;t.onended=()=>{if(local[kind]===t){delete local[kind];paint()}}
   }
   await Promise.all([...peers.values()].map(p=>p.senders[kind]?.replaceTrack(local[kind]||null)))
- }catch{local[kind]?.stop();delete local[kind];toast('اتصال دستگاه و مجوز مرورگر را بررسی کن.')}
+ }catch{local[kind]?.stop();delete local[kind];toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
  finally{$(id).disabled=false;paint()}
 }
 function createTile(x){
@@ -34,7 +34,7 @@ function createTile(x){
   if(v.videoWidth&&v.videoHeight)t.style.setProperty('--feed',v.videoWidth/v.videoHeight)
  }
  t.append(profileLink(avatar(x.name,true),x.name,true),v,profileLink(node('span'),x.name,true))
- if((me.admin||me.name===room.owner)&&x.name!==me.name&&x.rank!=='Admin')t.append(btn('خارج کردن',()=>send('eject',{name:x.name})))
+ if((me.admin||me.name===room.owner)&&x.name!==me.name&&x.rank!=='Admin')t.append(btn(tr('خارج کردن'),()=>send('eject',{name:x.name})))
  tiles.set(x.name,t);$('tiles').append(t)
 }
 function direction(bit,other){
@@ -51,7 +51,7 @@ async function connect(x){
   const v=tiles.get(name).querySelector('video')
   v.srcObject=p.stream;v.play().catch(()=>{$('play').hidden=false})
  }
- p.onconnectionstatechange=()=>{if(p.connectionState==='failed')toast('ارتباط مستقیم با '+displayName(name,true)+' برقرار نشد.')}
+ p.onconnectionstatechange=()=>{if(p.connectionState==='failed')toast(tr('ارتباط مستقیم با ')+displayName(name,true)+tr(' برقرار نشد.'))}
  if(me.name<name){
   for(const kind of ['audio','video']){
    const t=p.addTransceiver(kind,{direction:direction(kind==='audio'?1:2,x.rights)})
@@ -73,7 +73,7 @@ function mediaReset(){
  peers.clear();people=[];tiles.clear();$('tiles').replaceChildren()
  for(const k of Object.keys(local)){local[k].stop();delete local[k]}
  $('play').hidden=true
- for(const [id,t] of [['mic','میکروفون'],['cam','وب‌کم']]){$(id).textContent=t+' خاموش';$(id).classList.remove('on');decorate($(id),id==='mic'?'mic-off':'video-off')}
+ for(const [id,t] of [['mic',tr('میکروفون')],['cam',tr('وب‌کم')]]){$(id).textContent=t+tr(' خاموش');$(id).classList.remove('on');decorate($(id),id==='mic'?'mic-off':'video-off')}
 }
 async function mediaReceive(m){
  if(m.type==='members'){
@@ -94,15 +94,15 @@ async function mediaReceive(m){
  if(m.type==='ask'){
   showConsent(false)
   requesting=true;$('consent').hidden=false;$('yes').hidden=me.admin
-  $('question').textContent=me.admin?'در انتظار رضایت همهٔ اعضا':'مدیر درخواست ضبط صدا و تصویر دارد. موافقی؟'
+  $('question').textContent=me.admin?tr('در انتظار رضایت همهٔ اعضا'):tr('مدیر درخواست ضبط صدا و تصویر دارد. موافقی؟')
   return
  }
  if(m.type==='recordEnd'){stopRecording();return}
  if(m.type==='recording'){
   showConsent(true)
   requesting=true;$('consent').hidden=false
-  $('question').textContent='ضبط صدا و تصویر فعال است.';$('yes').hidden=true
-  if(me.admin)try{await capture()}catch{send('stopRecord');toast('ضبط در این مرورگر ممکن نشد.')}
+  $('question').textContent=tr('ضبط صدا و تصویر فعال است.');$('yes').hidden=true
+  if(me.admin)try{await capture()}catch{send('stopRecord');toast(tr('ضبط در این مرورگر ممکن نشد.'))}
   return
  }
  const p=peers.get(m.name)
@@ -153,7 +153,7 @@ async function capture(){
  rec.onerror=()=>send('stopRecord')
  rec.onstop=()=>{
   clearInterval(loop);clearTimeout(limit);audio.close();out.getTracks().forEach(t=>t.stop())
-  if(!chunks.length){toast('ضبط خیلی کوتاه بود و فایلی ذخیره نشد.');return}
+  if(!chunks.length){toast(tr('ضبط خیلی کوتاه بود و فایلی ذخیره نشد.'));return}
   const a=node('a');a.href=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}))
   a.download='27-'+Date.now()+(rec.mimeType.includes('mp4')?'.mp4':'.webm');a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -164,6 +164,6 @@ async function capture(){
 document.addEventListener('DOMContentLoaded',()=>{
  $('play').onclick=()=>{for(const t of tiles.values())t.querySelector('video').play().catch(()=>{});$('play').hidden=true}
  $('mic').onclick=()=>toggle('audio','mic',1);$('cam').onclick=()=>toggle('video','cam',2)
- $('rec').onclick=()=>send('record');$('yes').onclick=()=>{send('yes');$('yes').hidden=true;$('question').textContent='در انتظار رضایت دیگران'}
+ $('rec').onclick=()=>send('record');$('yes').onclick=()=>{send('yes');$('yes').hidden=true;$('question').textContent=tr('در انتظار رضایت دیگران')}
  $('no').onclick=()=>{stopRecording();send('stopRecord')}
 })

@@ -189,3 +189,17 @@ input,textarea,[contenteditable=true],#messages,#messages *,.glassMessage,.glass
 #leavePrompt .danger{background:#bd394b;color:#fff}
 #leavePrompt .cancel{background:#40414e;color:white}
 #leavePrompt button{min-height:44px}
+
+#ring{width:min(350px,94vw);margin:0 auto;inset:calc(16px + env(safe-area-inset-top)) 0 auto;padding:16px;background:#20212a;border-color:#424450;box-shadow:0 12px 42px #0006;border-radius:17px}
+#ring::backdrop{background:#08091080}
+#ringCaller{display:flex;align-items:center;gap:12px;margin-bottom:15px}
+#ringCaller .avatar{width:46px;height:46px}
+#incomingName{display:grid;min-width:0;gap:2px;outline:none}
+#incomingName small{color:#c1c3d0;font-size:12px}
+#incomingName bdi{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#enableSound{margin-inline-start:auto;flex:none;padding:6px 10px;font-size:12px}
+.ringActions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ringActions button{min-height:46px;border-radius:10px;font-weight:700}
+#accept{background:#138047;color:white}
+#accept:hover{background:#0d703d}
+#reject:hover{background:#a62d40}

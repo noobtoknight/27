@@ -1,19 +1,19 @@
 const $=id=>document.getElementById(id)
-const titles={create:'ساخت دعوت',rights:'تغییر دسترسی',revoke:'لغو دعوت',kick:'پایان نشست',suspend:'تعلیق حساب',restore:'فعال‌سازی'}
+const titles={create:tr('ساخت دعوت'),rights:tr('تغییر دسترسی'),revoke:tr('لغو دعوت'),kick:tr('پایان نشست'),suspend:tr('تعلیق حساب'),restore:tr('فعال‌سازی')}
 let socket,data,tab='invites'
-const date=t=>t?new Date(t).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'}):'—'
-const state=i=>i.used===1?'مصرف شده':i.used===2?'لغو شده':i.expires&&i.expires<=Date.now()?'منقضی':'فعال'
+const date=t=>t?new Date(t).toLocaleString(uiLocale,{dateStyle:'short',timeStyle:'short'}):'—'
+const state=i=>i.used===1?tr('مصرف شده'):i.used===2?tr('لغو شده'):i.expires&&i.expires<=Date.now()?tr('منقضی'):tr('فعال')
 function send(action,fields={}){
  if(socket?.readyState===1)socket.send(JSON.stringify({action,...fields}))
 }
 function hide(){
- $('result').hidden=true;$('code').textContent='';$('copy').textContent='کپی کد'
+ $('result').hidden=true;$('code').textContent='';$('copy').textContent=tr('کپی کد')
 }
 function render(){
  if(!data)return
  $('total').textContent=data.users.length
  $('online').textContent=data.users.filter(u=>u.online).length
- $('active').textContent=data.invites.filter(i=>state(i)==='فعال').length
+ $('active').textContent=data.invites.filter(i=>state(i)===tr('فعال')).length
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)))
  const list=$('list')
  list.replaceChildren()
@@ -25,29 +25,29 @@ function render(){
    const b=document.createElement('button')
    b.textContent=titles[type]
    if(type!=='restore')b.className='danger'
-   b.onclick=()=>{if(confirm(titles[type]+' برای «'+target+'» انجام شود؟')){hide();send(type,fields)}}
+   b.onclick=()=>{if(confirm(titles[type]+tr(' برای «')+target+tr('» انجام شود؟'))){hide();send(type,fields)}}
    buttons.append(b)
   }
   if(tab==='users'){
-   info.textContent=x.display+' · @'+x.handle+' · '+x.name+' · '+(x.disabled?'تعلیق شده':x.online?'آنلاین':'آفلاین')
+   info.textContent=x.display+' · @'+x.handle+' · '+x.name+' · '+(x.disabled?tr('تعلیق شده'):x.online?tr('آنلاین'):tr('آفلاین'))
    if(x.online)info.className='live'
-   sub.textContent='آخرین احراز هویت '+date(x.seen)+' | عضویت '+date(x.created)
+   sub.textContent=tr('آخرین احراز هویت ')+date(x.seen)+tr(' | عضویت ')+date(x.created)
    sub.append(' | '+x.rank)
    const edit=document.createElement('button')
-   edit.textContent='سطح دسترسی'
+   edit.textContent=tr('سطح دسترسی')
    edit.onclick=()=>editRole(x)
    buttons.append(edit)
    if(x.online)action('kick',x.name,{name:x.name})
    action(x.disabled?'restore':'suspend',x.name,{name:x.name})
   }else if(tab==='invites'){
-   info.textContent='#'+x.id+' · '+(x.label||'دعوت')+' · '+(x.full||'•••• '+(x.suffix||''))+' · '+state(x)
-   sub.textContent=x.rank+' | '+x.uses+' از '+x.quota+' | انقضا '+date(x.expires)+' | اعضا '+(x.claims.map(c=>c.name+' ('+date(c.at)+')').join('، ')||'—')
+   info.textContent='#'+x.id+' · '+(x.label||tr('دعوت'))+' · '+(x.full||'•••• '+(x.suffix||''))+' · '+state(x)
+   sub.textContent=x.rank+' | '+x.uses+tr(' از ')+x.quota+tr(' | انقضا ')+date(x.expires)+tr(' | اعضا ')+(x.claims.map(c=>c.name+' ('+date(c.at)+')').join('، ')||'—')
    if(x.full){
-    const copy=document.createElement('button');copy.textContent='کپی'
-    copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.full);copy.textContent='کپی شد'}catch{copy.textContent='کپی دستی'}}
+    const copy=document.createElement('button');copy.textContent=tr('کپی')
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.full);copy.textContent=tr('کپی شد')}catch{copy.textContent=tr('کپی دستی')}}
     buttons.append(copy)
    }
-   if(state(x)==='فعال')action('revoke','#'+x.id,{id:x.id})
+   if(state(x)===tr('فعال'))action('revoke','#'+x.id,{id:x.id})
   }else{
    info.textContent=titles[x.action]+' · '+x.target;sub.textContent=date(x.at)
   }
@@ -55,7 +55,7 @@ function render(){
   if(!info.textContent.toLowerCase().includes(q))continue
   row.append(info,buttons);list.append(row)
  }
- if(!list.children.length)list.textContent=q?'نتیجه‌ای برای این جست‌وجو پیدا نشد.':'هنوز موردی ثبت نشده است.'
+ if(!list.children.length)list.textContent=q?tr('نتیجه‌ای برای این جست‌وجو پیدا نشد.'):tr('هنوز موردی ثبت نشده است.')
 }
 $('sessionExit').onclick=signOut
 $('auth').onsubmit=async e=>{
@@ -66,8 +66,8 @@ $('auth').onsubmit=async e=>{
  try{
   const result=await sessionRequest({type:'moderator',name:$('loginName').value.trim(),key:$('token').value.trim()})
   if(result.signedIn)signIn()
-  else $('error').textContent=result.error===4003?'یک دقیقه دیگر تلاش کنید.':'نام کاربری یا رمز اشتباه است.'
- }catch{$('error').textContent='ارتباط با سرور برقرار نشد.'}
+  else $('error').textContent=result.error===4003?tr('یک دقیقه دیگر تلاش کنید.'):tr('نام کاربری یا رمز اشتباه است.')
+ }catch{$('error').textContent=tr('ارتباط با سرور برقرار نشد.')}
  finally{button.disabled=false;$('token').value=''}
 }
 if(parent===window)sessionRequest().then(state=>{
@@ -90,18 +90,18 @@ function signIn(ticket){
     requestAnimationFrame(()=>$('result').scrollIntoView({block:'nearest'}))
    }
   }
-  $('updated').textContent='آخرین دریافت '+date(Date.now())
+  $('updated').textContent=tr('آخرین دریافت ')+date(Date.now())
   render()
  }
  s.onclose=e=>{
   socket=null;data=null;hide();$('list').replaceChildren();$('panel').hidden=true;$('auth').hidden=false
   if(parent!==window){parent.postMessage({closePanel:true},location.origin);return}
   $('sessionExit').hidden=[4001,4011].includes(e.code)
-  $('error').textContent=({4011:'نشست پایان یافت.',4001:'نام کاربری یا رمز اشتباه است.',4003:'یک دقیقه دیگر تلاش کنید.',4012:'پنل پس از ۱۵ دقیقه عدم فعالیت بسته شد. برای بازگشت صفحه را تازه کنید.',1000:''})[e.code]??'اتصال قطع شد. دوباره وارد شوید.'
+  $('error').textContent=({4011:tr('نشست پایان یافت.'),4001:tr('نام کاربری یا رمز اشتباه است.'),4003:tr('یک دقیقه دیگر تلاش کنید.'),4012:tr('پنل پس از ۱۵ دقیقه عدم فعالیت بسته شد. برای بازگشت صفحه را تازه کنید.'),1000:''})[e.code]??tr('اتصال قطع شد. دوباره وارد شوید.')
  }
 }
-$('issue').onsubmit=e=>{e.preventDefault();if(!$('result').hidden&&!confirm('کد قبلی را ذخیره کردید؟'))return;send('create',{...defaults(),quota:Number($('quota').value),label:$('label').value,hours:Number($('hours').value)})}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent='کپی شد'}catch{$('copy').textContent='کد را دستی کپی کنید'}}
+$('issue').onsubmit=e=>{e.preventDefault();if(!$('result').hidden&&!confirm(tr('کد قبلی را ذخیره کردید؟')))return;send('create',{...defaults(),quota:Number($('quota').value),label:$('label').value,hours:Number($('hours').value)})}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent=tr('کپی شد')}catch{$('copy').textContent=tr('کد را دستی کپی کنید')}}
 $('hide').onclick=hide
 $('refresh').onclick=()=>send('list')
 $('exit').onclick=()=>{if(parent===window)return signOut();parent.postMessage({closePanel:true},location.origin)}
@@ -109,10 +109,10 @@ $('search').oninput=render
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render();send('list')})
 window.addEventListener('pagehide',()=>socket?.close())
 function rolePicker(parent,rank='Member',rights=15){
- const select=document.createElement('select');select.setAttribute('aria-label','سطح دسترسی')
- for(const [v,t] of [['Member','عضو عادی'],['Darling','Darling'],['Custom','سفارشی']])select.add(new Option(t,v))
+ const select=document.createElement('select');select.setAttribute('aria-label',tr('سطح دسترسی'))
+ for(const [v,t] of [['Member',tr('عضو عادی')],['Darling','Darling'],['Custom',tr('سفارشی')]])select.add(new Option(t,v))
  select.value=rank;parent.append(select)
- const bits=['میکروفون','وب‌کم','چت','ساخت اتاق','اتاق دائمی','دوستان و پیام خصوصی','تماس خصوصی'].map((t,i)=>{
+ const bits=[tr('میکروفون'),tr('وب‌کم'),tr('چت'),tr('ساخت اتاق'),tr('اتاق دائمی'),tr('دوستان و پیام خصوصی'),tr('تماس خصوصی')].map((t,i)=>{
   const lab=document.createElement('label'),check=document.createElement('input')
   check.type='checkbox';check.checked=!!(rights&(1<<i))
   check.onchange=()=>{select.value='Custom'}
@@ -124,11 +124,11 @@ function rolePicker(parent,rank='Member',rights=15){
 const defaults=rolePicker($('defaults'))
 function editRole(x){
  const box=document.createElement('dialog'),title=document.createElement('h2')
- title.textContent='دسترسی '+x.display+' (@'+x.handle+')';box.append(title)
+ title.textContent=tr('دسترسی ')+x.display+' (@'+x.handle+')';box.append(title)
  const read=rolePicker(box,x.rank,x.rights)
- const p=document.createElement('p');p.textContent='اعمال تغییر، نشست فعلی کاربر را پایان می‌دهد. تماس خصوصی به دوستی و چت هم نیاز دارد.'
+ const p=document.createElement('p');p.textContent=tr('اعمال تغییر، نشست فعلی کاربر را پایان می‌دهد. تماس خصوصی به دوستی و چت هم نیاز دارد.')
  const save=document.createElement('button'),cancel=document.createElement('button')
- save.textContent='ثبت تغییرات';cancel.textContent='انصراف'
+ save.textContent=tr('ثبت تغییرات');cancel.textContent=tr('انصراف')
  save.onclick=()=>{send('rights',{name:x.name,...read()});box.close()}
  cancel.onclick=()=>box.close()
  box.append(p,save,cancel);document.body.append(box);box.onclose=()=>box.remove();box.showModal()
@@ -136,7 +136,7 @@ function editRole(x){
 if(parent!==window){
  document.querySelector('header a').hidden=true
  document.querySelector('a[href="/moderator"]').hidden=true
- $('auth').hidden=true;$('exit').textContent='بستن پنل'
+ $('auth').hidden=true;$('exit').textContent=tr('بستن پنل')
  window.addEventListener('message',e=>{
   if(e.origin===location.origin&&e.source===parent&&typeof e.data?.ticket==='string')signIn(e.data.ticket)
  })
@@ -145,7 +145,7 @@ if(parent!==window){
 $('showIssue').onclick=()=>{
  const open=$('showIssue').getAttribute('aria-expanded')!=='true'
  $('showIssue').setAttribute('aria-expanded',String(open))
- $('showIssue').textContent=open?'بستن فرم دعوت':'دعوت جدید'
+ $('showIssue').textContent=open?tr('بستن فرم دعوت'):tr('دعوت جدید')
  decorate($('showIssue'),open?'x':'ticket')
 }
 if(window!==parent)document.body.classList.add('embedded')

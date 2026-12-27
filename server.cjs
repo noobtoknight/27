@@ -6,7 +6,7 @@ const sessions=require('./sessions.cjs')
 const admin=require('./admin.cjs')
 const hub=require('./hub.cjs')
 const profileImage=require('./profile-images.cjs')
-const assets=new Map([['/vazir.woff2','vazir.woff2','font/woff2'],['/night.webp','night.webp','image/webp'],['/quiet.svg','quiet.svg','image/svg+xml'],['/vazir-license.txt','vazir-license.txt','text/plain'],['/icons.js','icons.js','application/javascript'],['/icons.css','icons.css','text/css'],['/emoji-data.js','emoji-data.js','application/javascript'],['/lucide.svg','lucide.svg','image/svg+xml'],['/twemoji.svg','twemoji.svg','image/svg+xml'],['/credits.txt','credits.txt','text/plain'],['/lucide-license.txt','lucide-license.txt','text/plain'],['/cat27.svg','27.svg','image/svg+xml'],['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/session.js','session.js','application/javascript'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/mobile-back.js','mobile-back.js','application/javascript'],['/call.css','call.css','text/css'],['/call.js','call.js','application/javascript'],['/profiles.js','profiles.js','application/javascript'],['/profiles.css','profiles.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
+const assets=new Map([['/vazir.woff2','vazir.woff2','font/woff2'],['/night.webp','night.webp','image/webp'],['/quiet.svg','quiet.svg','image/svg+xml'],['/vazir-license.txt','vazir-license.txt','text/plain'],['/icons.js','icons.js','application/javascript'],['/icons.css','icons.css','text/css'],['/emoji-data.js','emoji-data.js','application/javascript'],['/lucide.svg','lucide.svg','image/svg+xml'],['/twemoji.svg','twemoji.svg','image/svg+xml'],['/credits.txt','credits.txt','text/plain'],['/lucide-license.txt','lucide-license.txt','text/plain'],['/cat27.svg','27.svg','image/svg+xml'],['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/session.js','session.js','application/javascript'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/lang.js','lang.js','application/javascript'],['/ring.js','ring.js','application/javascript'],['/mobile-back.js','mobile-back.js','application/javascript'],['/call.css','call.css','text/css'],['/call.js','call.js','application/javascript'],['/profiles.js','profiles.js','application/javascript'],['/profiles.css','profiles.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
 const packed=new Map([...assets].filter(([p])=>/\.(svg|css|js)$/.test(p)||['/','/27-admin','/moderator'].includes(p)).map(([p,[body]])=>[p,require('node:zlib').gzipSync(body)]))
 function serve(req,res,origins){
  res.setHeader('Cache-Control','no-store')
@@ -16,6 +16,18 @@ function serve(req,res,origins){
  res.setHeader('X-Content-Type-Options','nosniff')
  if(['/admin','/27-admin/','/wp-admin','/wp-admin/'].includes(req.url))return res.writeHead(302,{Location:'/27-admin'}).end()
  if(req.url.startsWith('/profile-image/'))return profileImage(req,res,origins).catch(()=>res.writeHead(500).end())
+ if((req.url==='/ringtone'||req.url==='/message-tone')&&req.method==='GET'){
+  if(!sessions.current(req))return res.writeHead(401).end()
+  const ring=req.url==='/ringtone',track=file(ring?'ringtone.flac':'message.mp3')
+  fs.stat(track,(error,stat)=>{
+   if(error||!stat.isFile()||stat.size>5*1024*1024)return res.writeHead(204).end()
+   fs.readFile(track,(err,audio)=>{
+    if(err)return res.writeHead(204).end()
+    res.writeHead(200,{'Content-Type':ring?'audio/flac':'audio/mpeg'}).end(audio)
+   })
+  })
+  return
+ }
  if(req.url==='/session')return sessions.handle(req,res,ws.clients,admin.verify,origins).catch(()=>res.writeHead(500).end())
  const entry=assets.get(req.url)
  if(!entry||!['GET','HEAD'].includes(req.method))return res.writeHead(404).end()

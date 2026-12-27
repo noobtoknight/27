@@ -10,6 +10,6 @@ async function signOut(){
   const result=await sessionRequest({type:'logout'})
   if(result.signedIn!==false)throw Error('logout failed')
   location.replace(location.pathname)
- }catch{alert('خروج کامل نشد. اتصال اینترنت را بررسی کن و دوباره خروج را بزن.')}
+ }catch{alert(tr('خروج کامل نشد. اتصال اینترنت را بررسی کن و دوباره خروج را بزن.'))}
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
