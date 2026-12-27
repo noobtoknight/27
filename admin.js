@@ -69,6 +69,10 @@ function signIn(ticket){
   if(data.code){
    hide();$('code').textContent=data.code;delete data.code;$('result').hidden=false
    $('label').value='';tab='invites';$('search').value=''
+   if(matchMedia('(max-width:870px)').matches){
+    if($('showIssue').getAttribute('aria-expanded')==='true')$('showIssue').click()
+    requestAnimationFrame(()=>$('result').scrollIntoView({block:'nearest'}))
+   }
   }
   $('updated').textContent='آخرین دریافت '+date(Date.now())
   render()
@@ -88,7 +92,7 @@ $('search').oninput=render
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render();send('list')})
 window.addEventListener('pagehide',()=>socket?.close())
 function rolePicker(parent,rank='Member',rights=15){
- const select=document.createElement('select')
+ const select=document.createElement('select');select.setAttribute('aria-label','سطح دسترسی')
  for(const [v,t] of [['Member','عضو عادی'],['Darling','Darling'],['Custom','سفارشی']])select.add(new Option(t,v))
  select.value=rank;parent.append(select)
  const bits=['میکروفون','وب‌کم','چت','ساخت اتاق','اتاق دائمی','دوستان و پیام خصوصی','تماس خصوصی'].map((t,i)=>{
@@ -121,3 +125,10 @@ if(parent!==window){
  })
  parent.postMessage({readyPanel:true},location.origin)
 }
+$('showIssue').onclick=()=>{
+ const open=$('showIssue').getAttribute('aria-expanded')!=='true'
+ $('showIssue').setAttribute('aria-expanded',String(open))
+ $('showIssue').textContent=open?'بستن فرم دعوت':'دعوت جدید'
+ decorate($('showIssue'),open?'x':'ticket')
+}
+if(window!==parent)document.body.classList.add('embedded')

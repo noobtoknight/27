@@ -31,12 +31,18 @@ for(const ev of ['mouseover','focusin'])document.addEventListener(ev,tooltip)
 for(const ev of ['mouseout','focusout'])document.addEventListener(ev,()=>$('tip').hidden=true)
 document.addEventListener('click',e=>{if(e.target.closest('.locked')){e.preventDefault();e.stopImmediatePropagation();tooltip(e);setTimeout(()=>$('tip').hidden=true,1800)}},true)
 function page(id){
- for(const p of ['lobby','channel','social'])$(p).hidden=p!==id
- $('breadcrumb').textContent=({lobby:'خانه',social:'دوستان',channel:'گفت‌وگو'})[id]
+ for(const p of ['lobby','channel','social','inbox'])$(p).hidden=p!==id
+ $('breadcrumb').textContent=({lobby:'خانه',social:'دوستان',inbox:'پیام‌ها',channel:'گفت‌وگو'})[id]
+ $('mobileNav').hidden=id==='channel'
+ for(const [section,key] of [['lobby','navRooms'],['inbox','navInbox'],['social','navFriends']]){
+  if(id===section)$(key).setAttribute('aria-current','page')
+  else $(key).removeAttribute('aria-current')
+ }
  if(compact.matches)membersOpen(false)
  $('home').className=id==='lobby'?'active':''
  $('friendsBtn').classList.toggle('active',id==='social')
  drawer(false)
+ alignChannelTools()
 }
 function navigate(id){
  if(room){toast('برای جابه‌جایی، ابتدا تماس را ترک کن.');return}
@@ -58,6 +64,16 @@ function membersOpen(on){
  $('people').hidden=!on
  $('togglePeople').setAttribute('aria-expanded',String(on))
 }
+const handset=matchMedia('(max-width:800px)')
+function alignChannelTools(){
+ const head=document.querySelector('#content>header'),bar=document.querySelector('#channel>.line')
+ const target=handset.matches&&!$('channel').hidden?bar:head
+ if($('menu').parentNode!==target){
+  target.prepend($('menu'))
+  target.append($('togglePeople'))
+ }
+}
+handset.onchange=alignChannelTools
 const compact=matchMedia('(max-width:1060px)')
 membersOpen(!compact.matches)
 compact.onchange=()=>membersOpen(!compact.matches)
@@ -65,7 +81,7 @@ $('togglePeople').onclick=()=>membersOpen($('people').hidden)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){drawer(false);if(compact.matches)membersOpen(false)}})
 $('primary').addEventListener('pointerdown',()=>{if(compact.matches)membersOpen(false)})
 $('logout').onclick=()=>location.reload()
-$('back').onclick=()=>navigate('lobby')
+$('back').onclick=()=>navigate(matchMedia('(max-width:800px)').matches&&dmName?'inbox':'lobby')
 $('new').onclick=()=>$('make').showModal()
 $('join').onclick=()=>$('find').showModal()
 document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>b.closest('dialog').close())
@@ -139,7 +155,7 @@ $('filter').oninput=list
 $('request').onsubmit=e=>{e.preventDefault();send('friend',{action:'add',name:$('friend').value.trim().normalize('NFKC').toLowerCase()});$('friend').value=''}
 function friends(){
  const contacts=$('contacts'),dms=$('dms')
- contacts.replaceChildren();dms.replaceChildren()
+ contacts.replaceChildren();dms.replaceChildren();$('threadList').replaceChildren()
  for(const f of me.friends){
   const name=f.name,open=()=>room?toast('ابتدا تماس را ترک کن.'):send('dm',{name})
   const row=node('div',null,'user')
@@ -150,13 +166,19 @@ function friends(){
    face.classList.add(f.online?'online':'offline')
    contact.title=name+(f.online?' · آنلاین':' · آفلاین')
    contact.prepend(face);contact.dataset.friend=name;dms.append(contact)
+   const thread=btn('',open,36),desc=node('div')
+   desc.append(node('b',name),node('small',f.online?'آنلاین':'آفلاین'))
+   thread.append(face.cloneNode(true),desc,symbol('messages-square'));$('threadList').append(thread)
    row.append(btn('پیام خصوصی',open,36),btn('حذف دوستی',()=>{if(confirm('دوستی با '+name+' حذف شود؟'))manage('remove')}))
   }else if(f.initiator===me.name)row.append(btn('لغو درخواست',()=>manage('remove')))
   else row.append(btn('پذیرش',()=>manage('accept')),btn('رد',()=>manage('remove')))
   contacts.append(row)
  }
  if(!contacts.children.length)empty(contacts,'فهرست دوستانت خالی است','برای شروع، نام کاربری دوستت را وارد کن.')
- if(!dms.children.length)dms.append(node('small','هنوز گفت‌وگویی نداری'))
+ if(!dms.children.length){
+  dms.append(node('small','هنوز گفت‌وگویی نداری'))
+  empty($('threadList'),'هنوز گفت‌وگویی نداری','برای شروع، از بخش دوستان یک نفر را اضافه کن.')
+ }
  highlight()
 }
 function highlight(){
@@ -166,19 +188,33 @@ function openChannel(m){
  channel=m.id;first=null
  $('toast').hidden=true;$('messages').replaceChildren();$('older').hidden=true
  $('call').hidden=!room;$('back').hidden=!!room;$('share').hidden=!room||!!room.private
- $('callFriend').hidden=!!room;$('rec').hidden=!me.admin||!!room.private
+ $('callFriend').hidden=!!room;$('rec').hidden=!me.admin||!room||room.private
  closeEmoji();$('text').value='';$('title').textContent=room&&!room.private?m.title+' · '+m.id:'گفت‌وگو با '+dmName
- $('policy').textContent=!can(4)?'سطح دسترسی کافی نیست':!room||room.permanent?'پیام‌های این گفتگو ذخیره می‌شوند.':'تاریخچه با بسته شدن اتاق پاک می‌شود.'
+ $('text').placeholder=can(4)?'پیام بنویس…':'سطح دسترسی کافی نیست'
  page('channel');highlight();access()
 }
-function message(m,prepend=false){
+function messageRow(m){
  const el=node('div',null,'bubble'),body=node('div')
  body.append(node('b',m.sender),node('time',new Date(m.at).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'})),richMessage(m.body))
  el.append(avatar(m.sender),body)
- const box=$('messages')
- if(prepend)box.prepend(el);else{box.append(el);box.scrollTop=box.scrollHeight}
+ return el
 }
-$('chatForm').onsubmit=e=>{e.preventDefault();closeEmoji();if(!can(4))return;send('message',{text:$('text').value,channel});$('text').value=''}
+function showMessages(items,older=false){
+ const box=$('messages'),stick=box.scrollHeight-box.scrollTop-box.clientHeight<70
+ const height=box.scrollHeight,top=box.scrollTop
+ const batch=document.createDocumentFragment()
+ for(const m of items)batch.append(messageRow(m))
+ if(older){box.prepend(batch);box.scrollTop=top+box.scrollHeight-height}
+ else{box.append(batch);if(stick)box.scrollTop=box.scrollHeight}
+}
+$('chatForm').onsubmit=e=>{
+ e.preventDefault();closeEmoji()
+ if(!can(4)||!$('text').value.trim())return
+ send('message',{text:$('text').value,channel})
+ $('text').value=''
+ $('messages').scrollTop=$('messages').scrollHeight
+ $('text').focus({preventScroll:true})
+}
 $('older').onclick=()=>send('history',{channel,before:first})
 $('callFriend').onclick=()=>send('callFriend',{name:dmName})
 $('leave').onclick=()=>send('leave')
@@ -190,7 +226,7 @@ function receive(m){
   break
  case 'notice':return toast(m.text)
  case 'home':
-  me=m;$('panelOpen').hidden=!me.admin;$('gate').hidden=true;$('dash').hidden=false;$('key').value=''
+  me=m;$('panelOpen').hidden=$('prefsAdmin').hidden=!me.admin;$('gate').hidden=true;$('dash').hidden=false;$('key').value=''
   $('username').textContent=m.name;$('rank').textContent=m.admin?'Admin · Darling':m.rank;$('initial').textContent=m.name[0].toUpperCase()
   $('greet').textContent='اتاق‌ها';$('initial').dataset.hue=avatar(m.name).dataset.hue
   list();friends();directory();access();break
@@ -207,22 +243,19 @@ function receive(m){
   $('accept').onclick=()=>{send('callFriend',{name:m.name});$('ring').hidden=true}
   clearTimeout(ringTimer);ringTimer=setTimeout(()=>$('ring').hidden=true,30000);break
  case 'message':
-  if(channel===m.channel)message(m)
+  if(channel===m.channel)showMessages([m])
   else toast('پیام جدید از '+m.sender)
   break
  case 'history':
   if(m.channel!==channel)return
   first=m.items[0]?.id;$('older').hidden=!first||m.items.length<60
-  if(m.older){
-   const h=$('messages').scrollHeight
-   m.items.reverse().forEach(x=>message(x,true));$('messages').scrollTop=$('messages').scrollHeight-h
-  }else m.items.forEach(x=>message(x))
+  showMessages(m.items,m.older)
   break
  default:if(room)return mediaReceive(m)
  }
 }
 if(mod){
- $('welcome').textContent='ورود مدیر';$('hint').textContent='مرور فهرست خصوصی است. در تماس، نشان مدیر برای همه دیده می‌شود.'
+ $('welcome').textContent='ورود مدیر';$('hint').textContent='با حساب مدیریت وارد اتاق‌ها شو.'
  $('mode').hidden=true;$('passwordLabel').textContent='رمز مدیر';$('name').autocomplete='username'
 }
 $('mode').onclick=()=>{
@@ -245,7 +278,7 @@ $('login').onsubmit=e=>{
   if(e.code===4007){$('mode').click();$('code').value='';$('hint').textContent='حساب ساخته شد. ورود را بزن.';return}
   if(me){
    $('panelBox').close();mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
-   $('dash').hidden=true;$('gate').hidden=false;$('ring').hidden=true
+   $('dash').hidden=true;$('gate').hidden=false;$('accountLine').replaceChildren();$('threadList').replaceChildren();$('ring').hidden=true
    $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren()
    me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
   }
@@ -266,3 +299,78 @@ window.addEventListener('message',e=>{
  if(e.data?.readyPanel)send('openPanel')
  if(e.data?.closePanel)$('panelBox').close()
 })
+
+// Account controls and a single, public copy of the privacy information.
+function showSettings(privacy=false){
+ const dialog=$('settings')
+ drawer(false);closeEmoji()
+ if(compact.matches)membersOpen(false)
+ $('prefsMain').hidden=privacy
+ $('privacy').hidden=!privacy
+ $('prefsBack').hidden=!privacy||!me
+ $('clearRecent').hidden=!me
+ $('clearStatus').textContent=''
+ $('prefsTitle').textContent=privacy?'حریم شخصی':'تنظیمات'
+ if(me){
+  const info=node('div')
+  info.append(node('b',me.name),node('small',$('rank').textContent))
+  $('accountLine').replaceChildren(avatar(me.name),info)
+  $('lite').checked=liteMode()
+ }
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
+ $('prefsClose').focus({preventScroll:true})
+}
+$('loginPrivacy').onclick=$('privacyOpen').onclick=()=>showSettings(true)
+$('prefsBack').onclick=$('navSettings').onclick=$('settingsOpen').onclick=()=>showSettings()
+$('prefsClose').onclick=()=>$('settings').close()
+$('prefsLogout').onclick=()=>$('logout').click()
+$('prefsAdmin').onclick=()=>{$('settings').close();$('panelOpen').click()}
+$('navRooms').onclick=()=>$('home').click()
+$('navFriends').onclick=()=>$('friendsBtn').click()
+$('navInbox').onclick=()=>navigate('inbox')
+$('clearRecent').onclick=()=>{
+ if(!me)return
+ try{
+  localStorage.removeItem('27-emotes-'+me.name)
+  $('clearStatus').textContent='فهرست اخیر این مرورگر پاک شد.'
+ }catch{$('clearStatus').textContent='مرورگر اجازهٔ پاک کردن را نداد.'}
+}
+function liteMode(){
+ try{return localStorage.getItem('27-lite-'+me.name)==='1'}catch{return false}
+}
+$('lite').onchange=()=>{
+ try{localStorage.setItem('27-lite-'+me.name,$('lite').checked?'1':'0')}
+ catch{$('lite').checked=false;toast('مرورگر اجازهٔ تغییر تنظیمات را نداد.')}
+}
+function videoSettings(){
+ return liteMode()?{width:{ideal:320},height:{ideal:180},frameRate:{ideal:10,max:12}}:
+ {width:{ideal:640},height:{ideal:360},frameRate:{ideal:18,max:24}}
+}
+function showConsent(active){
+ for(const d of document.querySelectorAll('dialog[open]'))d.close()
+ drawer(false);closeEmoji()
+ if(compact.matches)membersOpen(false)
+ $('text').blur()
+ $('consent').classList.toggle('recording',active)
+ $('no').textContent=active?'توقف ضبط':me.admin?'لغو درخواست':'رد'
+}
+// Some mobile keyboards shrink only the visual viewport, leaving the layout viewport unchanged.
+const vv=window.visualViewport
+let viewportFrame
+function fitScreen(){
+ cancelAnimationFrame(viewportFrame)
+ viewportFrame=requestAnimationFrame(()=>{
+  if(!vv||vv.scale!==1)return
+  const root=document.documentElement,box=$('messages')
+  const nearEnd=box.scrollHeight-box.scrollTop-box.clientHeight<70
+  root.style.setProperty('--visibleHeight',Math.round(vv.height)+'px')
+  root.style.setProperty('--screenTop',Math.round(vv.offsetTop)+'px')
+  $('dash').classList.toggle('shortView',vv.height<=500)
+  if(nearEnd)box.scrollTop=box.scrollHeight
+ })
+}
+vv?.addEventListener('resize',fitScreen)
+vv?.addEventListener('scroll',fitScreen)
+window.addEventListener('resize',fitScreen)
+fitScreen()

@@ -18,7 +18,7 @@ async function toggle(kind,id,bit){
  try{
   if(local[kind]){local[kind].stop();delete local[kind]}
   else{
-   const stream=await navigator.mediaDevices.getUserMedia({[kind]:kind==='video'?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:18,max:24}}:{echoCancellation:true,noiseSuppression:true}})
+   const stream=await navigator.mediaDevices.getUserMedia({[kind]:kind==='video'?videoSettings():{echoCancellation:true,noiseSuppression:true}})
    const t=stream.getTracks()[0]
    if(room!==session){t.stop();return}
    local[kind]=t;t.onended=()=>{if(local[kind]===t){delete local[kind];paint()}}
@@ -87,14 +87,16 @@ async function mediaReceive(m){
   return
  }
  if(m.type==='ask'){
+  showConsent(false)
   requesting=true;$('consent').hidden=false;$('yes').hidden=me.admin
   $('question').textContent=me.admin?'در انتظار رضایت همهٔ اعضا':'مدیر درخواست ضبط صدا و تصویر دارد. موافقی؟'
   return
  }
  if(m.type==='recordEnd'){stopRecording();return}
  if(m.type==='recording'){
+  showConsent(true)
   requesting=true;$('consent').hidden=false
-  $('question').textContent='🔴 صدا و تصویر این اتاق در حال ضبط است.';$('yes').hidden=true
+  $('question').textContent='ضبط صدا و تصویر فعال است.';$('yes').hidden=true
   if(me.admin)try{await capture()}catch{send('stopRecord');toast('ضبط در این مرورگر ممکن نشد.')}
   return
  }

@@ -1,19 +1,19 @@
-<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>27 · خانه</title><link rel="icon" href="/27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/app.js"></script>
 <body><main id="gate">
 <img class="night" src="/night.webp" alt="" fetchpriority="high"><form id="login"><img width="54" height="54" src="/27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای دیدن اتاق‌ها و پیام‌هایت وارد شو.</p>
-<label id="userLabel">نام کاربری<input id="name" autocomplete="username" maxlength="24" minlength="3" required></label>
+<label id="userLabel">نام کاربری<input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" required></label>
 <label><span id="passwordLabel">رمز عبور</span><input id="key" dir="ltr" type="password" minlength="10" maxlength="128" required autocomplete="current-password"></label>
-<label hidden id="codeLabel">کد دعوت ۱۲ رقمی<input id="code" dir="ltr" maxlength="12" inputmode="numeric"></label>
+<label hidden id="codeLabel">کد دعوت ۱۲ رقمی<input id="code" autocomplete="one-time-code" dir="ltr" maxlength="12" inputmode="numeric"></label>
 <button id="submit" class="primary">ورود</button><button type="button" class="ghost" id="mode">ثبت‌نام با کد دعوت</button>
-<a href="/27-admin">ورود مدیر</a></form></main>
+<div class="loginLinks"><button type="button" id="loginPrivacy">حریم شخصی</button><a href="/27-admin">ورود مدیر</a></div></form></main>
 <div id="dash" hidden>
 <aside aria-label="ناوبری">
 <div id="rail"><button id="logoHome" title="خانه" aria-label="خانه"><img src="/27.svg" width="46" height="46" alt="27"></button><div id="shortcuts"></div><button id="quickMake" data-bit="8" aria-label="ساخت اتاق" title="ساخت اتاق"></button><button id="quickJoin" aria-label="ورود با کد" title="ورود با کد"></button></div>
 <div class="directory">
 <div class="brand"><b>فضای من</b><button id="closeNav" aria-label="بستن فهرست"></button></div>
 <div class="sideList"><button id="home" class="active">اتاق‌ها</button><button id="friendsBtn" data-bit="32">دوستان</button>
-<button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
+<button id="settingsOpen">تنظیمات</button><button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
 <h4>اتاق‌های من</h4><div id="mine"></div></div>
 <div class="profile"><div class="avatar" id="initial"></div><div><b id="username"></b><small id="rank"></small></div><button aria-label="خروج از حساب" id="logout" title="خروج از حساب">خروج</button></div></div></aside><button id="scrim" aria-label="بستن فهرست"></button>
 <main id="content"><header><button id="menu" aria-label="منو" aria-expanded="false"></button><b id="breadcrumb">خانه</b><span id="connection">متصل</span><button id="togglePeople" title="فهرست اعضا" aria-label="فهرست اعضا" aria-expanded="true"></button></header>
@@ -22,23 +22,53 @@
 <div class="line"><h1 id="greet">اتاق‌ها</h1><div class="actions"><button id="join">ورود با کد</button><button id="new" data-bit="8" class="primary">ساخت اتاق</button></div></div>
 <div class="toolbar"><div id="tabs"><button data-scope="all" aria-pressed="true">همه</button><button data-scope="live" aria-pressed="false">فعال</button><button data-scope="mine" aria-pressed="false">اتاق‌های من</button></div><input placeholder="جست‌وجوی نام یا کد" aria-label="جست‌وجوی اتاق" id="filter"></div>
 <div id="rooms"></div></section>
-<section hidden id="social"><h1>دوستان</h1><form id="request" class="line"><input aria-label="نام کاربری دوست" id="friend" placeholder="نام کاربری دوستت" required maxlength="24"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
+<section hidden id="social"><h1>دوستان</h1><form id="request" class="line"><input aria-label="نام کاربری دوست" id="friend" autocapitalize="none" placeholder="نام کاربری دوستت" required maxlength="24"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
+<section id="inbox" hidden><h1>پیام‌های خصوصی</h1><div id="threadList"></div></section>
 <section hidden id="channel">
 <div class="line"><h2 id="title"></h2><button id="share">کپی کد</button><button id="callFriend" title="تماس خصوصی" class="primary" data-bit="64" hidden>تماس خصوصی</button><button id="back">بازگشت</button></div>
 <div id="call"><div id="tiles"></div><div id="controls">
-<button id="mic" title="میکروفون" data-bit="1">میکروفون خاموش</button><button id="cam" title="وب‌کم" data-bit="2">وب‌کم خاموش</button><button id="play" hidden>پخش صدا</button>
-<button id="rec" hidden>درخواست ضبط</button><button id="leave" class="danger">ترک تماس</button></div>
-<div hidden id="consent"><span id="question"></span> <button id="yes">موافقم</button> <button id="no">توقف / رد</button></div></div>
-<div id="chat"><div id="picker" hidden><div id="categories"></div><div id="choices"></div><div class="credit"><span id="categoryName"></span><a href="/credits.txt" target="_blank" rel="noopener">Twemoji · CC BY 4.0</a></div></div><small id="policy"></small><button id="older" hidden>پیام‌های قبلی</button><div id="messages"></div>
-<form id="chatForm" data-bit="4"><button type="button" id="emojiBtn" data-bit="4" aria-label="ایموجی" aria-expanded="false"></button><input aria-label="متن پیام" id="text" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"><button id="sendMsg" data-bit="4" class="primary">ارسال</button></form></div>
-</section></div><div id="people"><div id="personList"></div></div></div></main></div>
+<button id="mic" title="میکروفون" data-bit="1">میکروفون خاموش</button><button id="cam" title="وب‌کم" data-bit="2">وب‌کم خاموش</button><button id="play" title="پخش صدا" hidden>پخش صدا</button>
+<button id="rec" title="درخواست ضبط" hidden>درخواست ضبط</button><button id="leave" title="ترک تماس" class="danger">ترک تماس</button></div>
+<div hidden id="consent" role="status" aria-live="assertive"><span id="question"></span> <button id="yes">موافقم</button> <button id="no">توقف / رد</button></div></div>
+<div id="chat"><div id="picker" hidden><div id="categories"></div><div id="choices"></div><div class="credit"><span id="categoryName"></span><a href="/credits.txt" target="_blank" rel="noopener">Twemoji · CC BY 4.0</a></div></div><button id="older" hidden>پیام‌های قبلی</button><div id="messages"></div>
+<form id="chatForm" data-bit="4"><button type="button" id="emojiBtn" data-bit="4" aria-label="ایموجی" aria-expanded="false"></button><input aria-label="متن پیام" id="text" enterkeyhint="send" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"><button id="sendMsg" data-bit="4" class="primary">ارسال</button></form></div>
+</section></div><div id="people"><div id="personList"></div></div></div>
+<nav id="mobileNav" aria-label="دسترسی سریع">
+<button id="navRooms" aria-current="page">اتاق‌ها</button>
+<button id="navInbox" data-bit="36">پیام‌ها</button>
+<button id="navFriends" data-bit="32">دوستان</button>
+<button id="navSettings">تنظیمات</button></nav>
+</main></div>
+<dialog id="settings" aria-labelledby="prefsTitle">
+<div class="prefsHead"><button id="prefsBack" aria-label="بازگشت به تنظیمات" hidden></button><h2 id="prefsTitle">تنظیمات</h2><button id="prefsClose" aria-label="بستن تنظیمات"></button></div>
+<div id="prefsMain">
+<div id="accountLine"></div>
+<button id="privacyOpen" class="prefRow">حریم شخصی</button>
+<label class="prefRow" for="lite"><span>مصرف کمتر اینترنت<small>از بار بعد که دوربین را روشن کنی، تصویر با وضوح و نرخ فریم پایین‌تر ارسال می‌شود.</small></span><input id="lite" type="checkbox" role="switch"></label>
+<button id="prefsAdmin" class="prefRow" hidden>پنل مدیریت</button>
+<button id="prefsLogout" class="prefRow">خروج از حساب</button>
+</div>
+<article id="privacy" hidden>
+<h3>پیام‌ها</h3>
+<p>پیام‌های خصوصی و پیام‌های اتاق دائمی روی سرور می‌مانند. ارتباط با سایت رمزگذاری شده، اما متن پیام‌ها در پایگاه داده برای کسی که به فایل آن دسترسی دارد خواندنی است.</p>
+<p>در اتاق موقت فقط ۶۰ پیام آخر در حافظهٔ سرور می‌ماند. با خروج آخرین نفر یا راه‌اندازی دوبارهٔ سرور، این تاریخچه پاک می‌شود.</p>
+<h3>اعضا و مدیر</h3>
+<p>دوستانت وضعیت آنلاین تو را می‌بینند. مدیر به فهرست حساب‌ها، آخرین ورود و سابقهٔ استفاده از دعوت‌ها دسترسی دارد. او می‌تواند به اتاق‌های رمزدار هم وارد شود و نامش با نشان مدیر در فهرست اعضا دیده می‌شود. از پنل مدیریت به پیام‌های خصوصی دسترسی ندارد.</p>
+<h3>صدا و تصویر</h3>
+<p>دوربین و میکروفون در شروع خاموش‌اند. تماس مستقیم و رمزگذاری‌شده است. برای برقراری اتصال از سرویس STUN کلادفلر استفاده می‌شود و ممکن است طرف تماس آدرس IP تو را ببیند.</p>
+<h3>ضبط تماس</h3>
+<p>ضبط داخل برنامه فقط در اتاق و با موافقت همه شروع می‌شود. هنگام ضبط همه نشانگر را می‌بینند و هر عضو می‌تواند ضبط را متوقف کند. فایل روی دستگاه مدیر دانلود می‌شود. این قابلیت در تماس خصوصی وجود ندارد.</p>
+<h3>روی این دستگاه</h3>
+<p>انتخاب مصرف اینترنت و ۲۴ ایموجی اخیر برای حساب تو در همین مرورگر می‌مانند.</p>
+<button id="clearRecent">پاک کردن فهرست ایموجی‌های اخیر</button><small id="clearStatus" role="status"></small>
+</article></dialog>
 <dialog id="make"><form id="create"><h2>ساخت اتاق</h2>
 <label>نام اتاق<input id="roomName" maxlength="48" required></label>
 <label>ظرفیت (۲ تا ۱۲ نفر)<input type="number" id="cap" min="2" max="12" value="4" required></label>
 <label>رمز اختیاری<input id="pass" type="password" minlength="6" maxlength="128" autocomplete="new-password" placeholder="خالی بگذار تا اتاق عمومی باشد"></label>
-<label data-bit="16"><input id="perm" type="checkbox"> اتاق دائمی با تاریخچهٔ چت</label>
+<label data-bit="16"><input id="perm" type="checkbox"> اتاق دائمی</label>
 <p>اتاق موقت با خروج آخرین نفر بسته می‌شود.</p><button class="primary">ساخت و ورود</button><button type="button" class="cancel">انصراف</button></form></dialog>
-<dialog id="find"><form id="enter"><h2>ورود به اتاق</h2><label>کد ۶ رقمی<input id="roomId" inputmode="numeric" minlength="6" maxlength="6" required></label>
+<dialog id="find"><form id="enter"><h2>ورود به اتاق</h2><label>کد ۶ رقمی<input id="roomId" dir="ltr" inputmode="numeric" minlength="6" maxlength="6" required></label>
 <label>رمز اتاق (در صورت نیاز)<input id="roomKey" type="password" autocomplete="off" maxlength="128"></label><button class="primary">ورود</button><button class="cancel" type="button">انصراف</button></form></dialog>
 <div id="toast" hidden role="status"></div><div id="tip" hidden>سطح دسترسی کافی نیست</div>
 <div id="ring" hidden><span></span><button id="accept">پاسخ</button><button id="reject">رد</button></div>

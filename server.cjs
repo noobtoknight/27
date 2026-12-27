@@ -6,7 +6,7 @@ const {auth}=require('./accounts.cjs')
 const admin=require('./admin.cjs')
 const hub=require('./hub.cjs')
 const assets=new Map([['/vazir.woff2','vazir.woff2','font/woff2'],['/night.webp','night.webp','image/webp'],['/quiet.svg','quiet.svg','image/svg+xml'],['/vazir-license.txt','vazir-license.txt','text/plain'],['/icons.js','icons.js','application/javascript'],['/icons.css','icons.css','text/css'],['/emoji-data.js','emoji-data.js','application/javascript'],['/lucide.svg','lucide.svg','image/svg+xml'],['/twemoji.svg','twemoji.svg','image/svg+xml'],['/credits.txt','credits.txt','text/plain'],['/lucide-license.txt','lucide-license.txt','text/plain'],['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
-const packed=new Map([...assets].filter(([p])=>p.endsWith('.svg')).map(([p,[body]])=>[p,require('node:zlib').gzipSync(body)]))
+const packed=new Map([...assets].filter(([p])=>/\.(svg|css|js)$/.test(p)||['/','/27-admin','/moderator'].includes(p)).map(([p,[body]])=>[p,require('node:zlib').gzipSync(body)]))
 function serve(req,res){
  res.setHeader('Cache-Control','no-store')
  res.setHeader('Content-Security-Policy',"default-src 'none'; img-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+ip+" ws://localhost ws://127.0.0.1 ws://127.0.0.1:8976; base-uri 'none'; frame-src 'self'; frame-ancestors "+(req.url==='/27-admin'?"'self'":"'none'")+"; form-action 'none'")
@@ -16,10 +16,10 @@ function serve(req,res){
  if(['/admin','/27-admin/','/wp-admin','/wp-admin/'].includes(req.url))return res.writeHead(302,{Location:'/27-admin'}).end()
  const entry=assets.get(req.url)
  if(!entry||!['GET','HEAD'].includes(req.method))return res.writeHead(404).end()
+ if(/\.(woff2|webp|svg)$/.test(req.url))res.setHeader('Cache-Control','public, max-age=86400')
  if(packed.has(req.url)){
-  res.setHeader('Cache-Control','public, max-age=86400')
   res.setHeader('Vary','Accept-Encoding')
-  if(/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Type':'image/svg+xml','Content-Encoding':'gzip'}).end(packed.get(req.url))
+  if(/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Type':entry[1]+'; charset=utf-8','Content-Encoding':'gzip'}).end(packed.get(req.url))
  }
  res.writeHead(200,{'Content-Type':entry[1]+'; charset=utf-8'}).end(entry[0])
 }
