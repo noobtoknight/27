@@ -2,7 +2,7 @@ const {DatabaseSync}=require('node:sqlite')
 const {randomInt,randomBytes,scrypt,timingSafeEqual,createHash}=require('node:crypto')
 const {file}=require('./tls.cjs')
 const db=new DatabaseSync(file('accounts.sqlite'))
-db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt BLOB,digest BLOB); CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY,used INTEGER DEFAULT 0)')
+db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;  CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt BLOB,digest BLOB); CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY,used INTEGER DEFAULT 0)')
 const hash=c=>createHash('sha256').update(c).digest('hex')
 const fs=require('node:fs'),crypto=require('node:crypto')
 const columns={users:{disabled:'INTEGER DEFAULT 0',created:'INTEGER',seen:'INTEGER',rank:"TEXT DEFAULT 'Member'",rights:'INTEGER DEFAULT 15'},invites:{created:'INTEGER',expires:'INTEGER',label:'TEXT',suffix:'TEXT',claimed:'TEXT',uses:'INTEGER DEFAULT 0',quota:'INTEGER DEFAULT 1',rank:"TEXT DEFAULT 'Member'",rights:'INTEGER DEFAULT 15',sealed:'TEXT'}}
@@ -18,6 +18,9 @@ UPDATE invites SET uses=1 WHERE used=1 AND uses=0;
 CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY,title TEXT,owner TEXT,cap INTEGER,secret TEXT,permanent INTEGER);
 CREATE TABLE IF NOT EXISTS friends(a TEXT,b TEXT,initiator TEXT,accepted INTEGER,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,channel TEXT,sender TEXT,body TEXT,at INTEGER);
+CREATE INDEX IF NOT EXISTS claim_lookup ON claims(code);
+CREATE INDEX IF NOT EXISTS room_owner ON rooms(owner);
+CREATE INDEX IF NOT EXISTS friend_lookup ON friends(b);
 CREATE INDEX IF NOT EXISTS timeline ON messages(channel,id);`)
 const keyPath=file('invite-vault.key')
 if(!fs.existsSync(keyPath))fs.writeFileSync(keyPath,randomBytes(32),{flag:'wx'})
@@ -55,7 +58,7 @@ async function auth(m){
  if(!/^[\p{L}\p{N}_-]{3,24}$/u.test(name)||m.key.length<10||m.key.length>128||!m.key.trim())return 4005
  if(active>=3)return 4003
  const register=m.type==='register'
- if(register&&name==='admin27')return 4006
+ if(name==='admin27')return register?4006:4001
  const code=hash(String(m.code))
  if(register&&!db.prepare('SELECT 1 FROM invites WHERE code=? AND used=0').get(code))return 4004
  const user=db.prepare('SELECT * FROM users WHERE name=?').get(name)

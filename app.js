@@ -92,29 +92,32 @@ function openChannel(m){
  channel=m.id;first=null
  $('messages').replaceChildren();$('older').hidden=true
  $('call').hidden=!room;$('back').hidden=!!room;$('share').hidden=!room||!!room.private
- $('callFriend').hidden=!!room;$('rec').hidden=!me.admin
- $('text').value='';$('title').textContent=room&&!room.private?m.title+' · '+m.id:'گفت‌وگو با '+dmName
+ $('callFriend').hidden=!!room;$('rec').hidden=!me.admin||!!room.private
+ closeEmoji();$('text').value='';$('title').textContent=room&&!room.private?m.title+' · '+m.id:'گفت‌وگو با '+dmName
  $('policy').textContent=!can(4)?'سطح دسترسی کافی نیست':!room||room.permanent?'پیام‌های این گفتگو ذخیره می‌شوند.':'تاریخچه با بسته شدن اتاق پاک می‌شود.'
  page('channel');access()
 }
 function message(m,prepend=false){
  const el=node('div',null,'bubble'),body=node('div')
- body.append(node('b',m.sender),node('time',new Date(m.at).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'})),node('p',m.body))
+ body.append(node('b',m.sender),node('time',new Date(m.at).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'})),richMessage(m.body))
  el.append(node('div',m.sender[0],'avatar'),body)
  const box=$('messages')
  if(prepend)box.prepend(el);else{box.append(el);box.scrollTop=box.scrollHeight}
 }
-$('chatForm').onsubmit=e=>{e.preventDefault();if(!can(4))return;send('message',{text:$('text').value,channel});$('text').value=''}
+$('chatForm').onsubmit=e=>{e.preventDefault();closeEmoji();if(!can(4))return;send('message',{text:$('text').value,channel});$('text').value=''}
 $('older').onclick=()=>send('history',{channel,before:first})
 $('callFriend').onclick=()=>send('callFriend',{name:dmName})
 $('leave').onclick=()=>send('leave')
 $('reject').onclick=()=>$('ring').hidden=true
 function receive(m){
  switch(m.type){
+ case 'panelTicket':
+  if(me?.admin&&$('panelBox').open)$('panelFrame').contentWindow.postMessage({ticket:m.id},location.origin)
+  break
  case 'notice':return toast(m.text)
  case 'home':
-  me=m;$('gate').hidden=true;$('dash').hidden=false;$('key').value=''
-  $('username').textContent=m.name;$('rank').textContent=m.rank;$('initial').textContent=m.name[0]
+  me=m;$('panelOpen').hidden=!me.admin;$('gate').hidden=true;$('dash').hidden=false;$('key').value=''
+  $('username').textContent=m.name;$('rank').textContent=m.admin?'Admin · Darling':m.rank;$('initial').textContent=m.name[0]
   $('greet').textContent='سلام، '+m.name
   list();friends();access();break
  case 'dm':dmName=m.name;openChannel(m);break
@@ -166,12 +169,25 @@ $('login').onsubmit=e=>{
   ws=null
   if(e.code===4007){$('mode').click();$('code').value='';$('hint').textContent='حساب ساخته شد. ورود را بزن.';return}
   if(me){
-   mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+   $('panelBox').close();mediaReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close())
    $('dash').hidden=true;$('gate').hidden=false;$('ring').hidden=true
    $('dms').replaceChildren();$('messages').replaceChildren();$('contacts').replaceChildren()
-   me=room=channel=dmName=null;page('lobby');$('chatForm').reset();$('create').reset();$('enter').reset()
+   me=room=channel=dmName=null;page('lobby');closeEmoji();$('chatForm').reset();$('create').reset();$('enter').reset()
   }
   toast(({4001:'اطلاعات ورود صحیح نیست.',4003:'یک دقیقه دیگر تلاش کن.',4004:'کد دعوت معتبر نیست یا اعتبار آن تمام شده.',4005:'نام کاربری ۳ تا ۲۴ حرف یا عدد و رمز حداقل ۱۰ کاراکتر باشد.',4006:'نام کاربری قبلاً ثبت شده.',4008:'این حساب قبلاً وارد شده است.',4009:'حساب تعلیق شده است.',4011:'نشست پایان یافت.',4013:'دسترسی تغییر کرد. دوباره وارد شو.'})[e.code]||'ارتباط قطع شد. دوباره وارد شو.')
  }
 }
 window.addEventListener('pagehide',()=>{ws?.close();mediaReset()})
+$('panelOpen').onclick=()=>{
+ if(!me?.admin)return
+ document.querySelector('aside').classList.remove('show')
+ $('panelBox').showModal()
+ $('panelFrame').src='/27-admin'
+}
+$('panelClose').onclick=()=>$('panelBox').close()
+$('panelBox').onclose=()=>$('panelFrame').removeAttribute('src')
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==$('panelFrame').contentWindow||!me?.admin||!$('panelBox').open)return
+ if(e.data?.readyPanel)send('openPanel')
+ if(e.data?.closePanel)$('panelBox').close()
+})

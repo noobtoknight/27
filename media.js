@@ -3,7 +3,7 @@ let people=[],recording,requesting=false
 function paint(){
  for(const [kind,id,label] of [['audio','mic','میکروفون'],['video','cam','وب‌کم']]){
   $(id).textContent=label+(local[kind]?' روشن':' خاموش')
-  $(id).classList.toggle('on',!!local[kind])
+  $(id).classList.toggle('on',!!local[kind]);decorate($(id),id==='mic'?(local[kind]?'mic':'mic-off'):(local[kind]?'video':'video-off'))
  }
  if(me&&tiles.has(me.name)){
   const v=tiles.get(me.name).querySelector('video')
@@ -69,7 +69,7 @@ function mediaReset(){
  peers.clear();people=[];tiles.clear();$('tiles').replaceChildren()
  for(const k of Object.keys(local)){local[k].stop();delete local[k]}
  $('play').hidden=true
- for(const [id,t] of [['mic','میکروفون'],['cam','وب‌کم']]){$(id).textContent=t+' خاموش';$(id).classList.remove('on')}
+ for(const [id,t] of [['mic','میکروفون'],['cam','وب‌کم']]){$(id).textContent=t+' خاموش';$(id).classList.remove('on');decorate($(id),id==='mic'?'mic-off':'video-off')}
 }
 async function mediaReceive(m){
  if(m.type==='members'){
@@ -80,7 +80,7 @@ async function mediaReceive(m){
   for(const x of people){
    if(!tiles.has(x.name))createTile(x)
    const tile=tiles.get(x.name)
-   tile.querySelector('span').textContent=(x.rank==='Darling'?'♥ ':'')+x.name+(x.name===me.name?' (شما)':'')+(x.audio?'':' · بی‌صدا')
+   tile.querySelector('span').textContent=(x.rank==='Admin'?'◆ مدیر · ':x.rank==='Darling'?'♥ ':'')+x.name+(x.name===me.name?' (شما)':'')+(x.audio?'':' · بی‌صدا')
    tile.querySelector('video').classList.toggle('on',!!x.video)
    if(x.name!==me.name&&!peers.has(x.name))await connect(x)
   }

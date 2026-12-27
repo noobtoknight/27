@@ -57,11 +57,12 @@ function render(){
  }
  if(!list.children.length)list.textContent='موردی پیدا نشد.'
 }
-$('auth').onsubmit=e=>{
- e.preventDefault();if(socket)return
+$('auth').onsubmit=e=>{e.preventDefault();signIn()}
+function signIn(ticket){
+ if(socket)return
  $('error').textContent=''
  const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/manage')
- s.onopen=()=>{send('login',{name:$('loginName').value.trim(),token:$('token').value.trim()});$('token').value=''}
+ s.onopen=()=>{send('login',{name:$('loginName').value.trim(),token:ticket||$('token').value.trim()});$('token').value=''}
  s.onmessage=e=>{
   data=JSON.parse(e.data)
   $('auth').hidden=true;$('panel').hidden=false
@@ -74,6 +75,7 @@ $('auth').onsubmit=e=>{
  }
  s.onclose=e=>{
   socket=null;data=null;hide();$('list').replaceChildren();$('panel').hidden=true;$('auth').hidden=false
+  if(parent!==window){parent.postMessage({closePanel:true},location.origin);return}
   $('error').textContent=({4001:'نام کاربری یا رمز اشتباه است.',4003:'یک دقیقه دیگر تلاش کنید.',4012:'نشست پس از ۱۵ دقیقه عدم فعالیت بسته شد.',1000:''})[e.code]??'اتصال قطع شد. دوباره وارد شوید.'
  }
 }
@@ -81,7 +83,7 @@ $('issue').onsubmit=e=>{e.preventDefault();if(!$('result').hidden&&!confirm('ک�
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent='کپی شد'}catch{$('copy').textContent='کد را دستی کپی کنید'}}
 $('hide').onclick=hide
 $('refresh').onclick=()=>send('list')
-$('exit').onclick=()=>{socket.close(1000);location.replace('/27-admin')}
+$('exit').onclick=()=>{socket.close(1000);if(parent!==window)parent.postMessage({closePanel:true},location.origin);else location.replace('/27-admin')}
 $('search').oninput=render
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render();send('list')})
 window.addEventListener('pagehide',()=>socket?.close())
@@ -109,4 +111,13 @@ function editRole(x){
  save.onclick=()=>{send('rights',{name:x.name,...read()});box.close()}
  cancel.onclick=()=>box.close()
  box.append(p,save,cancel);document.body.append(box);box.onclose=()=>box.remove();box.showModal()
+}
+if(parent!==window){
+ document.querySelector('header a').hidden=true
+ document.querySelector('a[href="/moderator"]').hidden=true
+ $('auth').hidden=true
+ window.addEventListener('message',e=>{
+  if(e.origin===location.origin&&e.source===parent&&typeof e.data?.ticket==='string')signIn(e.data.ticket)
+ })
+ parent.postMessage({readyPanel:true},location.origin)
 }

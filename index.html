@@ -1,5 +1,5 @@
 <!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>27 · خانه</title><link rel="icon" href="/27.svg"><link rel="stylesheet" href="/style.css"><script defer src="/media.js"></script><script defer src="/app.js"></script>
+<title>27 · خانه</title><link rel="icon" href="/27.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons.css"><script defer src="/emoji-data.js"></script><script defer src="/icons.js"></script><script defer src="/media.js"></script><script defer src="/app.js"></script>
 <body><main id="gate">
 <div class="art"><div class="planet"></div><div class="slogan">27<span>دور هم، از هر جا.</span></div></div>
 <form id="login"><img width="58" src="/27.svg" alt="27"><h1 id="welcome">خوش برگشتی</h1><p id="hint">برای ورود به فضای شخصی‌ات وارد شو.</p>
@@ -10,14 +10,14 @@
 <a href="/27-admin">پنل مدیریت</a></form></main>
 <div id="dash" hidden>
 <aside><div class="brand"><img src="/27.svg" width="46" alt="27"><b>فضای من</b></div>
-<button id="home">⌂　خانه</button><button id="friendsBtn" data-bit="32">♧　دوستان</button>
-<h4>پیام‌های خصوصی</h4><div id="dms"></div>
+<button id="home">خانه</button><button id="friendsBtn" data-bit="32">دوستان</button>
+<button id="panelOpen" hidden>پنل مدیریت</button><h4>پیام‌های خصوصی</h4><div id="dms"></div>
 <h4>اتاق‌های من</h4><div id="mine"></div>
 <div class="profile"><div class="avatar" id="initial"></div><div><b id="username"></b><small id="rank"></small></div><button id="logout" title="خروج از حساب">خروج</button></div></aside>
-<main id="content"><header><button id="menu">☰</button><b id="breadcrumb">خانه</b><span id="connection">● متصل</span></header>
+<main id="content"><header><button id="menu" aria-label="منو"></button><b id="breadcrumb">خانه</b><span id="connection">● متصل</span></header>
 <section id="lobby">
 <div id="hero"><h1 id="greet"></h1><p>اتاق بساز یا با کد ۶ رقمی وارد شو.</p>
-<div class="actions"><button id="new" data-bit="8" class="primary">＋ ساخت اتاق</button><button id="join">ورود با کد</button></div></div>
+<div class="actions"><button id="new" data-bit="8" class="primary">ساخت اتاق</button><button id="join">ورود با کد</button></div></div>
 <div class="line"><h2>اتاق‌ها</h2><input placeholder="جست‌وجوی اتاق" id="filter"></div>
 <div id="rooms"></div></section>
 <section hidden id="social"><h1>دوستان</h1><form id="request" class="line"><input id="friend" placeholder="نام کاربری دوستت" required maxlength="24"><button class="primary">ارسال درخواست</button></form><div id="contacts"></div></section>
@@ -28,8 +28,8 @@
 <button id="rec" hidden>درخواست ضبط</button><button id="leave" class="danger">ترک تماس</button></div>
 <div hidden id="consent"><span id="question"></span> <button id="yes">موافقم</button> <button id="no">توقف / رد</button></div></div>
 <button id="callFriend" class="primary" data-bit="64" hidden>شروع تماس خصوصی</button>
-<div id="chat"><small id="policy"></small><button id="older" hidden>پیام‌های قبلی</button><div id="messages"></div>
-<form id="chatForm" data-bit="4"><input id="text" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"><button data-bit="4" class="primary">ارسال</button></form></div>
+<div id="chat"><div id="picker" hidden><div id="categories"></div><div id="choices"></div><div class="credit"><span id="categoryName"></span><a href="/credits.txt" target="_blank" rel="noopener">Twemoji · CC BY 4.0</a></div></div><small id="policy"></small><button id="older" hidden>پیام‌های قبلی</button><div id="messages"></div>
+<form id="chatForm" data-bit="4"><button type="button" id="emojiBtn" data-bit="4" aria-label="ایموجی" aria-expanded="false"></button><input id="text" maxlength="2000" autocomplete="off" placeholder="پیام بنویس…"><button id="sendMsg" data-bit="4" class="primary">ارسال</button></form></div>
 </section></main></div>
 <dialog id="make"><form id="create"><h2>ساخت اتاق</h2>
 <label>نام اتاق<input id="roomName" maxlength="48" required></label>
@@ -41,4 +41,4 @@
 <label>رمز اتاق (در صورت نیاز)<input id="roomKey" type="password" autocomplete="off" maxlength="128"></label><button class="primary">ورود</button><button class="cancel" type="button">انصراف</button></form></dialog>
 <div id="toast" hidden role="status"></div><div id="tip" hidden>سطح دسترسی کافی نیست</div>
 <div id="ring" hidden><span></span><button id="accept">پاسخ</button><button id="reject">رد</button></div>
-</body></html>
+<dialog id="panelBox"><button id="panelClose">بازگشت به داشبورد</button><iframe title="پنل مدیریت" id="panelFrame"></iframe></dialog></body></html>

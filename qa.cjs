@@ -21,7 +21,7 @@ const url='http://127.0.0.1:8976'
  async function login(name,inv,route=''){
   const p=await pg(route)
   if(inv)await p.click('#mode')
-  await p.fill('#name',name);await p.fill('#key',route?k:'fake-password-27')
+  await p.fill('#name',name);await p.fill('#key',name==='admin27'?k:'fake-password-27')
   if(inv){await p.fill('#code',inv);await p.click('#submit');await p.waitForSelector('#codeLabel',{state:'hidden'})}
   await p.click('#submit');await p.waitForSelector('#dash');return p
  }
@@ -30,8 +30,8 @@ const url='http://127.0.0.1:8976'
  console.log('multi invite OK')
  await a.click('#friendsBtn');await a.fill('#friend','bravo');await a.click('#request button');await c.click('#friendsBtn')
  await c.getByText('پذیرش',{exact:true}).click()
- await a.click('#dms button');await a.fill('#text','hi friend');await a.click('#chatForm button')
- await c.click('#dms button');await c.getByText('hi friend').waitFor()
+ await a.click('#dms button');await a.fill('#text','hi friend');await a.click('#emojiBtn');await a.click('#choices button:first-child');await a.click('#sendMsg')
+ await c.click('#dms button');await c.getByText('hi friend').waitFor();await c.waitForSelector('#messages .emoji');console.log('emoji OK');assert(await a.isHidden('#panelOpen'))
  await a.click('#callFriend');await c.click('#accept')
  await a.waitForSelector('#tiles .tile:nth-child(2)');await c.waitForSelector('#tiles .tile:nth-child(2)')
  for(const p of [a,c]){await p.click('#mic');await p.click('#cam')}
@@ -42,8 +42,11 @@ const url='http://127.0.0.1:8976'
  await a.waitForSelector('#call');const id=(await a.innerText('#title')).match(/\d{6}/)[0]
  await c.click('#join');await c.fill('#roomId',id);await c.fill('#roomKey','bad');await c.click('#enter button.primary');await c.waitForFunction(()=>document.querySelector('#toast').textContent.includes('رمز اتاق'));console.log('bad pass',await c.innerText('#toast'))
  await c.fill('#roomKey','testsecret');await c.click('#enter button.primary');await c.waitForSelector('#call')
- await a.fill('#text','permanent message');await a.click('#chatForm button');await c.getByText('permanent message').waitFor()
- const mod=await login('admin27',null,'/moderator')
+ await a.fill('#text','permanent message');await a.click('#sendMsg');await c.getByText('permanent message').waitFor()
+ const mod=await login('admin27',null)
+ assert(await mod.evaluate(()=>me.admin&&me.rights===127))
+ await mod.click('#panelOpen');await mod.frameLocator('#panelFrame').locator('#panel').waitFor()
+ await mod.click('#panelClose');console.log('SSO OK')
  await mod.click('#rooms button');await mod.waitForSelector('#tiles .tile:nth-child(3)')
  await mod.click('#cam');await mod.click('#mic');await mod.waitForSelector('#mic.on');await mod.click('#rec');await c.click('#no');await mod.waitForSelector('#consent',{state:'hidden'});assert(await mod.evaluate(()=>!recording));console.log('decline OK');await mod.click('#rec');await a.click('#yes');await c.click('#yes');await mod.waitForFunction(()=>recording?.state==='recording')
  await new Promise(r=>setTimeout(r,1600));const done=mod.waitForEvent('download');await mod.click('#no');const d=await done;console.log('record',fs.statSync(await d.path()).size);assert(fs.statSync(await d.path()).size>500)

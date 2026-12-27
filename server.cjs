@@ -5,16 +5,22 @@ const {ip,file,redirect,load,issue}=require('./tls.cjs')
 const {auth}=require('./accounts.cjs')
 const admin=require('./admin.cjs')
 const hub=require('./hub.cjs')
-const assets=new Map([['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
+const assets=new Map([['/icons.js','icons.js','application/javascript'],['/icons.css','icons.css','text/css'],['/emoji-data.js','emoji-data.js','application/javascript'],['/lucide.svg','lucide.svg','image/svg+xml'],['/twemoji.svg','twemoji.svg','image/svg+xml'],['/credits.txt','credits.txt','text/plain'],['/lucide-license.txt','lucide-license.txt','text/plain'],['/27.svg','27.svg','image/svg+xml'],['/media.js','media.js','application/javascript'],['/moderator','index.html','text/html'],['/27-admin','admin.html','text/html'],['/admin.js','admin.js','application/javascript'],['/admin.css','admin.css','text/css'],['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','application/javascript']].map(([p,n,t])=>[p,[fs.readFileSync(n),t]]))
+const packed=new Map([...assets].filter(([p])=>p.endsWith('.svg')).map(([p,[body]])=>[p,require('node:zlib').gzipSync(body)]))
 function serve(req,res){
  res.setHeader('Cache-Control','no-store')
- res.setHeader('Content-Security-Policy',"default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+ip+" ws://localhost ws://127.0.0.1 ws://127.0.0.1:8976; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+ res.setHeader('Content-Security-Policy',"default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+ip+" ws://localhost ws://127.0.0.1 ws://127.0.0.1:8976; base-uri 'none'; frame-src 'self'; frame-ancestors "+(req.url==='/27-admin'?"'self'":"'none'")+"; form-action 'none'")
  res.setHeader('Permissions-Policy','camera=(self), microphone=(self), geolocation=()')
  res.setHeader('Referrer-Policy','no-referrer')
  res.setHeader('X-Content-Type-Options','nosniff')
  if(['/admin','/27-admin/','/wp-admin','/wp-admin/'].includes(req.url))return res.writeHead(302,{Location:'/27-admin'}).end()
  const entry=assets.get(req.url)
  if(!entry||!['GET','HEAD'].includes(req.method))return res.writeHead(404).end()
+ if(packed.has(req.url)){
+  res.setHeader('Cache-Control','public, max-age=86400')
+  res.setHeader('Vary','Accept-Encoding')
+  if(/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Type':'image/svg+xml','Content-Encoding':'gzip'}).end(packed.get(req.url))
+ }
  res.writeHead(200,{'Content-Type':entry[1]+'; charset=utf-8'}).end(entry[0])
 }
 const room=new Set(),fail=new Map(),ws=new WebSocketServer({noServer:true,maxPayload:32768})
@@ -53,8 +59,8 @@ ws.on('connection',(s,req)=>{
    fail.set(addr,n+1)
    let result
    try{
-    if(m.type==='moderator'&&typeof m.key==='string'&&await admin.verify(m.name,m.key)){
-     s.admin=true;result='◆ مدیر'
+    if(['moderator','join'].includes(m.type)&&typeof m.name==='string'&&m.name.trim().toLowerCase()==='admin27'&&await admin.verify('admin27',m.key)){
+     s.admin=true;result='admin27'
     }else result=await auth(m)
    }catch{return s.close(4010)}
    if(s.readyState!==1)return
@@ -62,12 +68,13 @@ ws.on('connection',(s,req)=>{
    fail.set(addr,Math.max(0,(fail.get(addr)||1)-1))
    if(m.type==='register')return s.close(4007)
    if([...room].some(p=>p.name===result))return s.close(4008)
-   const u=s.admin?{rank:'Admin',rights:31}:hub.profile(result)
+   const u=hub.profile(result)
    if(!u||u.disabled)return s.close(4009)
    clearTimeout(timer)
    Object.assign(s,{name:result,rank:u.rank,rights:u.rights})
    room.add(s);hub.refresh(room)
   }else{
+   if(m.type==='openPanel')return admin.grant(s)
    try{await hub.handle(s,m,room)}catch{send(s,{type:'notice',text:'درخواست انجام نشد. دوباره تلاش کنید.'})}
   }
  })

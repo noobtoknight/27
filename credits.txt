@@ -1,0 +1,12 @@
+27 / Local artwork credits
+
+Twemoji graphics (250 selected symbols) by Twitter, Inc. and other contributors.
+https://github.com/jdecked/twemoji
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Converted into an SVG symbol sheet from @iconify-json/twemoji.
+
+Lucide icons and Feather contributors
+https://lucide.dev/license
+ISC / MIT license text: /lucide-license.txt
+Converted into an SVG symbol sheet from @iconify-json/lucide.

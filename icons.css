@@ -1,0 +1,18 @@
+.ico,.emoji{display:inline-block;width:20px;height:20px;vertical-align:middle;flex-shrink:0;pointer-events:none}
+button:has(.ico){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button[hidden]{display:none!important}
+aside>button:has(.ico){display:flex;justify-content:flex-start}
+aside>button .ico{color:#b4a9fb}
+#logout{font-size:0;gap:0}#logout .ico{width:18px}
+#chat{position:relative}
+#picker{position:absolute;bottom:78px;right:10px;width:min(360px,calc(100% - 20px));background:#222334;border:1px solid #494762;padding:10px;border-radius:20px;box-shadow:0 12px 40px #090914aa;z-index:5}
+#categories,#choices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+#picker button{padding:5px 0;background:none;display:grid;place-items:center;min-height:37px;border-radius:10px}
+#picker button:hover,#categories button[aria-pressed=true]{background:#45416a;color:#ddd5ff}
+#categories{padding-bottom:7px;border-bottom:1px solid #3c3d53;color:#c6c1dc}
+#choices{max-height:min(230px,34vh);overflow-y:auto;padding-top:6px;scrollbar-width:thin}
+#choices .emoji{height:26px;width:26px}.credit{display:flex;justify-content:space-between;font-size:11px;color:#c8c6df;margin-top:8px}
+.emote{font-size:0;display:inline-block;vertical-align:middle}.emote .emoji{width:24px;height:24px;margin:0 2px}
+#emojiBtn{color:#c3b9ff;padding:11px}#emojiBtn[aria-expanded=true]{background:#6354aa}
+@media(max-width:600px){#sendMsg{font-size:0;gap:0}#chatForm{gap:5px}#chatForm input{padding:9px}#controls button{gap:5px}nav button:has(.ico){font-size:12px;padding:7px;gap:3px}.ico{width:17px;height:17px}}
+#chatForm button{flex:none;white-space:nowrap}#chatForm input{flex:1}#panelOpen .ico{color:#cabaff}#chatForm{align-items:center}

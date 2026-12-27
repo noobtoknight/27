@@ -11,6 +11,34 @@ if(!db.prepare('SELECT 1 FROM administrators').get()){
  fs.writeFileSync(file('27-admin.txt'),'Username: admin27\nPassword: '+password+'\n',{flag:'wx'})
  db.prepare('INSERT INTO administrators VALUES(?,?,?)').run('admin27',salt,digest)
 }
+// The administrator credential stays authoritative. This row provides a social identity.
+db.exec(`BEGIN IMMEDIATE;
+INSERT OR IGNORE INTO users(name,salt,digest,rank,rights,created)
+ SELECT login,randomblob(16),randomblob(32),'Admin',127,unixepoch()*1000 FROM administrators;
+UPDATE users SET rank='Admin',rights=127,disabled=0 WHERE name IN (SELECT login FROM administrators);
+UPDATE rooms SET owner='admin27' WHERE owner='◆ مدیر';
+UPDATE messages SET sender='admin27' WHERE sender='◆ مدیر';
+PRAGMA user_version=2;
+COMMIT;`)
+const tickets=new Map()
+function grant(owner){
+ if(!owner.admin||owner.readyState!==1)return
+ if(owner.ticket)tickets.delete(owner.ticket)
+ const id=randomBytes(32).toString('base64url')
+ owner.ticket=id
+ tickets.set(id,owner)
+ setTimeout(()=>tickets.delete(id),10000).unref()
+ owner.send(JSON.stringify({type:'panelTicket',id}))
+}
+function consume(s,id){
+ const owner=tickets.get(id)
+ tickets.delete(id)
+ if(!owner?.admin||owner.readyState!==1)return false
+ const end=()=>s.close(4012)
+ owner.once('close',end)
+ s.once('close',()=>owner.off('close',end))
+ return true
+}
 let verifying=0
 async function verify(name,token){
  if(verifying>=2||typeof token!=='string'||typeof name!=='string'||token.length>128)return false
@@ -27,7 +55,7 @@ if(fs.existsSync(file('invites.txt'))){
 const attempts=new Map()
 setInterval(()=>attempts.clear(),60000)
 function state(room){
- const users=db.prepare('SELECT name,disabled,created,seen,rank,rights FROM users ORDER BY created DESC,name').all()
+ const users=db.prepare('SELECT name,disabled,created,seen,rank,rights FROM users WHERE rank!=\'Admin\' ORDER BY created DESC,name').all()
  for(const u of users)u.online=[...room].some(s=>s.name===u.name)
  const invites=db.prepare('SELECT rowid AS id,used,created,expires,label,suffix,quota,uses,rank,rights,sealed,code FROM invites ORDER BY rowid DESC').all()
  for(const i of invites){
@@ -54,11 +82,12 @@ module.exports=function admin(s,addr,room,timer){
     if(n>=6)return s.close(4003)
     if(pending)return s.close(4003)
     pending=true;attempts.set(addr,n+1)
-    if(action!=='login'||!await verify(name,token))return s.close(4001)
+    if(action!=='login'||!(typeof token==='string'&&consume(s,token)||await verify(name,token)))return s.close(4001)
     if(s.readyState!==1)return
     attempts.delete(addr)
     clearTimeout(timer);ok=true
-   }else if(action==='create'&&valid&&Number.isInteger(hours)&&hours>=1&&hours<=8760&&Number.isInteger(quota)&&quota>=1&&quota<=1000&&typeof label==='string'){
+   }else if(['suspend','restore','kick','rights'].includes(action)&&name==='admin27')return s.close(4005)
+   else if(action==='create'&&valid&&Number.isInteger(hours)&&hours>=1&&hours<=8760&&Number.isInteger(quota)&&quota>=1&&quota<=1000&&typeof label==='string'){
     code=invite(hours,label.trim().slice(0,40),quota,rank,rights);target='•••• '+code.slice(-4)
    }else if(action==='rights'&&valid&&typeof name==='string'){
     db.prepare('UPDATE users SET rank=?,rights=? WHERE name=?').run(rank,rights,name)
@@ -79,3 +108,4 @@ module.exports=function admin(s,addr,room,timer){
  })
 }
 module.exports.verify=verify
+module.exports.grant=grant
