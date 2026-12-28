@@ -188,6 +188,21 @@ async function main(){
  assert.deepEqual(metrics.filter(m=>m.overflow.length).map(m=>m.file),[])
 }
 async function checkIslands(){
+ const widths=[801,881,960,1071,1190,1271,1366,1440,1920]
+ const settle=p=>p.evaluate(async()=>{
+  const footer=$('islands')
+  await Promise.all(footer.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})))
+ })
+ const checkPair=async p=>{
+  await settle(p)
+  const bounds=await p.evaluate(()=>{
+   const left=$('myProfile').closest('.profile').getBoundingClientRect()
+   const menu=$('deskDock').getBoundingClientRect()
+   return [left.left,left.right,menu.left,menu.right,innerWidth]
+  })
+  const [l,x,m,y,width]=bounds
+  assert(l>=0&&x+6<=m&&y<=width&&Math.abs(l+y-width)<2,JSON.stringify(bounds))
+ }
  run("UPDATE profiles SET data=json_set(data,'$.font','prism') WHERE name='nika'")
  const a=await login('nika'),c=await login('sara',true)
  const enter=async p=>{
@@ -204,7 +219,27 @@ async function checkIslands(){
   await p.setViewportSize({width:1366,height:840})
   await p.waitForSelector('#islands #myProfile')
   assert(await p.isHidden('#callIsland'))
+  for(const width of widths){
+   await p.setViewportSize({width,height:820})
+   await checkPair(p)
+  }
+  await p.setViewportSize({width:1440,height:900})
+  await checkPair(p)
+  if(p===a)await shot(p,'23-centered','#deskDock')
+  await p.emulateMedia({reducedMotion:p===a?'no-preference':'reduce'})
+  await p.evaluate(()=>{
+   window.motionLog=[]
+   const footer=$('islands')
+   for(const event of ['transitionrun','animationstart'])footer.addEventListener(event,e=>{
+    if(e.propertyName==='translate'||e.animationName==='dockIn')motionLog.push(e.target.id||e.target.className)
+   })
+  })
   await enter(p)
+  await p.waitForSelector('#callIsland')
+  await settle(p);await wait(60)
+  const log=await p.evaluate(()=>motionLog)
+  if(p===a)assert(['profile','deskDock','callIsland'].every(id=>log.includes(id)),JSON.stringify(log))
+  else assert.deepEqual(log,[])
  }
  await a.waitForSelector('.tile:nth-child(2)')
  await c.click('#mic');await a.click('#mic')
@@ -222,7 +257,7 @@ async function checkIslands(){
  await a.click('#resumeVoice')
  for(const p of [a,c]){
   await p.evaluate(()=>{$('panelOpen').hidden=false})
-  for(const w of [801,881,960,1071,1190,1271,1366,1440,1920]){
+  for(const w of widths){
    await p.setViewportSize({width:w,height:820});await wait(100)
    const pos=await p.evaluate(()=>{
     const rect=id=>$(id).getBoundingClientRect()
@@ -246,6 +281,7 @@ async function checkIslands(){
  await a.waitForFunction(()=>room?.title==='Quiet')
  assert(await a.evaluate(()=>deafened&&!local.audio?.enabled))
  await a.click('#leave');await a.waitForSelector('#callIsland',{state:'hidden'})
+ await checkPair(a)
  await a.locator('.voiceLink').first().click();await a.waitForSelector('#callIsland')
  assert(await a.evaluate(()=>!deafened))
  assert.deepEqual(errors,[])
