@@ -10,7 +10,7 @@ Phosphor Icons (Fill) by Phosphor Icons
 https://github.com/phosphor-icons/core
 MIT license text: /phosphor-license.txt
 Selected symbols from @phosphor-icons/core 2.1.1, combined into a local SVG sprite.
-Custom solid menu and close controls by 27.
+Custom solid menu and close controls by 27. Symbol viewBoxes aligned to the center of each path's bounds.
 Persian fallback font: Vazirmatn (SIL Open Font License, /vazir-license.txt).
 IRANYekanX uses local installed fonts only.
 Outfit Latin variable font, Copyright 2021 The Outfit Project Authors. Supplied with the 27 design boards. SIL Open Font License 1.1 at /outfit-license.txt.

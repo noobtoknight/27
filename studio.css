@@ -312,7 +312,7 @@ html[dir=rtl] #latency[data-quality=poor] span:after{content:' · ضعیف'}
 #dash .tile.speaking:after{box-shadow:inset 0 0 0 2px var(--green)}
 #dash:not(.fullCall) #channel:not(.folded) #call.solo:not(:has(video.on)) #tiles .tile{height:clamp(94px,13dvh,145px);min-height:0}
 #dash #channel:not(.folded) .solo .avatar{width:55px;height:55px;font-size:22px}
-#dash #controls button{border:0;background:#282f3e;color:#f6f7fb;padding:0;display:grid;place-items:center;min-height:42px;height:42px;width:42px;border-radius:50%;font-size:0;gap:0}
+#dash #controls button{border:0;background:#282f3e;color:#f6f7fb;padding:0;min-height:42px;height:42px;width:42px;border-radius:50%;font-size:0;gap:0}
 #dash #controls button.on{background:var(--green);color:var(--ink)}
 #dash #controls button#leave{background:#ff526e;color:#190610}
 #dash #controls #talk:not(.holding){background:#393048;color:#d4beff}
@@ -375,6 +375,7 @@ body dialog :is(.pfHead,.prefsHead){background:var(--side);border-color:var(--ed
 body #groupPanel input[type=checkbox],body input[type=radio],body.adminSite input{accent-color:var(--green)}
 #prefsMain h4{color:var(--lav);margin:18px 0 6px;font-size:13px;font-weight:600}
 #settings .prefRow,#devices .prefRow{font-weight:500;min-height:54px;padding-block:10px;font-size:15px;background:transparent;border-radius:0}
+#settings button.prefRow{border-block-start:0;box-shadow:inset 0 1px var(--edge)}
 #settings button.prefRow:hover{color:var(--ice)}
 body .prefRow input[role=switch]:checked:before{background:var(--base)}
 body .prefRow input[role=switch]:checked{background:var(--green)}
@@ -630,7 +631,9 @@ body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave
 #dash #myProfile #username,#dash #myProfile #rank{text-align:var(--text-edge);max-width:100%}
 #dash #myProfile #rank{color:var(--sub);font-size:12px;line-height:1.5;margin:0}
 #dash #myProfile:hover{background:var(--hover)}
-#callIsland button{display:grid;place-items:center;position:relative;min-width:46px;height:46px;padding:0;gap:0;font-size:0;background:#282f3e;color:white}
+/* Zero-size label text must not create a second grid row under the glyph. */
+#dash :is(#callIsland,#controls) button{display:inline-flex;align-items:center;justify-content:center}
+#callIsland button{position:relative;min-width:46px;height:46px;padding:0;gap:0;font-size:0;background:#282f3e;color:white}
 #callIsland #mic.on{background:#64ebbd;color:#081d15}
 #callIsland button:hover{filter:brightness(1.16)}
 #callIsland button:focus-visible,#deskDock button:focus-visible{outline-offset:0}

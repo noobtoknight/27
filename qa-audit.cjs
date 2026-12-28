@@ -33,8 +33,26 @@ async function shot(p,n,sel){
   const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0
   const root=document.querySelector('dialog[open]:last-of-type')||document.querySelector('dialog[open]')||document.body
   const targets=[...root.querySelectorAll('button,[role=button],input,select')].filter(visible).map(e=>{const r=e.getBoundingClientRect();return [e.id||e.innerText.slice(0,20)||e.className,Math.round(r.width),Math.round(r.height),e.getAttribute('aria-label')||e.title||e.innerText.slice(0,28)]})
-  return {lang:document.documentElement.lang,overflow:[...document.querySelectorAll('body,#dash,#lobby,#channel,#chat,#controls,#chatForm,#mobileNav,#panel,#groupPanel,dialog[open]')].filter(e=>visible(e)&&e.scrollWidth-e.clientWidth>2).map(e=>e.id),targets}
+  const icons=[]
+  for(const svg of root.querySelectorAll('svg.ico, button > svg.emoji')){
+   if(!visible(svg))continue
+   const q=svg.getBoundingClientRect(),b=svg.parentNode,s=getComputedStyle(b)
+   const glyph=svg.querySelector('use')?.getAttribute('href')?.split('#')[1]
+   const box=svg.getBBox()
+   const center=new DOMPoint(box.x+box.width/2,box.y+box.height/2).matrixTransform(svg.getScreenCTM())
+   const inkX=center.x-q.x-q.width/2,inkY=center.y-q.y-q.height/2
+   // Tile swap is a full-video hit target. Its glyph belongs in its corner disc.
+   const standalone=!b.matches('button')||b.matches('.swapView')||getComputedStyle(svg).position==='absolute'
+   const r=standalone?q:b.getBoundingClientRect()
+   const label=!standalone&&Array.from(b.childNodes).some(el=>el!==svg&&(el.nodeType===3?parseFloat(s.fontSize)>0&&el.textContent.trim():el.nodeType===1&&visible(el)&&getComputedStyle(el).position!=='absolute'))
+   const type=standalone?'glyph':!label?'solo':s.flexDirection.startsWith('column')?'column':'row'
+   const dx=type==='row'?0:q.x+q.width/2-r.x-r.width/2,dy=type==='column'?0:q.y+q.height/2-r.y-r.height/2
+   icons.push({id:b.id||glyph,glyph,type,dx:+dx.toFixed(2),dy:+dy.toFixed(2),inkX:+inkX.toFixed(2),inkY:+inkY.toFixed(2),emoji:svg.classList.contains('emoji')})
+  }
+  return {icons,lang:document.documentElement.lang,overflow:[...document.querySelectorAll('body,#dash,#lobby,#channel,#chat,#controls,#chatForm,#mobileNav,#panel,#groupPanel,dialog[open]')].filter(e=>visible(e)&&e.scrollWidth-e.clientWidth>2).map(e=>e.id),targets}
  })
+ const misaligned=m.icons.filter(i=>Math.max(Math.abs(i.dx),Math.abs(i.dy))>.1||!i.emoji&&Math.max(Math.abs(i.inkX),Math.abs(i.inkY))>.1)
+ if(misaligned.length)errors.push([file,misaligned])
  metrics.push({file,...m});fs.writeFileSync(path.dirname(out)+'/metrics.json',JSON.stringify(metrics,null,2))
  await p.screenshot({path:out+'/'+file});console.log(file,JSON.stringify(m.overflow))
 }
@@ -347,10 +365,21 @@ async function checkUX(code){
  assert(await a.isHidden('#roomSecret'))
  await a.keyboard.press('Escape')
  const svg=await a.evaluate(async()=>{
-  const s=new DOMParser().parseFromString(await (await fetch('/phosphor.svg')).text(),'image/svg+xml')
+  const url=symbol('house').firstChild.getAttribute('href').split('#')[0]
+  const s=new DOMParser().parseFromString(await (await fetch(url)).text(),'image/svg+xml')
+  const icons=[...s.querySelectorAll('symbol')].map(el=>symbol(el.id))
+  const host=document.createElement('div')
+  host.append(...icons);document.body.append(host)
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  const offCenter=icons.filter(el=>{
+   const r=el.getBoundingClientRect(),box=el.getBBox()
+   return !box.width||!box.height||Math.abs(box.x+box.width/2-r.width/2)>.1||Math.abs(box.y+box.height/2-r.height/2)>.1
+  }).map(el=>el.firstChild.getAttribute('href'))
+  host.remove()
+  if(offCenter.length)throw Error('Check SVG alignment: '+offCenter.join(' '))
   return [s.querySelectorAll('symbol[fill=currentColor] path').length,[...document.querySelectorAll('.ico use')].filter(u=>!s.getElementById(u.getAttribute('href').split('#')[1])).length]
  })
- assert(svg[0]>=56);assert.equal(svg[1],0)
+ assert(svg[0]>=66);assert.equal(svg[1],0)
  for(let i=0;i<27;i++)run('INSERT INTO events VALUES(?,?,?)',Date.now(),'create','audit-'+i+'-item')
  const admin=await login(null,false,true)
  await admin.locator('#list .row button').first().click()
