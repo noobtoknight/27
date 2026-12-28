@@ -47,11 +47,19 @@ async function shot(p,n,sel){
    const label=!standalone&&Array.from(b.childNodes).some(el=>el!==svg&&(el.nodeType===3?parseFloat(s.fontSize)>0&&el.textContent.trim():el.nodeType===1&&visible(el)&&getComputedStyle(el).position!=='absolute'))
    const type=standalone?'glyph':!label?'solo':s.flexDirection.startsWith('column')?'column':'row'
    const dx=type==='row'?0:q.x+q.width/2-r.x-r.width/2,dy=type==='column'?0:q.y+q.height/2-r.y-r.height/2
-   icons.push({id:b.id||glyph,glyph,type,dx:+dx.toFixed(2),dy:+dy.toFixed(2),inkX:+inkX.toFixed(2),inkY:+inkY.toFixed(2),emoji:svg.classList.contains('emoji')})
+   const inset=type==='solo'?+((Math.min(r.width-box.width,r.height-box.height))/2).toFixed(2):null
+   icons.push({inset,id:b.id||glyph,glyph,type,dx:+dx.toFixed(2),dy:+dy.toFixed(2),inkX:+inkX.toFixed(2),inkY:+inkY.toFixed(2),emoji:svg.classList.contains('emoji')})
   }
-  return {icons,lang:document.documentElement.lang,overflow:[...document.querySelectorAll('body,#dash,#lobby,#channel,#chat,#controls,#chatForm,#mobileNav,#panel,#groupPanel,dialog[open]')].filter(e=>visible(e)&&e.scrollWidth-e.clientWidth>2).map(e=>e.id),targets}
+  const initials=[...root.querySelectorAll('.avatar>.monogram')].filter(visible).map(el=>{
+   const r=el.parentElement.getBoundingClientRect()
+   return +(parseFloat(getComputedStyle(el).fontSize)/Math.min(r.width,r.height)).toFixed(2)
+  })
+  return {icons,initials,lang:document.documentElement.lang,overflow:[...document.querySelectorAll('body,#dash,#lobby,#channel,#chat,#controls,#chatForm,#mobileNav,#panel,#groupPanel,dialog[open]')].filter(e=>visible(e)&&e.scrollWidth-e.clientWidth>2).map(e=>e.id),targets}
  })
  const misaligned=m.icons.filter(i=>Math.max(Math.abs(i.dx),Math.abs(i.dy))>.1||!i.emoji&&Math.max(Math.abs(i.inkX),Math.abs(i.inkY))>.1)
+ const crowded=m.icons.filter(i=>i.type==='solo'&&i.inset<8)
+ if(crowded.length)errors.push([file,'button inset',crowded])
+ if(m.initials.some(n=>n<.30||n>.46))errors.push([file,'initial scale',m.initials])
  if(misaligned.length)errors.push([file,misaligned])
  metrics.push({file,...m});fs.writeFileSync(path.dirname(out)+'/metrics.json',JSON.stringify(metrics,null,2))
  await p.screenshot({path:out+'/'+file});console.log(file,JSON.stringify(m.overflow))
@@ -180,13 +188,28 @@ async function main(){
  for(const p of [a,c])assert.equal(await p.locator('#searchHits button:visible').count(),1)
  await hit('#searchTabs [data-kind=messages]');await a.waitForSelector('#searchHits [data-kind=messages]')
  await hit('#profileFind .pfClose')
+ await a.click('#myProfile');await c.tap('#menu');await c.tap('#myProfile')
+ await both('24-card','#profileView');await hit('#profileView>.pfClose')
+ if(await c.isVisible('#scrim'))await c.tap('#closeNav')
  await hit('#settingsOpen','#navSettings');await both('13-settings','#prefsMain')
+ for(const page of [a,c])assert(await page.evaluate(()=>{
+  const atStart=el=>getComputedStyle(el).textAlign===(document.dir==='rtl'?'right':'left')
+  return [...document.querySelectorAll('#accountLine b,#accountLine small')].every(atStart)
+ }))
  await hit('#openDevices');await both('14-devices','#devices');await hit('#devices .cancel')
  await hit('#editMe');await both('15-profile','#pfDisplay')
  assert(await c.isHidden('#pfPreview'));await c.tap('#previewToggle');await c.waitForSelector('#pfPreview')
  await hit('[data-tab=pfNames]');await hit('#nameGallery [data-value=gradient]')
  await hit('#inkPairs button:nth-child(5)','#inkPairs button:nth-child(2)')
  await both('16-name','#nameGallery')
+ for(const w of [320,360,390]){
+  await c.setViewportSize({width:w,height:844});await wait(150)
+  assert(await c.evaluate(()=>{
+   const rect=s=>document.querySelector('#previewCard '+s).getBoundingClientRect()
+   const avatar=rect('.pfLarge'),edit=rect('.pfLarge .pfChange'),rank=rect('.pfBadge')
+   return edit.width>=44&&edit.height>=44&&avatar.left-edit.right>=8&&edit.left-rank.right>=8
+  }),'Photo control overlap at '+w)
+ }
  const admin=await login('admin27',false,true);await shot(admin,'17-admin','#list .row')
  await admin.setViewportSize({width:390,height:844});await shot(admin,'17-admin','#list .row')
  assert.equal(await admin.textContent('#exit'),'Sign out')
@@ -267,6 +290,7 @@ async function checkIslands(){
  await c.waitForFunction(()=>people.find(x=>x.name==='nika')?.audio===false)
  await a.click('#deskInbox');await a.waitForSelector('#voiceDock')
  await shot(a,'22-deafen','#deafen.silenced')
+ assert.equal(await a.getAttribute('#deafen use','href'),'/rounded.svg#headphones-off')
  assert(await a.isDisabled('#mic'))
  await a.click('#deafen')
  assert(await a.evaluate(()=>local.audio.enabled&&!tiles.get('sara').querySelector('video').muted&&tiles.get('nika').querySelector('video').muted))
@@ -302,6 +326,7 @@ async function checkIslands(){
  await checkPair(a)
  await a.locator('.voiceLink').first().click();await a.waitForSelector('#callIsland')
  assert(await a.evaluate(()=>!deafened))
+ assert.equal(await a.getAttribute('#deafen use','href'),'/rounded.svg#headphones')
  assert.deepEqual(errors,[])
  console.log('Islands in both directions, profile compatibility, deafen/restore, muted mic, full screen and switching OK')
 }
@@ -373,13 +398,15 @@ async function checkUX(code){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   const offCenter=icons.filter(el=>{
    const r=el.getBoundingClientRect(),box=el.getBBox()
-   return !box.width||!box.height||Math.abs(box.x+box.width/2-r.width/2)>.1||Math.abs(box.y+box.height/2-r.height/2)>.1
+   const css=getComputedStyle(el)
+   return css.color!=='rgb(255, 255, 255)'||css.opacity!=='0.9'||Math.max(box.width/r.width,box.height/r.height)>.83||
+    !box.width||!box.height||Math.abs(box.x+box.width/2-r.width/2)>.1||Math.abs(box.y+box.height/2-r.height/2)>.1
   }).map(el=>el.firstChild.getAttribute('href'))
   host.remove()
   if(offCenter.length)throw Error('Check SVG alignment: '+offCenter.join(' '))
   return [s.querySelectorAll('symbol[fill=currentColor] path').length,[...document.querySelectorAll('.ico use')].filter(u=>!s.getElementById(u.getAttribute('href').split('#')[1])).length]
  })
- assert(svg[0]>=66);assert.equal(svg[1],0)
+ assert(svg[0]>=67);assert.equal(svg[1],0)
  for(let i=0;i<27;i++)run('INSERT INTO events VALUES(?,?,?)',Date.now(),'create','audit-'+i+'-item')
  const admin=await login(null,false,true)
  await admin.locator('#list .row button').first().click()

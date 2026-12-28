@@ -6,6 +6,12 @@ Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 Converted into an SVG symbol sheet from @iconify-json/twemoji.
 
+Google Material Symbols Rounded (filled, weight 500), licensed under Apache 2.0.
+https://github.com/google/material-design-icons
+Distributed with @material-symbols/svg-500 0.51.0. License: /material-license.txt
+67 paths selected, grouped into local SVG symbols and centered with consistent margins.
+The following previous artwork is retained for older browser sessions.
+
 Phosphor Icons (Fill) by Phosphor Icons
 https://github.com/phosphor-icons/core
 MIT license text: /phosphor-license.txt

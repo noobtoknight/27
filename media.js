@@ -5,6 +5,7 @@ let deafened=false,resumeTrack=null
 function setDeafened(on){
  if(!room||on===deafened)return
  deafened=on
+ decorate($('deafen'),on?'headphones-off':'headphones')
  if(on){
   resumeTrack=local.audio?.enabled&&!soundcheck.ptt()?local.audio:null
   if(local.audio)soundcheck.input(local.audio)
@@ -117,7 +118,7 @@ function stopRecording(){
 }
 function mediaReset(keepMic=false,switching=false){
  resumeTrack=null
- if(!switching)deafened=false
+ if(!switching){deafened=false;decorate($('deafen'),'headphones')}
  $('deafen').classList.toggle('silenced',deafened)
  $('mic').disabled=deafened||micPending
  soundcheck.resetCall()

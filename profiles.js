@@ -47,7 +47,15 @@ function profileAvatar(p){
  if(p.avatar){
   const img=node('img');img.src=photoURL(p.avatar);img.alt='';img.loading='lazy'
   a.append(img)
- }else a.textContent=(segmenter?[...segmenter.segment(p.display)][0]?.segment:Array.from(p.display)[0])?.toUpperCase()
+ }else{
+  const name=p.display.trim()
+  const letter=(segmenter?segmenter.segment(name).containing(0)?.segment:Array.from(name)[0])||'?'
+  const upper=letter.toUpperCase()
+  const initial=node('strong',upper.length>letter.length?letter:upper,'monogram')
+  initial.dir='auto'
+  if(/\p{Extended_Pictographic}/u.test(letter))initial.classList.add('pictograph')
+  a.append(initial)
+ }
  a.dataset.frame=p.frame||'none'
  if(p.frame&&p.frame!=='none'){
   const deco=node('i')

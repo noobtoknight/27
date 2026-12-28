@@ -1,6 +1,6 @@
 /* Visual system shared by the app and the administration view */
 @font-face{font-family:Outfit27;src:url('/outfit.woff2') format('woff2');font-weight:100 900;font-display:swap}
-:root{--base:#0a0c10;--side:#141821;--bg:#0a0c10;--raised:#1e2430;--hover:#252b37;--selected:#303a4b;--edge:#ffffff15;--sub:#adb6c6;--green:#c6ff3a;--blue:#c6ff3a;--link:#7eeefa;--red:#ff667d;--ice:#2ee6ff;--paper:#f2f5f7;--lav:#bda9ff;--ink:#0a0c10;--gap:clamp(12px,1.35vw,24px)}
+:root{--picked:#29391e;--picked-edge:inset 0 0 0 1px #78a23b;--base:#0a0c10;--side:#141821;--bg:#0a0c10;--raised:#1e2430;--hover:#252b37;--selected:#303a4b;--edge:#ffffff15;--sub:#adb6c6;--green:#c6ff3a;--blue:#c6ff3a;--link:#7eeefa;--red:#ff667d;--ice:#2ee6ff;--paper:#f2f5f7;--lav:#bda9ff;--ink:#0a0c10;--gap:clamp(12px,1.35vw,24px)}
 body{font-family:Outfit27,Yekan27,IRANYekanX,Vazir,sans-serif;font-weight:450;color:var(--paper);line-height:1.55}
 html[lang=fa] body{font-family:Yekan27,IRANYekanX,Vazir,Outfit27,sans-serif;line-height:1.75}
 body,body.adminSite{background:var(--base)}
@@ -18,7 +18,7 @@ body h2{font-size:21px;font-weight:650}
 html[lang=fa] :is(h1,h2,.roomTitle){letter-spacing:normal;line-height:1.6}
 body h4{font-size:13px;font-weight:550}
 body p,body small{color:var(--sub)}
-body .ico{width:19px;height:19px;flex-shrink:0}
+body .ico{width:20px;height:20px;flex:none}
 body button[disabled]{opacity:.54}
 body ::selection{background:#c6ff3a66}
 body .empty{color:var(--sub);margin:auto;text-align:center;padding:24px 12px;max-width:460px}
@@ -69,7 +69,7 @@ body #gate .loginLinks>*{padding:0 5px}
 #findUser span{display:none}
 #dash header{box-shadow:none;background:var(--base);border:0}
 #dash #voiceDock{padding:6px 12px;border:1px solid #c6ff3a29;background:#181f16;border-radius:18px;margin-block-end:12px}
-#voiceDock #controls .on{background:var(--green);color:var(--ink)}
+
 #voiceDock #controls button{border-radius:50%}
 @media(min-width:801px){
  #dash:not(.fullCall){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:58px minmax(0,1fr) 64px;row-gap:14px;padding:12px var(--gap) 16px}
@@ -112,10 +112,10 @@ body #gate .loginLinks>*{padding:0 5px}
  #islands #deskDock{grid-column:2;gap:3px}
  #islands #callIsland{grid-column:3;justify-self:start;gap:6px}
  html[dir=rtl] #islands :is(.profile,#deskDock){direction:rtl}
- #deskDock button{padding:9px clamp(13px,1.55vw,30px);white-space:nowrap;font-size:14px;min-height:46px;flex:none;background:none;color:#ccd4e0}
+ #deskDock button{gap:10px;padding:9px clamp(13px,1.55vw,30px);white-space:nowrap;font-size:14px;min-height:46px;flex:none;background:none;color:#ccd4e0}
  #deskDock button:hover{background:var(--hover)}
- #deskDock button.active{background:var(--green);color:var(--ink)}
- #deskDock .ico{height:20px;width:20px}
+ #deskDock button.active{background:var(--picked);color:var(--green);box-shadow:var(--picked-edge)}
+ #deskDock .ico{height:22px;width:22px}
  #dash .directory .brand{box-shadow:none;border-bottom:1px solid var(--edge);min-height:62px}
  #dash:not(.fullCall) #workspace{gap:14px}
  #dash:not(.fullCall) #people{border:0;border-radius:24px;padding:20px 16px;background:var(--side);width:clamp(222px,19vw,328px)}
@@ -140,7 +140,7 @@ body #gate .loginLinks>*{padding:0 5px}
  #spaceStrip button:last-child{padding:8px 12px;color:var(--green);display:grid;place-items:center}
  #dash #mobileNav{gap:1px;border-radius:32px;border:1px solid var(--edge);background:var(--side);margin:7px 10px max(10px,env(safe-area-inset-bottom));padding:5px}
  #dash #mobileNav button{border-radius:24px;line-height:1.25;min-height:50px;font-size:11px;color:var(--sub)}
- #dash #mobileNav button[aria-current]{background:var(--green);color:var(--base)}
+ #dash #mobileNav button[aria-current]{background:var(--picked);color:var(--green);box-shadow:var(--picked-edge)}
  #dash .directory{background:var(--side)}
  #dash #rail{background:var(--base)}
  #dash #rail button{background:var(--raised)}
@@ -190,7 +190,7 @@ html[dir=rtl] .cut:before,html[dir=rtl] .cut:after{transform:scaleX(-1)}
 .friendRail>button:hover{background:var(--raised)}
 #dms button,#groupList>button{width:100%;background:none;display:flex;justify-content:flex-start;gap:12px;min-height:57px;border-radius:15px;padding:8px 10px;text-align:start}
 #dms button:hover,#dms button.active{background:var(--raised)}
-#dms .nameStack,#threadList button div:not(.avatar){display:grid;min-width:0;text-align:start;gap:1px}
+#dms .nameStack,#threadList button div:not(.avatar){display:grid;min-width:0;text-align:start;gap:3px}
 .nameStack bdi,#threadList small,#threadList b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #dms small{margin:0;font-size:12px;color:var(--sub)}
 #dms .onlineContact small{color:var(--green)}
@@ -206,7 +206,7 @@ html[dir=rtl] .cut:before,html[dir=rtl] .cut:after{transform:scaleX(-1)}
 #groupList .roomIcon{border-radius:15px}
 #groupList small{margin-top:3px}
 #social #friendTabs{margin:20px 0 0}
-#contacts .user{flex-wrap:wrap;min-width:0;padding:18px;gap:11px 9px;border-radius:23px;background:var(--side);border:0}
+#contacts .user{flex-wrap:wrap;min-width:0;padding:18px;gap:14px 12px;border-radius:23px;background:var(--side);border:0}
 #contacts .user>b{flex:1 0 calc(100% - 60px);min-width:0;overflow-wrap:anywhere;font-size:17px}
 #contacts .user button{background:var(--raised);font-size:13px;min-height:40px;padding-inline:14px}
 #contacts .user button:first-of-type{background:var(--green);color:var(--base);font-weight:650}
@@ -219,12 +219,12 @@ html[dir=rtl] .cut:before,html[dir=rtl] .cut:after{transform:scaleX(-1)}
 #dash .sideList button{border-radius:15px}
 #dash .sideList h4{font-size:13px;letter-spacing:.01em;color:var(--sub)}
 #groupNav .voiceLink{background:var(--raised);font-weight:600;min-height:46px}
-#groupNav .voiceMember{padding:6px 10px;margin-inline-start:8px}
+#groupNav .voiceMember{padding:8px 12px;gap:12px;margin-inline-start:8px}
 #groupNav :is(#inviteMembers,#addText,#addVoice){color:var(--green)}
 #groupNav .topicLink bdi{font-size:15px}
 #dash #people:has(#dmDetails:not([hidden])){background:var(--side)}
 #personList h4{color:var(--paper);font-weight:600;font-size:15px;margin-inline:2px}
-#personList .person{padding-block:10px}
+#personList .person{padding-block:10px;gap:12px}
 #personList .person .avatar{box-shadow:none}
 #personList .person .avatar i{display:none}
 #dash #people .roleTag{margin-top:3px}
@@ -266,10 +266,11 @@ html[dir=ltr] #dash .foldMembers h4 button .ico{transform:rotate(180deg)}
 #dash #chat{background:var(--side)}
 #dash #chatForm{background:#222935;border:1px solid #353d4c;border-radius:24px;padding:5px 7px;gap:6px}
 #dash #chatForm:focus-within{border-color:var(--green)}
-#dash #chatForm #sendMsg{background:var(--green);color:var(--base);padding:0;width:40px;height:40px;min-height:40px;min-width:40px;border-radius:50%;border:0}
+#dash #chatForm #sendMsg{background:#3a5626;color:white;box-shadow:inset 0 0 0 1px #8fbb4a;padding:0;width:40px;height:40px;min-height:40px;min-width:40px;border-radius:50%;border:0}
 #dash #chatForm #text{font-size:15px;line-height:1.55;padding:8px 5px}
 #dash #chatForm #emojiBtn{border:0}
-#dash #chatForm #sendMsg .ico{width:20px;height:20px}
+#dash #chatForm #sendMsg:hover{background:#496c2b}
+#dash #chatForm :is(#sendMsg,#emojiBtn) .ico{width:22px;height:22px}
 #dash #messages .bubble p{unicode-bidi:plaintext;color:#f1f3f9;text-align:left;overflow-wrap:anywhere;word-break:normal;font-size:15px}
 html[dir=rtl] #dash #messages .bubble p{text-align:right}
 #messages .found{background:#c6ff3a22;outline:1px solid #c6ff3a88}
@@ -313,10 +314,10 @@ html[dir=rtl] #latency[data-quality=poor] span:after{content:' · ضعیف'}
 #dash:not(.fullCall) #channel:not(.folded) #call.solo:not(:has(video.on)) #tiles .tile{height:clamp(94px,13dvh,145px);min-height:0}
 #dash #channel:not(.folded) .solo .avatar{width:55px;height:55px;font-size:22px}
 #dash #controls button{border:0;background:#282f3e;color:#f6f7fb;padding:0;min-height:42px;height:42px;width:42px;border-radius:50%;font-size:0;gap:0}
-#dash #controls button.on{background:var(--green);color:var(--ink)}
-#dash #controls button#leave{background:#ff526e;color:#190610}
+
+
 #dash #controls #talk:not(.holding){background:#393048;color:#d4beff}
-#dash #controls #talk{touch-action:none;-webkit-touch-callout:none;background:var(--green);color:var(--base)}
+#dash #controls #talk{touch-action:none;-webkit-touch-callout:none}
 #dash #controls button:hover{filter:brightness(1.16)}
 #dash #controls{gap:12px;flex-wrap:nowrap}
 #dash.fullCall #voiceHeading{display:none}
@@ -379,13 +380,16 @@ body #groupPanel input[type=checkbox],body input[type=radio],body.adminSite inpu
 #settings button.prefRow:hover{color:var(--ice)}
 body .prefRow input[role=switch]:checked:before{background:var(--base)}
 body .prefRow input[role=switch]:checked{background:var(--green)}
-#accountLine{border-radius:18px;padding:12px;background:var(--raised)}
+#accountLine{border-radius:18px;padding:12px;background:var(--raised);gap:14px}
+#accountLine div:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr);gap:3px;line-height:1.4}
+#accountLine :is(b,small),.pfContent h2.pfName{text-align:var(--text-edge)}
+#accountLine small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
 #devices{width:min(720px,94vw);padding:0;overscroll-behavior:contain}
 .deviceGrid{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;padding:20px}
 .deviceGrid>section{min-width:0}
 #devices select{display:block;width:100%;margin-top:5px}
 #devices section>button{width:100%;margin:8px 0 16px}
-#devices section>button.testing{background:var(--green);color:var(--ink)}
+#devices section>button.testing{background:#14634f;color:white}
 #devices .prefRow:first-child{border:0}
 #devices :is(p,small){display:block;font-size:13px;margin:12px auto}
 #deviceMessage:not(:empty){padding:0 20px;color:var(--red)}
@@ -432,7 +436,7 @@ body.adminSite #active{color:var(--ice)}
 body.adminSite :is(.issueSide,.records){background:var(--side);border-radius:22px;min-width:0}
 body.adminSite .records{padding:18px 22px}
 body.adminSite .records nav{background:var(--side)}
-body.adminSite nav button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+body.adminSite nav button[aria-pressed=true]{background:var(--picked);color:var(--green);box-shadow:var(--picked-edge)}
 body.adminSite #showIssue{background:var(--green);color:var(--base)}
 @media(max-width:870px){
  body.adminSite .stats{gap:7px}
@@ -477,7 +481,7 @@ body.adminSite #showIssue{background:var(--green);color:var(--base)}
 #resumeVoice small,#voiceDock #resumeVoice #dockStatus,#micState{display:block;color:#d4dce6;font-size:13px;font-weight:550;white-space:nowrap}
 #resumeVoice small:first-child{color:#7eeefa;font-size:12px}
 #dash #voiceDock #dockStatus.transmitting,#micState.transmitting{color:#66efbf}
-#dash #controls button.on{background:#64ebbd;color:#081d15}
+
 #dash #voiceDock #controls #leave,#dash #call #controls #leave{margin-inline-start:10px}
 #dash #voiceTitle,#dash #resumeVoice bdi{direction:inherit;text-align:start}
 #dash #voiceHeading{gap:8px}
@@ -496,7 +500,7 @@ body.adminSite #showIssue{background:var(--green);color:var(--base)}
 /* Match the UI edge while preserving each string's reading direction. */
 :root{--text-edge:left}
 html[dir=rtl]{--text-edge:right}
-#dash :is(.person .pfName,.nameStack bdi,.user .pfName,.user small,.pfContent h2.pfName,.voiceMember bdi,#threadList b,#threadList small,#groupList b,#highlights bdi),#searchHits :is(bdi,small){text-align:var(--text-edge)}
+#dash :is(.person .pfName,.nameStack bdi,.user .pfName,.user small,.voiceMember bdi,#threadList b,#threadList small,#groupList b,#highlights bdi),#searchHits :is(bdi,small){text-align:var(--text-edge)}
 #threadList small[data-preview]:before{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
 #threadList time{flex:none}
 #searchHits button>span:last-child,#threadList button>div:not(.avatar){grid-template-columns:minmax(0,1fr)}
@@ -582,13 +586,8 @@ html[dir=rtl]{--text-edge:right}
  #dash:not(.fullCall,.shortView) #channel #call #controls{column-gap:6px}
 }
 
-/* Solid glyphs stay bright on dark surfaces. Light actions use their ink. */
-body .ico{color:#fff;fill:currentColor}
-body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave,#sendMsg,#submit,#addRole,.selected,[aria-current],[aria-pressed=true])>.ico,
-#dash #mobileNav button[aria-current] .ico,#dash #deskDock button.active .ico,
-#dash #controls button:is(.on,#leave) .ico,#dash #groupNav .voiceLink.active .ico{color:inherit}
-#dash #channel>.line #callFriend .ico,#dash #channel>.line #fullCall .ico{color:#fff}
-#dash #channel>.line #callBusy .ico{color:var(--sub)}
+/* A uniform fill for the symbol sheet. Backgrounds carry interaction state. */
+svg.ico{color:white!important;fill:currentColor;opacity:.9}
 #dash #chat.privateMasked,#channel.folded #shareGuard,.screenLive #floatFeed{display:none!important}
 .screenLive #threadList small[data-preview]:before{content:'••••••'}
 .screenLive #searchHits button[data-kind=messages] small{visibility:hidden}
@@ -600,7 +599,7 @@ body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave
 #switchHint,#pickerWarning{color:#77f0c3}
 #groupPanel .memberRow>div :is(b,small){text-align:var(--text-edge)}
 #groupPanel .memberRow>div small{direction:ltr}
-#groupPanel .memberRow{gap:8px;padding-block:12px}
+#groupPanel .memberRow{gap:12px;padding-block:12px}
 #groupPanel .topicForm .primary:disabled,#panel .row button:disabled{background:var(--raised);color:var(--sub);cursor:default}
 #badgeHelp{grid-column:1/-1}
 #panel .row>div:last-child{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -625,25 +624,23 @@ body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave
 @media(max-width:800px){#personList .voiceRoster .person .pinCamera{width:44px;min-height:44px}}
 
 /* Profile and voice bookend the centered desktop navigation in both locales. */
-#dash .profile #myProfile{display:flex;align-items:center;justify-content:flex-start;flex:1;min-width:0;width:100%;height:100%;margin:0;gap:12px;padding:4px 10px;color:var(--paper);font-size:15px;text-align:start;border-radius:32px}
-#dash #myProfile .chipText{min-width:0;line-height:1.45}
+#dash .profile #myProfile{display:flex;align-items:center;justify-content:flex-start;flex:1;min-width:0;width:100%;height:100%;margin:0;gap:14px;padding:8px 14px;color:var(--paper);font-size:15px;text-align:start;border-radius:32px}
+#dash #myProfile .chipText{min-width:0;line-height:1.35;display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}
 #dash #myProfile #initial{flex:0 0 40px;height:40px;width:40px}
 #dash #myProfile #username,#dash #myProfile #rank{text-align:var(--text-edge);max-width:100%}
-#dash #myProfile #rank{color:var(--sub);font-size:12px;line-height:1.5;margin:0}
+#dash #myProfile #rank{color:var(--sub);font-size:12px;line-height:1.3;margin:0}
 #dash #myProfile:hover{background:var(--hover)}
 /* Zero-size label text must not create a second grid row under the glyph. */
 #dash :is(#callIsland,#controls) button{display:inline-flex;align-items:center;justify-content:center}
 #callIsland button{position:relative;min-width:46px;height:46px;padding:0;gap:0;font-size:0;background:#282f3e;color:white}
-#callIsland #mic.on{background:#64ebbd;color:#081d15}
+#callIsland #mic.on,#dash #controls button.on,#dash #controls #talk.holding{background:#14634f;color:white;box-shadow:inset 0 0 0 1px #49c9a0}
 #callIsland button:hover{filter:brightness(1.16)}
 #callIsland button:focus-visible,#deskDock button:focus-visible{outline-offset:0}
-#callIsland #leave{margin-left:6px;background:#ff526e;color:#190610}
-#dash #callIsland .ico,#dash #controls .ico{width:22px;height:22px}
+#callIsland #leave{margin-left:6px}
+#callIsland #leave,#dash #controls button#leave{background:#cc3452;color:white}
+#dash #callIsland .ico,#dash #controls .ico{width:24px;height:24px}
 #dash #deafen{position:relative}
-#dash #deafen.silenced{background:#ffe0e4;color:#721b34}
-#dash #deafen.silenced:before{z-index:1;pointer-events:none}
-#deafen.silenced:before{content:'';position:absolute;top:50%;left:50%;width:26px;height:2px;transform:translate(-50%,-50%) rotate(46deg);background:currentColor;border-radius:2px;box-shadow:0 0 0 1.5px #ffe0e4}
-#dash #deafen.silenced .ico{color:inherit}
+#dash #deafen.silenced{background:#713244;box-shadow:inset 0 0 0 1px #ea8398}
 #dash #mic:disabled{opacity:.55}
 @media(prefers-reduced-motion:no-preference){
  #islands #callIsland:not([hidden]){animation:dockIn var(--island-motion),dockReveal 230ms ease-out 65ms backwards}
@@ -651,7 +648,7 @@ body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave
 @keyframes dockIn{from{translate:var(--pair-offset)}to{translate:0}}
 @keyframes dockReveal{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
 @media(min-width:801px) and (max-width:1270px){
- #deskDock button{padding-inline:13px;font-size:13px;gap:6px}
+ #deskDock button{padding-inline:13px;font-size:13px;gap:7px}
 }
 @media(min-width:801px) and (max-width:1070px){
  #deskDock button:not(.active){font-size:0;gap:0;width:46px;padding:0}
@@ -694,4 +691,62 @@ body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave
  #pfFields #nameGallery .pfName{font-size:17px}
  #pfFields #nameGallery .ico{inset-inline-end:5px}
  #pfFields #pfNames .pfColor{gap:5px}
+}
+
+/* White filled symbols need a darker surface than solid lime. */
+body button:is(.primary,.accent):has(>.ico):not(#callFriend),
+body.adminSite #showIssue,#dash #threadList .empty button.primary,
+#groupPanel #addRole,#contacts .user button:first-of-type:has(>.ico){
+ background:var(--picked);color:var(--green);box-shadow:var(--picked-edge)
+}
+body button:is(.primary,.accent):has(>.ico):not(#callFriend):not(:disabled):hover,
+#dash #deskDock button.active:hover,#dash #mobileNav button[aria-current]:hover{background:#374e24;color:#dbff80}
+#dash #channel>.line #callFriend{color:var(--paper);background:transparent}
+#dash #channel>.line #callFriend:hover{background:var(--hover)}
+#dash #callIsland button:hover,#dash #controls button:hover{filter:brightness(1.09)}
+#dash #mobileNav button{gap:4px;padding-block:5px}
+#dash #mobileNav .ico{width:22px;height:22px}
+#dash #channel>.line button .ico,#dash #content>header button .ico{width:22px;height:22px}
+#dash #channel>.line button,#dash #content>header button{padding-inline:0}
+#dash #controls,#dash #callIsland{align-items:center}
+#dash .voiceRoster .person{gap:8px}
+#dash .voiceRoster .person>.ico{width:18px;height:18px}
+#dash #personList .person>div:nth-child(2){line-height:1.45}
+#dash #personList .person small{margin-top:3px}
+#dash #groupNav .voiceMember .avatar{width:28px;height:28px}
+#dash #dms button,#dash #highlights button{gap:14px}
+#dash #dms .nameStack,#dash #myProfile .chipText{overflow:hidden}
+#dash .roomIcon,#dash .channelIcon,#channelMark{line-height:1.1;text-align:center}
+#dash .roomIcon.longMark,#dash .channelIcon.longMark,#channelMark.longMark,#rail #groupRail button.longMark{font-size:12px}
+#groupPanel .memberRow small{margin-top:3px}
+#groupPanel .memberRow>button,#groupPanel .topicForm button:not(.primary),.pfHead .pfIcon,#profileView>.pfClose,.pfBanner .pfChange{min-height:40px;min-width:40px;padding:0}
+#settings .prefRow{gap:14px}
+#settings .prefRow .ico{width:22px;height:22px}
+#dash #channel #call #tiles.pairFocus>.tile:not(.leading)>.avatar{
+ width:clamp(24px,19cqh,44px);height:clamp(24px,19cqh,44px)
+}
+.avatar{container-type:inline-size}
+.avatar>.monogram{
+ display:block;position:absolute;inset:0;text-align:center;align-content:center;
+ white-space:nowrap;line-height:1;font-size:inherit;font-weight:650;letter-spacing:normal;
+ pointer-events:none;font-family:Outfit27,Yekan27,IRANYekanX,Vazir,sans-serif
+}
+@supports(font-size:1cqi){
+ .avatar>.monogram{font-size:40cqi}
+ .avatar>.monogram.pictograph{font-size:44cqi}
+}
+.avatar>.monogram:dir(rtl){font-family:Yekan27,IRANYekanX,Vazir,Outfit27,sans-serif}
+.avatar:is(.online,.offline):after,#dash #initial:after{width:10px;height:10px;bottom:-1px;right:-1px;border-width:2px}
+#dash #personList .avatar:after{width:9px;height:9px;bottom:-1px;right:-1px}
+.pfCard .pfLarge:after{width:18px;height:18px;border-width:3px;bottom:1px;right:1px}
+@media(max-width:800px){
+ #groupPanel .memberRow{gap:8px}
+ #groupPanel .memberRow>button,#groupPanel .topicForm button:not(.primary),.pfHead .pfIcon,#profileView>.pfClose,.pfBanner .pfChange{min-height:44px;min-width:44px}
+ #dash #personList .voiceRoster .person{gap:6px}
+ #dash #voiceDock #controls{gap:5px}
+ #dash #channel #call #controls{gap:6px}
+}
+@media(max-width:359px){
+ #dash #channel #call #controls,#dash #voiceDock #controls{column-gap:4px}
+ #groupPanel .memberRow{gap:6px}
 }

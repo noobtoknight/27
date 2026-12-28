@@ -34,30 +34,31 @@ img,svg{-webkit-user-drag:none}
 #profileView>.pfClose,.pfChange{position:absolute;left:12px;top:12px;z-index:3;backdrop-filter:blur(8px)}
 .pfCard{background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 33%,#171820),color-mix(in srgb,var(--tint) 10%,#141419));overflow:hidden}
 .pfBanner{aspect-ratio:5/2;position:relative;overflow:hidden;background-position:center;background-size:cover}
-.pfContent{padding:0 19px 18px}
-.pfIntro{justify-content:space-between;margin-bottom:8px}
-.pfLarge{width:82px;height:82px;box-shadow:0 0 0 6px #22212e;font-size:32px;margin-top:-38px;margin-right:2px}
+.pfContent{padding:0 22px 22px}
+.pfIntro{justify-content:space-between;margin-bottom:14px;gap:14px}
+.pfLarge{width:82px;height:82px;box-shadow:0 0 0 6px #22212e;font-size:32px;margin-top:-38px;margin-inline-start:4px}
 .pfLarge:after{content:'';position:absolute;bottom:0;right:0;background:#5ed99f;border-radius:50%;height:15px;width:15px;border:4px solid #252631}
-.pfLarge .pfChange{left:-8px;top:auto;bottom:-7px;background:#41434e;min-height:30px;width:30px}
-.pfLarge .ico{width:17px}
-.pfBadge,.pfTags span{border-radius:7px;background:#ffffff13;padding:3px 9px;font-size:12px}
-.pfBadge{color:#fff;margin-top:8px}
-.pfBadge .ico{color:var(--ink2);width:16px}
+.pfLarge .pfChange{inset:auto;inset-inline-start:calc(100% + 17px);bottom:0;background:#303846;min-height:44px;width:44px}
+.pfLarge .ico{width:20px;height:20px}
+.pfBadge,.pfTags span{border-radius:10px;background:#ffffff13;padding:5px 10px;font-size:12px}
+.pfBadge{color:#fff;margin-top:8px;gap:7px;line-height:1.4}
+.pfBadge .ico{width:16px;height:16px}
 .pfContent h2{font-size:22px;line-height:1.55;text-align:start;font-weight:800}
-.pfByline{flex-wrap:wrap;font-size:13px;color:#e3e3ed;overflow-wrap:anywhere}
-.pfByline button{background:none;color:var(--ink);padding:0;min-height:30px;gap:5px}
+.pfByline{flex-wrap:wrap;margin-top:3px;column-gap:10px;row-gap:4px;font-size:13px;color:#e3e3ed;overflow-wrap:anywhere}
+.pfByline button{background:none;color:var(--ink);padding:0;min-height:32px;gap:8px}
 .pfByline button:hover{text-decoration:underline}
-.pfByline span:before{content:'·';margin-left:8px}
+.pfByline span:before{content:'·';margin-inline-end:10px}
 .pfByline .ico,.pfSince .ico,.pfDescription a .ico{width:15px;height:15px}
-.pfStatus{background:#12131c66;border-radius:10px;padding:7px 12px;margin:9px 0}
+.pfStatus{background:#12131c66;border-radius:10px;padding:10px 14px;margin:12px 0}
 .pfStatus p,.pfBio{color:#f5f4fc;white-space:pre-wrap;overflow-wrap:anywhere}
-.pfDescription{border-top:1px solid var(--edge);margin-top:11px;padding-top:12px;display:grid;gap:7px}
-.pfTags{display:flex;gap:5px;flex-wrap:wrap}
-.pfDescription a,.pfSince{display:flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;width:fit-content}
+.pfDescription{border-top:1px solid var(--edge);margin-top:16px;padding-top:16px;display:grid;gap:10px}
+.pfTags{display:flex;gap:8px;flex-wrap:wrap}
+.pfDescription a,.pfSince{display:flex;align-items:center;gap:8px;max-width:100%;overflow-wrap:anywhere;width:fit-content}
 .pfDescription a{color:var(--ink);font-size:13px}
 .pfSince{margin-top:4px;color:#d4d5e0}
-#viewExtra{padding:14px 17px}
-.pfActions button{flex:1;min-height:43px;padding:6px 9px;white-space:nowrap;font-size:13px}
+#viewExtra{padding:16px 20px}
+.pfActions{gap:10px;flex-wrap:wrap}
+.pfActions button{flex:1;min-height:44px;padding:8px 12px;white-space:nowrap;font-size:13px}
 .pfActions .primary{flex:auto}
 .pfActions button .ico{width:17px}
 .pfSwap{background:transparent;color:var(--link);width:100%;margin-top:8px}
@@ -116,13 +117,15 @@ dialog textarea{display:block;color:white;font:inherit;width:100%;margin-top:6px
  #pfPreview{padding:12px 16px}
  .pfHead,.pfFooter{padding:9px 14px}
  #previewCard .pfLarge{width:62px;height:62px;font-size:24px;margin-top:-30px}
- #previewCard .pfContent{padding:0 14px 8px}
- #previewCard .pfIntro{margin-bottom:2px}
+ #previewCard .pfContent{padding:0 18px 14px}
+ #previewCard .pfIntro{margin-bottom:10px}
  #previewCard .pfDescription:has(>.pfSince:only-child){display:none}
  #pfTabs{padding:7px 0}
  #pfTabs button,#pfEmojis button,.pfIcon,.pfChoices button{min-height:42px}
  .pfIcon{width:42px}
- .pfActions button{font-size:12px;padding:6px 4px;gap:5px}
+ .pfActions button{font-size:12px;padding:8px;gap:6px}
+ .pfContent{padding-inline:18px}
+ #viewExtra{padding:14px 16px}
  .pfPair select,.pfPair button{font-size:13px}
  .pfFooter{padding-bottom:max(12px,env(safe-area-inset-bottom));gap:6px;flex-wrap:wrap}
  #pfError:not(:empty){flex-basis:100%}

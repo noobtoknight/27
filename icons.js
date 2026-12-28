@@ -71,7 +71,7 @@ function symbol(id,emoji=false){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use')
  svg.setAttribute('class',emoji?'emoji':'ico')
  svg.setAttribute('aria-hidden','true')
- use.setAttribute('href',(emoji?'/twemoji.svg#':'/phosphor-3.svg#')+id)
+ use.setAttribute('href',(emoji?'/twemoji.svg#':'/rounded.svg#')+id)
  svg.append(use);return svg
 }
 function decorate(el,id){
