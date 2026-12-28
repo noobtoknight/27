@@ -81,8 +81,9 @@ function paintSelf(){
  const p=identity(me.name)
  styleName($('username'),p).textContent=p.display
  $('rank').textContent='@'+p.handle
- const av=profileLink(avatar(me.name),me.name);av.id='initial';$('initial').replaceWith(av)
- profileLink($('username').parentElement,me.name)
+ const av=avatar(me.name);av.id='initial';$('initial').replaceWith(av)
+ $('myProfile').title=tr('پروفایل ')+p.display+' @'+p.handle
+ $('myProfile').setAttribute('aria-label',$('myProfile').title)
  if($('settings').open)accountProfile()
  if(location.hash.startsWith('#u/')){
   const handle=location.hash.slice(3)
@@ -134,7 +135,7 @@ function openProfile(name,scope='',edit=false){
  drawer(false);closeEmoji()
  send('getProfile',{name,scope,edit})
 }
-$('myProfile').onclick=()=>openProfile(me.name)
+$('myProfileMenu').onclick=$('myProfile').onclick=()=>openProfile(me.name)
 $('profileSettings').onclick=$('editMe').onclick=()=>openProfile(me.name,'',true)
 $('findUser').onclick=()=>studio.search()
 window.addEventListener('hashchange',()=>{if(me)paintSelf()})
@@ -220,7 +221,7 @@ function showProfile(p,scope){
   const b=pfAction(title,icon,fn,bit);actions.append(b);return b
  }
  if(mine){
-  act(scope?tr('ویرایش در این اتاق'):tr('ویرایش پروفایل'),'user-round-cog',()=>openProfile(me.name,scope,true)).className='primary'
+  act(scope?tr('ویرایش در این اتاق'):tr('ویرایش پروفایل'),'edit',()=>openProfile(me.name,scope,true)).className='primary'
  }else{
   const f=me.friends.find(x=>x.name===p.name)
   const friend=action=>{send('friend',{action,name:p.name});close()}
@@ -238,7 +239,7 @@ function showProfile(p,scope){
   incomingCall.updateMute()
  }
  if(profileScope()&&(mine||people.some(x=>x.name===p.name))){
-  const swap=pfAction(scope?tr('دیدن پروفایل اصلی'):tr('پروفایل این اتاق'),'volume-2',()=>openProfile(p.name,scope?'':profileScope()))
+  const swap=pfAction(scope?tr('دیدن پروفایل اصلی'):tr('پروفایل این اتاق'),'user-switch',()=>openProfile(p.name,scope?'':profileScope()))
   swap.className='pfSwap';extra.append(swap)
  }
  if(!mine){
@@ -266,9 +267,17 @@ const pfLinks=Array.from({length:3},(_,i)=>{
  const link=node('input');link.type='url';link.dir='ltr';link.placeholder='https://';link.maxLength=240
  link.setAttribute('aria-label',tr('لینک ')+number(i+1));$('pfLinks').append(link);return link
 })
-const nameStyles={
- normal:'ساده',gradient:'دورنگ',glow:'درخشان',classic:'کلاسیک',mono:'ماشین تحریر',prism:'منشور',
- outline:'دورخط',offset:'دو لایه',marker:'ماژیک',chrome:'فلزی',line:'زیرخط',shadow:'سایه‌دار'
+const nameStyles={normal:'ساده',gradient:'دورنگ',glow:'هاله',marker:'هایلایت'}
+const inkPairs=[
+ ['Lilac','یاسی','#f3eaff','#ae92ff'],['Lagoon','فیروزه‌ای','#86ffe2','#73b4ff'],
+ ['Peach','هلویی','#ffe2a6','#ff89b4'],['Lime','لیمویی','#e8ff95','#66efbf'],
+ ['Orchid','ارکیده','#ffa6ef','#a392ff'],['Ice','یخی','#f1f7ff','#8fdcff']
+]
+for(const [en,fa,a,b] of inkPairs){
+ const chip=btn('',()=>{$('pfInk').value=a;$('pfInk2').value=b;updatePreview()})
+ chip.title=uiLanguage==='fa'?fa:en;chip.setAttribute('aria-label',chip.title)
+ chip.dataset.pair=a+b;chip.style.setProperty('--a',a);chip.style.setProperty('--b',b)
+ $('inkPairs').append(chip)
 }
 let bannerMode='solid'
 function setBannerMode(mode){
@@ -288,13 +297,19 @@ $('resetName').onclick=()=>{
  for(const [key,value] of Object.entries({Font:'normal',Ink:'#edeaff',Ink2:'#8fdcff',Weight:'700',Size:'medium',Angle:'110'}))$('pf'+key).value=value
  updatePreview()
 }
-for(const [id,label] of Object.entries(nameStyles)){
- const button=btn('',()=>{$('pfFont').value=id;updatePreview()})
- button.dataset.value=id
- button.setAttribute('aria-label',tr(label))
- const example=node('bdi',null,'pfName')
- button.append(example,node('small',tr(label)),symbol('check'))
- $('nameGallery').append(button)
+function buildNameGallery(current){
+ $('nameGallery').replaceChildren()
+ lastStyleSample=''
+ const styles={...nameStyles}
+ if(current&&!Object.hasOwn(styles,current))styles[current]='سبک قبلی من'
+ for(const [id,label] of Object.entries(styles)){
+  const button=btn('',()=>{$('pfFont').value=id;updatePreview()})
+  button.dataset.value=id
+  button.setAttribute('aria-label',tr(label))
+  const example=node('bdi',null,'pfName')
+  button.append(example,node('small',tr(label)),symbol('check'))
+  $('nameGallery').append(button)
+ }
 }
 let lastStyleSample=''
 function updateStyleTools(){
@@ -310,6 +325,11 @@ function updateStyleTools(){
  const signature=JSON.stringify([pfDraft.display,pfDraft.ink,pfDraft.ink2,pfDraft.weight,pfDraft.font,pfDraft.angle])
  if(lastStyleSample===signature)return
  lastStyleSample=signature
+ $('inkPairs').classList.toggle('single',$('pfInk2').closest('label').hidden)
+ for(const chip of $('inkPairs').children){
+  const active=$('inkPairs').classList.contains('single')?chip.dataset.pair.startsWith(pfDraft.ink):chip.dataset.pair===pfDraft.ink+pfDraft.ink2
+  chip.setAttribute('aria-pressed',String(active))
+ }
  for(const button of $('nameGallery').children){
   const style=button.dataset.value
   button.setAttribute('aria-pressed',String(style===pfDraft.font))
@@ -404,7 +424,7 @@ function editProfile(p,scope){
  $('pfMinutes').firstElementChild.hidden=!p.until
  $('resetRoomProfile').hidden=!scope||!p.custom
  $('pfSave').disabled=false
- selectTab('pfBasic');recentPhotos();updatePreview()
+ buildNameGallery(p.font);selectTab('pfBasic');recentPhotos();updatePreview()
  $('profileEdit').showModal();$('pfBody').scrollTop=0
 }
 $('profileForm').oninput=updatePreview

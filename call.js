@@ -38,6 +38,7 @@ function setFull(on){
  if(on)previousView={chat:$('chat').hidden,people:!$('people').hidden}
  focusCall=on
  $('dash').classList.toggle('fullCall',on)
+ studio.placeAudio()
  membersOpen(!on&&previousView.people)
  if(on){
   $('channel').querySelector('.line').append($('togglePeople'))

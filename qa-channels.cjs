@@ -64,7 +64,7 @@ async function main(){
   await c.setViewportSize({width:w,height:780})
   await c.fill('#pfDisplay','A long display name for a small screen')
   await c.tap('[data-tab=pfNames]')
-  await c.tap('#nameGallery [data-value=prism]')
+  await c.tap('#nameGallery [data-value=glow]')
   await c.evaluate(()=>$('pfBody').scrollTop=0)
   await shot(c,'names-'+w)
   assert(await c.evaluate(()=>['pfBody','pfFields','pfTabs','pfNames','nameGallery'].every(id=>$(id).scrollWidth<=$(id).clientWidth+1)))

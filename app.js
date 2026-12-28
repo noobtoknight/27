@@ -258,7 +258,7 @@ function directory(){
    if(room.gid&&canEject(f)){
     const eject=btn('',()=>ejectFromCall(f))
     eject.className='disconnectMember'
-    toolIcon(eject,(uiLanguage==='fa'?'خارج کردن از تماس':'Disconnect from call')+' · '+displayName(f.name,true),'phone-off')
+    toolIcon(eject,(uiLanguage==='fa'?'خارج کردن از تماس':'Disconnect from call')+' · '+displayName(f.name,true),'remove-user')
     item.lastElementChild.replaceWith(eject)
    }
    item.dataset.voice=f.name
@@ -458,7 +458,7 @@ function receive(m){
  case 'entered':
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   $('create').reset();$('enter').reset();previewInvite();incomingCall.stop()
-  if(room)mediaReset(!!m.keepMic)
+  if(room)mediaReset(!!m.keepMic,true)
   peerCard=null;room=m;dmName=m.private?m.title:null
   if(m.switched)paint()
   if(m.gid)community.voice(true)

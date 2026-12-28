@@ -82,6 +82,7 @@ async function main(){
  for(const [i,[n,t]] of [['sara','نیکا، تدوین نسخهٔ دوم فیلم تموم شد؟'],['nika','Yes! Just finished the last scene.'],['nika','I left the street sounds in this time.'],['sara','خوبه، این‌طوری حس شهر بیشتر می‌شه.'],['nika','Want to watch it together?'],['sara','آره، چند دقیقه دیگه بهت زنگ می‌زنم ☕']].entries())msg('dm:nika:sara',n,t,15-i*2)
  for(const n of names.slice(0,2))for(const [i,t] of ['I’ll bring headphones.','فیلم رو کجا ببینیم؟','That was fun!','See you tomorrow.'].entries())msg('dm:'+ [n,names[i+2]].sort().join(':'),names[i+2],t,38+25*i)
  b=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--no-proxy-server']})
+ if(process.argv.includes('--islands'))return checkIslands()
  if(process.argv.includes('--ux'))return checkUX(code)
  const a=await login('nika'),c=await login('sara',true),d=await login('arvin'),e=await login('raya')
  for(const [p,title] of [[d,'Photo walk'],[e,'کافه شبانه']]){
@@ -142,7 +143,8 @@ async function main(){
  await d.waitForSelector('#highlights button:has-text("Studio 27")')
  await d.click('#groupsBtn');await d.locator('#groupList button').first().click();await d.click('.voiceLink')
  await a.waitForFunction(()=>document.querySelector('#dockStatus').textContent.includes('3 people'))
- await a.focus('#resumeVoice');await a.keyboard.press('Tab');assert(await a.isVisible('#mic:focus'))
+ await a.focus('#mic');await a.keyboard.press('Tab');assert(await a.isVisible('#deafen:focus'))
+ await a.keyboard.press('Shift+Tab');assert(await a.isVisible('#mic:focus'))
  await a.keyboard.press('Space');await a.waitForSelector('#mic:not(.on)')
  assert.match(await a.getAttribute('#mic','aria-label'),/Mic off.*Lounge/)
  assert.match(await a.textContent('#callAnnouncement'),/3 people · Mic off/)
@@ -164,7 +166,9 @@ async function main(){
  await hit('#openDevices');await both('14-devices','#devices');await hit('#devices .cancel')
  await hit('#editMe');await both('15-profile','#pfDisplay')
  assert(await c.isHidden('#pfPreview'));await c.tap('#previewToggle');await c.waitForSelector('#pfPreview')
- await hit('[data-tab=pfNames]');await both('16-name','#nameGallery')
+ await hit('[data-tab=pfNames]');await hit('#nameGallery [data-value=gradient]')
+ await hit('#inkPairs button:nth-child(5)','#inkPairs button:nth-child(2)')
+ await both('16-name','#nameGallery')
  const admin=await login('admin27',false,true);await shot(admin,'17-admin','#list .row')
  await admin.setViewportSize({width:390,height:844});await shot(admin,'17-admin','#list .row')
  assert.equal(await admin.textContent('#exit'),'Sign out')
@@ -182,6 +186,70 @@ async function main(){
  await checkCorners(a);await checkCorners(c)
  assert.deepEqual(errors,[])
  assert.deepEqual(metrics.filter(m=>m.overflow.length).map(m=>m.file),[])
+}
+async function checkIslands(){
+ run("UPDATE profiles SET data=json_set(data,'$.font','prism') WHERE name='nika'")
+ const a=await login('nika'),c=await login('sara',true)
+ const enter=async p=>{
+  await p.click('#groupRail button:first-child')
+  await p.locator('.voiceLink').first().click();await p.waitForSelector('#call')
+ }
+ await a.click('#myProfile');await a.click('#viewExtra .pfActions .primary');await a.click('[data-tab=pfNames]')
+ assert.equal(await a.locator('#nameGallery button').count(),5)
+ assert.equal(await a.getAttribute('#nameGallery [aria-pressed=true]','data-value'),'prism')
+ await a.click('#pfSave');await a.waitForSelector('#profileView')
+ assert.equal(await a.getAttribute('#viewCard h2','data-font'),'prism')
+ await a.keyboard.press('Escape')
+ for(const p of [a,c]){
+  await p.setViewportSize({width:1366,height:840})
+  await p.waitForSelector('#islands #myProfile')
+  assert(await p.isHidden('#callIsland'))
+  await enter(p)
+ }
+ await a.waitForSelector('.tile:nth-child(2)')
+ await c.click('#mic');await a.click('#mic')
+ await a.waitForFunction(()=>local.audio?.enabled&&peers.get('sara')?.stream.getAudioTracks().length===1)
+ await a.click('#deafen')
+ await a.waitForFunction(()=>!local.audio.enabled&&tiles.get('sara').querySelector('video').muted)
+ await c.waitForFunction(()=>people.find(x=>x.name==='nika')?.audio===false)
+ await a.click('#deskInbox');await a.waitForSelector('#voiceDock')
+ await shot(a,'22-deafen','#deafen.silenced')
+ assert(await a.isDisabled('#mic'))
+ await a.click('#deafen')
+ assert(await a.evaluate(()=>local.audio.enabled&&!tiles.get('sara').querySelector('video').muted&&tiles.get('nika').querySelector('video').muted))
+ await a.click('#mic');await a.waitForFunction(()=>!local.audio)
+ await a.click('#deafen');await a.click('#deafen');assert(await a.evaluate(()=>!local.audio))
+ await a.click('#resumeVoice')
+ for(const p of [a,c]){
+  await p.evaluate(()=>{$('panelOpen').hidden=false})
+  for(const w of [801,881,960,1071,1190,1271,1366,1440,1920]){
+   await p.setViewportSize({width:w,height:820});await wait(100)
+   const pos=await p.evaluate(()=>{
+    const rect=id=>$(id).getBoundingClientRect()
+    const l=rect('myProfile'),m=rect('deskDock'),r=rect('callIsland')
+    return [l.left,l.right,m.left,m.right,r.left,r.right,innerWidth]
+   })
+   const [l,x,m,y,r,z,width]=pos
+   assert(l>=0&&x+6<=m&&y+6<=r&&z<=width&&Math.abs(m+y-width)<2,JSON.stringify(pos))
+  }
+  await p.evaluate(()=>{$('panelOpen').hidden=true})
+ }
+ await a.setViewportSize({width:1440,height:900})
+ await c.setViewportSize({width:390,height:844});await c.waitForSelector('#controls #deafen')
+ await c.tap('#deafen');assert(await c.isVisible('#deafen.silenced'))
+ await shot(c,'22-deafen','#deafen.silenced')
+ await c.tap('#fullCall');await c.waitForSelector('.fullCall #controls #deafen')
+ await c.tap('#deafen');assert(await c.evaluate(()=>local.audio.enabled))
+ await c.tap('#fullCall')
+ await a.click('#deafen')
+ await a.click('#addVoice');await a.fill('#groupTitle','Quiet');await a.click('#submitGroup')
+ await a.waitForFunction(()=>room?.title==='Quiet')
+ assert(await a.evaluate(()=>deafened&&!local.audio?.enabled))
+ await a.click('#leave');await a.waitForSelector('#callIsland',{state:'hidden'})
+ await a.locator('.voiceLink').first().click();await a.waitForSelector('#callIsland')
+ assert(await a.evaluate(()=>!deafened))
+ assert.deepEqual(errors,[])
+ console.log('Islands in both directions, profile compatibility, deafen/restore, muted mic, full screen and switching OK')
 }
 async function checkUX(code){
  run("INSERT INTO channel_grants VALUES(?,?,?)","g:0","arvin","role:cut")

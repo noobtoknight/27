@@ -133,7 +133,7 @@ dialog textarea{display:block;color:white;font:inherit;width:100%;margin-top:6px
 
 /* Display names inherit only the options chosen in the name editor. */
 .pfName[data-font]{color:var(--first);font-weight:var(--weight)!important;overflow-wrap:anywhere;max-width:100%}
-.pfName[data-font=glow]{text-shadow:0 0 .45em var(--second),0 0 .86em color-mix(in srgb,var(--second) 65%,transparent)}
+.pfName[data-font=glow]{text-shadow:0 0 .44em color-mix(in srgb,var(--second) 77%,transparent)}
 .pfName[data-font=classic]{font:italic 1em/1.55 Georgia,Yekan27,Vazir,serif}
 @font-face{font-family:Type27;src:local("Consolas"),local("Menlo"),local("Courier New");unicode-range:U+0000-024F}
 .pfName[data-font=mono]{font-family:Type27,Vazir,Yekan27,sans-serif;font-variant-numeric:tabular-nums;text-decoration:underline dotted var(--first) .06em;text-underline-offset:.18em}
@@ -141,8 +141,8 @@ dialog textarea{display:block;color:white;font:inherit;width:100%;margin-top:6px
 .pfName[data-font=offset]{text-shadow:1.6px 1.5px 0 color-mix(in srgb,var(--second) 62%,#242532),3px 3px 0 #111225}
 .pfName[data-font=shadow]{text-shadow:0 2px 0 #14151b,0 3px .38em var(--second)}
 .pfName[data-font=line]{text-decoration:underline;text-decoration-color:var(--second);text-decoration-thickness:.105em;text-underline-offset:.18em}
-.pfName[data-font=marker]{background:linear-gradient(transparent 53%,color-mix(in srgb,var(--second) 30%,transparent) 53% 86%,transparent 86%);width:fit-content}
-.pfName[data-font=gradient]{--fill:linear-gradient(var(--angle),var(--first),var(--second))}
+.pfName[data-font=marker]{background:linear-gradient(transparent 57%,color-mix(in srgb,var(--second) 25%,transparent) 57% 86%,transparent 86%);width:fit-content}
+.pfName[data-font=gradient]{--fill:linear-gradient(var(--angle),var(--first) 12%,var(--second) 88%)}
 .pfName[data-font=prism]{--fill:linear-gradient(var(--angle),var(--second),var(--first) 30%,white 48%,var(--first) 63%,var(--second))}
 .pfName[data-font=chrome]{--fill:linear-gradient(var(--angle),var(--second) 8%,#fff 42%,var(--first) 46%,var(--second) 52%,#fff 84%)}
 @supports (background-clip:text){

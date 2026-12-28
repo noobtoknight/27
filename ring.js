@@ -29,7 +29,7 @@ const incomingCall=(()=>{
   button.textContent=off?tr('لغو بی‌صدا'):tr('بی‌صدا')
   button.title=off?tr('فعال کردن اعلان‌های این کاربر'):tr('قطع اعلان پیام و صدای تماس این کاربر')
   button.setAttribute('aria-pressed',String(off))
-  decorate(button,off?'volume-2':'volume-x')
+  decorate(button,off?'bell-on':'bell-off')
  }
  function configure(settings){
   prefs=settings

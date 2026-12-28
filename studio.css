@@ -62,7 +62,7 @@ body #gate .loginLinks>*{padding:0 5px}
 }
 @media(max-width:800px) and (max-height:650px){body #gate .welcomeArt{height:104px;justify-content:center}.welcomeArt>img:first-child{display:none}.welcomeArt .clubCat{bottom:-5%}body #gate #login #hint{display:none}body #gate{gap:12px}}
 /* Navigation */
-#topSpaces,#deskDock,#spaceStrip,#personal,#groupRail bdi{display:none}
+#islands,#topSpaces,#deskDock,#spaceStrip,#personal,#groupRail bdi{display:none}
 #profileSettings{color:var(--sub)}
 #connection{color:var(--green);white-space:nowrap;display:flex;align-items:center;gap:6px}
 #connection:before{margin:0}
@@ -92,19 +92,21 @@ body #gate .loginLinks>*{padding:0 5px}
  #topSpaces #rail button:hover,#topSpaces #rail #groupRail button:hover{background:var(--hover);color:white}
  #topSpaces #findUser{display:flex;justify-content:flex-start;gap:12px;border-radius:24px;background:var(--side);color:var(--sub);width:clamp(218px,22vw,375px);font-size:14px}
  #topSpaces #findUser span{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #topSpaces .profile{background:transparent;gap:10px;margin:0;padding:0;border:0;height:auto;min-width:0;max-width:200px}
- #topSpaces .profile #initial{width:42px;height:42px}
- #topSpaces .profile>div:nth-child(2){max-width:97px}
- #topSpaces .profile #profileSettings{display:none}
  #topSpaces #connection{order:1}
- #topSpaces .profile{order:2}
+ #myProfileMenu{display:none}
  #dash:not(.fullCall) .directory{display:none}
  #dash:not(.fullCall)[data-screen=channel] .directory{display:flex;grid-row:2;grid-column:1;width:clamp(212px,18vw,296px);margin-inline-end:14px;background:var(--side);border-radius:24px;overflow:hidden}
- #dash:not(.fullCall) #deskDock{grid-column:1/-1;grid-row:3;align-self:end;justify-self:center;display:flex;gap:3px;padding:6px;max-width:100%;background:var(--side);border:1px solid var(--edge);border-radius:38px;overflow:auto;scrollbar-width:none}
- #deskDock button{padding:9px clamp(13px,1.55vw,30px);white-space:nowrap;font-size:14px;min-height:47px;flex:none;background:none;color:#ccd4e0}
+ #dash:not(.fullCall) #islands{grid-area:3/1/4/-1;align-self:end;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-width:0;direction:ltr}
+ #islands>:is(.profile,#deskDock,#callIsland){display:flex;align-items:center;background:var(--side);border:1px solid var(--edge);border-radius:36px;padding:6px;min-height:60px;height:60px}
+ #islands .profile{grid-column:1;justify-self:end;width:clamp(168px,14vw,212px);margin:0;padding:0}
+ #islands #profileSettings{display:none}
+ #islands #deskDock{grid-column:2;gap:3px}
+ #islands #callIsland{grid-column:3;justify-self:start;gap:6px}
+ html[dir=rtl] #islands :is(.profile,#deskDock){direction:rtl}
+ #deskDock button{padding:9px clamp(13px,1.55vw,30px);white-space:nowrap;font-size:14px;min-height:46px;flex:none;background:none;color:#ccd4e0}
  #deskDock button:hover{background:var(--hover)}
  #deskDock button.active{background:var(--green);color:var(--ink)}
- #deskDock .ico{height:18px;width:18px}
+ #deskDock .ico{height:20px;width:20px}
  #dash .directory .brand{box-shadow:none;border-bottom:1px solid var(--edge);min-height:62px}
  #dash:not(.fullCall) #workspace{gap:14px}
  #dash:not(.fullCall) #people{border:0;border-radius:24px;padding:20px 16px;background:var(--side);width:clamp(222px,19vw,328px)}
@@ -112,12 +114,12 @@ body #gate .loginLinks>*{padding:0 5px}
  #dash[data-screen=channel] #people:has(#dmDetails:not([hidden])){padding:0}
 }
 @media(min-width:801px) and (max-width:1190px){
- #deskDock button{padding-inline:16px}
- #deskDock .ico{display:none}
- #topSpaces .profile>div:nth-child(2),#topSpaces #connection{display:none}
+ #deskDock button{padding-inline:12px;gap:6px}
+ #dash:not(.fullCall) #islands{gap:9px}
+ #topSpaces #connection{font-size:12px}
  #topSpaces #findUser{width:42px;padding:0;justify-content:center}
  #topSpaces #findUser span{display:none}
- #dash:not(.fullCall){grid-template-rows:50px minmax(0,1fr) 56px;row-gap:10px}
+ #dash:not(.fullCall){grid-template-rows:50px minmax(0,1fr) 60px;row-gap:10px}
 }
 @media(max-width:800px){
  #dash header{padding:4px 16px;gap:9px}
@@ -340,7 +342,7 @@ html[dir=rtl] #latency[data-quality=poor] span:after{content:' · ضعیف'}
 
 @media(orientation:landscape) and (min-width:801px) and (max-height:510px){
  #dash:not(.fullCall)[data-screen=channel]{padding:0;display:block}
- #dash:not(.fullCall)[data-screen=channel] :is(#topSpaces,#deskDock){display:none}
+ #dash:not(.fullCall)[data-screen=channel] :is(#topSpaces,#islands){display:none}
  #dash:not(.fullCall)[data-screen=channel] #content{height:100%}
  #dash:not(.fullCall)[data-screen=channel] #controls button:after{display:none}
 }
@@ -611,3 +613,71 @@ body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave
 #threadList .empty button.primary{display:inline-flex;justify-content:center;margin-top:12px;width:auto;background:var(--green);color:var(--ink);min-height:46px}
 #dash #lobby .actions #join.primary{min-height:48px}
 @media(max-width:800px){#personList .voiceRoster .person .pinCamera{width:44px;min-height:44px}}
+
+/* Profile and voice bookend the centered desktop navigation in both locales. */
+#dash .profile #myProfile{display:flex;align-items:center;justify-content:flex-start;flex:1;min-width:0;width:100%;height:100%;margin:0;gap:12px;padding:4px 10px;color:var(--paper);font-size:15px;text-align:start;border-radius:32px}
+#dash #myProfile .chipText{min-width:0;line-height:1.45}
+#dash #myProfile #initial{flex:0 0 40px;height:40px;width:40px}
+#dash #myProfile #username,#dash #myProfile #rank{text-align:var(--text-edge);max-width:100%}
+#dash #myProfile #rank{color:var(--sub);font-size:12px;line-height:1.5;margin:0}
+#dash #myProfile:hover{background:var(--hover)}
+#callIsland button{display:grid;place-items:center;position:relative;min-width:46px;height:46px;padding:0;gap:0;font-size:0;background:#282f3e;color:white}
+#callIsland #mic.on{background:#64ebbd;color:#081d15}
+#callIsland button:hover{filter:brightness(1.16)}
+#callIsland button:focus-visible,#deskDock button:focus-visible{outline-offset:0}
+#callIsland #leave{margin-left:6px;background:#ff526e;color:#190610}
+#dash #callIsland .ico,#dash #controls .ico{width:22px;height:22px}
+#dash #deafen{position:relative}
+#dash #deafen.silenced{background:#ffe0e4;color:#721b34}
+#dash #deafen.silenced:before{z-index:1;pointer-events:none}
+#deafen.silenced:before{content:'';position:absolute;top:50%;left:50%;width:26px;height:2px;transform:translate(-50%,-50%) rotate(46deg);background:currentColor;border-radius:2px;box-shadow:0 0 0 1.5px #ffe0e4}
+#dash #deafen.silenced .ico{color:inherit}
+#dash #mic:disabled{opacity:.55}
+#dash #callIsland:not([hidden]){animation:dockIn .16s ease-out}
+@keyframes dockIn{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){#dash #callIsland:not([hidden]){animation:none}}
+@media(min-width:801px) and (max-width:1270px){
+ #deskDock button{padding-inline:13px;font-size:13px;gap:6px}
+}
+@media(min-width:801px) and (max-width:1070px){
+ #deskDock button:not(.active){font-size:0;gap:0;width:46px;padding:0}
+ #deskDock button.active{padding-inline:12px;max-width:136px}
+}
+@media(min-width:801px) and (max-width:880px){
+ #deskDock button.active{font-size:0;width:46px;padding:0;gap:0}
+}
+@media(max-width:800px){
+ #dash #voiceDock #resumeVoice{flex-basis:90px}
+ #dash #voiceDock #controls{margin-inline-start:auto}
+ #dash #voiceDock #controls #leave,#dash #channel #call #controls #leave{margin-inline-start:5px}
+ #dash #voiceDock #controls{gap:4px}
+ #dash.fullCall #channel.folded #tiles.pairFocus~#controls{gap:5px}
+}
+@media(max-width:365px){
+ #dash #voiceDock #resumeVoice{flex-basis:75px}
+ #dash #voiceDock #controls{gap:3px}
+ #dash #voiceDock #controls button{width:44px;min-width:44px}
+}
+#inkPairs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:center}
+#inkPairs button{position:relative;display:grid;place-items:center;padding:0;background:none;min-height:44px}
+#inkPairs button:before{content:'';width:30px;height:30px;border-radius:50%;background:linear-gradient(130deg,var(--a) 10%,var(--b) 90%);outline:1px solid #ffffff24;outline-offset:3px}
+#inkPairs.single button:before{background:var(--a)}
+#inkPairs button:hover:before{outline-color:var(--sub)}
+#inkPairs button[aria-pressed=true]:before{outline:2px solid var(--green)}
+#pfFields #nameGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#pfFields #nameGallery button{background:var(--base);border:1px solid #323948;border-radius:16px;grid-template-rows:40px 20px;gap:1px;padding:8px 12px}
+#pfFields #nameGallery button:hover{background:var(--raised)}
+#pfFields #nameGallery button[aria-pressed=true]{border-color:var(--green);box-shadow:none;background:#1a2223}
+#pfFields #nameGallery button:last-child:nth-child(odd){grid-column:1/-1}
+#pfFields #nameGallery small{font-size:12px;color:#b9c3d3}
+#pfFields #nameGallery .ico{width:16px;height:16px;inset-block-start:auto;inset-block-end:9px;inset-inline-end:9px;color:var(--green)}
+#pfFields #nameGallery .pfName{font-size:20px;line-height:1.9;max-width:100%;padding-inline:6px}
+#pfFields #nameGallery .pfName[data-font=glow]{padding:0 10px}
+#pfFields #pfNames .pfColor{color:#d8dce6;font-size:13px}
+#pfFields #pfNames .pfPair:has(label[hidden]){grid-template-columns:1fr}
+@media(max-width:370px){
+ #pfFields #nameGallery button{padding-inline:6px}
+ #pfFields #nameGallery .pfName{font-size:17px}
+ #pfFields #nameGallery .ico{inset-inline-end:5px}
+ #pfFields #pfNames .pfColor{gap:5px}
+}

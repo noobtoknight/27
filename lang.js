@@ -1,4 +1,6 @@
 const english={
+ "هاله":"Halo","هایلایت":"Highlight","سبک قبلی من":"My previous style",
+ "قطع صدای تماس":"Deafen",
  "اختیارات من":"My permissions",
  "فقط مالک یا مدیر کانال می‌تواند دارندهٔ نقش را از کانال یا تماس خارج کند.":"Only the channel owner or a moderator can remove a role holder from the channel or call.",
  "نشان حساب فقط برای نمایش است. دسترسی هر کانال را نقش آن کانال تعیین می‌کند.":"Account badges are cosmetic. Channel roles determine access.",

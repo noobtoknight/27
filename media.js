@@ -1,12 +1,30 @@
 const peers=new Map(),local={},tiles=new Map()
 let people=[],recording,requesting=false
+// Deafen only changes this listener's playback and outgoing microphone.
+let deafened=false,resumeTrack=null
+function setDeafened(on){
+ if(!room||on===deafened)return
+ deafened=on
+ if(on){
+  resumeTrack=local.audio?.enabled&&!soundcheck.ptt()?local.audio:null
+  if(local.audio)soundcheck.input(local.audio)
+ }else{
+  if(resumeTrack&&resumeTrack===local.audio&&!soundcheck.ptt())resumeTrack.enabled=true
+  resumeTrack=null
+ }
+ for(const [name,tile] of tiles)tile.querySelector('video').muted=on||name===me.name
+ paint()
+}
 function paint(){
+ $('mic').disabled=deafened||micPending
+ $('deafen').disabled=micPending
+ $('deafen').classList.toggle('silenced',deafened)
  for(const [kind,id,label] of [['audio','mic',tr('میکروفون')],['video','cam',tr('وب‌کم')]]){
   const sharing=id==='cam'&&$('screenShare').classList.contains('on')
-  const on=!!local[kind]&&!sharing
+  const on=!!local[kind]&&!sharing&&!(kind==='audio'&&deafened)
   const cameraHint=uiLanguage==='fa'?'برای روشن کردن دوربین اشتراک را متوقف کن':'Stop sharing before turning on your camera'
   $(id).textContent=label+(on?tr(' روشن'):tr(' خاموش'))
-  $(id).title=sharing?cameraHint:on?(kind==='audio'?tr('بی‌صدا کردن'):tr('خاموش کردن دوربین')):(kind==='audio'?tr('روشن کردن میکروفون'):tr('روشن کردن دوربین'))
+  $(id).title=kind==='audio'&&deafened?(uiLanguage==='fa'?'اول صدای تماس را وصل کن':'Undeafen first'):sharing?cameraHint:on?(kind==='audio'?tr('بی‌صدا کردن'):tr('خاموش کردن دوربین')):(kind==='audio'?tr('روشن کردن میکروفون'):tr('روشن کردن دوربین'))
   $(id).setAttribute('aria-pressed',String(on));$(id).classList.toggle('on',on)
   decorate($(id),id==='mic'?(on?'mic':'mic-off'):(on?'video':'video-off'))
  }
@@ -14,13 +32,15 @@ function paint(){
   const v=tiles.get(me.name).querySelector('video')
   v.srcObject=new MediaStream(local.video?[local.video]:[]);v.className=local.video?'on':''
  }
- $('talk').hidden=!soundcheck.ptt()
+ $('talk').hidden=deafened||!soundcheck.ptt()
  if(room)send('media',{audio:!!local.audio?.enabled,video:!!local.video})
  speech.listen(local.audio)
  studio.voice()
 }
+let micPending=false
 async function toggle(kind,id,bit){
- if(!room||!can(bit))return
+ if(!room||!can(bit)||kind==='audio'&&(micPending||deafened&&!local.audio))return
+ if(kind==='audio'){micPending=true;$('deafen').disabled=true}
  const session=room
  if(kind==='audio'&&!local.audio)speech.prepare()
  $(id).disabled=true
@@ -34,7 +54,7 @@ async function toggle(kind,id,bit){
   }
   await Promise.all([...peers.values()].map(p=>p.senders[kind]?.replaceTrack(local[kind]||null)))
  }catch{local[kind]?.stop();delete local[kind];toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
- finally{$(id).disabled=false;paint()}
+ finally{if(kind==='audio')micPending=false;$(id).disabled=false;paint()}
 }
 function canEject(x){
  return !room.private&&x.name!==me.name&&x.rank!=='Admin'&&
@@ -55,7 +75,7 @@ function updateEject(tile,x){
 }
 function createTile(x){
  const t=node('div',null,'tile'),v=node('video')
- v.autoplay=true;v.playsInline=true;v.muted=x.name===me.name
+ v.autoplay=true;v.playsInline=true;v.muted=deafened||x.name===me.name
  v.onresize=()=>{
   if(v.videoWidth&&v.videoHeight)t.style.setProperty('--feed',v.videoWidth/v.videoHeight)
  }
@@ -95,7 +115,11 @@ function stopRecording(){
  if(recording?.state==='recording')recording.stop()
  recording=null;requesting=false;$('consent').hidden=true;$('yes').hidden=false
 }
-function mediaReset(keepMic=false){
+function mediaReset(keepMic=false,switching=false){
+ resumeTrack=null
+ if(!switching)deafened=false
+ $('deafen').classList.toggle('silenced',deafened)
+ $('mic').disabled=deafened||micPending
  soundcheck.resetCall()
  speech.stop()
  voicePing.stop()
@@ -200,6 +224,7 @@ async function capture(){
 }
 document.addEventListener('DOMContentLoaded',()=>{
  $('play').onclick=()=>{for(const t of tiles.values())t.querySelector('video').play().catch(()=>{});$('play').hidden=true}
+ $('deafen').onclick=()=>setDeafened(!deafened)
  $('mic').onclick=()=>toggle('audio','mic',1);$('cam').onclick=()=>toggle('video','cam',2)
  $('rec').onclick=()=>send('record');$('yes').onclick=()=>{send('yes');$('yes').hidden=true;$('question').textContent=tr('در انتظار رضایت دیگران')}
  $('no').onclick=()=>{stopRecording();send('stopRecord')}

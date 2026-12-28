@@ -71,7 +71,7 @@ function symbol(id,emoji=false){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use')
  svg.setAttribute('class',emoji?'emoji':'ico')
  svg.setAttribute('aria-hidden','true')
- use.setAttribute('href',(emoji?'/twemoji.svg#':'/phosphor.svg#')+id)
+ use.setAttribute('href',(emoji?'/twemoji.svg#':'/phosphor-2.svg#')+id)
  svg.append(use);return svg
 }
 function decorate(el,id){
@@ -100,7 +100,7 @@ function richMessage(body){
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const get=id=>document.getElementById(id)
- const icons={navRooms:'audio-lines',navFriends:'users',navInbox:'messages-square',navSettings:'settings',settingsOpen:'settings',prefsBack:'arrow-right',prefsClose:'x',privacyOpen:'shield-check',prefsLogout:'log-out',prefsAdmin:'user-round-cog',showIssue:'ticket',quickMake:'volume-2',quickJoin:'key-round',closeNav:'x',togglePeople:'users',home:'audio-lines',friendsBtn:'users',panelOpen:'shield-check',new:'circle-plus',join:'key-round',menu:'menu',leave:'phone-off',cam:'video-off',mic:'mic-off',share:'copy',back:'arrow-right',sendMsg:'send-horizontal',emojiBtn:'smile',rec:'circle-dot',callFriend:'video',panelClose:'arrow-right',play:'volume-2',refresh:'refresh-cw',exit:'log-out',copy:'copy',accept:'phone',reject:'phone-off',yes:'check',no:'x'}
+ const icons={navRooms:'house',navFriends:'friends',navInbox:'messages-square',navSettings:'settings',settingsOpen:'settings',prefsBack:'arrow-right',prefsClose:'x',privacyOpen:'shield-check',prefsLogout:'log-out',prefsAdmin:'admin',showIssue:'ticket',quickMake:'volume-2',quickJoin:'key-round',closeNav:'x',togglePeople:'users',home:'house',friendsBtn:'friends',panelOpen:'admin',new:'circle-plus',join:'key-round',menu:'menu',leave:'phone-off',cam:'video-off',mic:'mic-off',share:'copy',back:'arrow-right',sendMsg:'send-horizontal',emojiBtn:'smile',rec:'circle-dot',callFriend:'video',panelClose:'arrow-right',play:'volume-2',refresh:'refresh-cw',exit:'log-out',copy:'copy',accept:'phone',reject:'phone-off',yes:'check',no:'x'}
  for(const [id,n] of Object.entries(icons))decorate(get(id),n)
  for(const [selector,n] of Object.entries({'#issue button':'ticket','#request button':'user-plus','#auth button':'shield-check','[data-tab=users]':'users','[data-tab=invites]':'ticket','[data-tab=events]':'clock-3'}))decorate(document.querySelector(selector),n)
  if(!get('picker'))return

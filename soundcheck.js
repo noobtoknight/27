@@ -13,7 +13,7 @@ const soundcheck=(()=>{
  }
  function input(track){
   holding=false
-  track.enabled=!settings().ptt
+  track.enabled=!deafened&&!settings().ptt
   $('talk').classList.remove('holding')
  }
  async function route(el){
@@ -123,7 +123,7 @@ const soundcheck=(()=>{
   }catch{if(run===version){stop();$('deviceMessage').textContent=tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.')}}
  }
  function press(on){
-  if(!config.ptt||!local.audio)return
+  if(!config.ptt||!local.audio||deafened)return
   if(holding===on)return
   holding=on;local.audio.enabled=on;$('talk').classList.toggle('holding',on);studio.voice()
   if(room)send('media',{audio:on,video:!!local.video})

@@ -459,7 +459,7 @@ const community=(()=>{
    $('title').textContent='# '+t.title
    $('text').placeholder=tr('پیام در ')+'#'+t.title+'…'
   }
-  $('groupDrawer').textContent=g.title;decorate($('groupDrawer'),'hash')
+  $('groupDrawer').textContent=g.title;decorate($('groupDrawer'),'spaces')
   if($('voicePicker').open)voiceOptions()
   $('quickVoice').hidden=false
   if($('groupPanel').open)panel()
