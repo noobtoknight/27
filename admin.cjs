@@ -56,7 +56,7 @@ if(fs.existsSync(file('invites.txt'))){
 }
 const attempts=new Map()
 setInterval(()=>attempts.clear(),60000)
-function state(room){
+function state(room,eventLimit){
  const users=db.prepare('SELECT name,disabled,created,seen,rank,rights,handle,coalesce(json_extract(data,\'$.display\'),name) display FROM users JOIN profiles USING(name) WHERE rank!=\'Admin\' ORDER BY created DESC,name').all()
  for(const u of users)u.online=[...room].some(s=>s.name===u.name)
  const invites=db.prepare('SELECT rowid AS id,used,created,expires,label,suffix,quota,uses,rank,rights,sealed,code FROM invites ORDER BY rowid DESC').all()
@@ -65,11 +65,11 @@ function state(room){
   i.full=require('./accounts.cjs').reveal(i.sealed)
   delete i.code;delete i.sealed
  }
- return {users,invites,
- events:db.prepare('SELECT * FROM events ORDER BY rowid DESC LIMIT 25').all()}
+ const events=db.prepare('SELECT * FROM events ORDER BY rowid DESC LIMIT ?').all(eventLimit+1)
+ return {users,invites,events:events.slice(0,eventLimit),moreEvents:events.length>eventLimit}
 }
 module.exports=function admin(s,addr,room,timer,req){
- let ok=false,pending=false,idle,windowStart=Date.now(),count=0
+ let eventLimit=25,ok=false,pending=false,idle,windowStart=Date.now(),count=0
  s.on('close',()=>{clearTimeout(timer);clearTimeout(idle)})
  s.on('message',async(buf,binary)=>{
   if(s.readyState!==1)return
@@ -97,10 +97,12 @@ module.exports=function admin(s,addr,room,timer,req){
    else if(action==='create'&&valid&&Number.isInteger(hours)&&hours>=1&&hours<=8760&&Number.isInteger(quota)&&quota>=1&&quota<=1000&&typeof label==='string'){
     code=invite(hours,label.trim().slice(0,40),quota,rank);target='•••• '+code.slice(-4)
    }else if(action==='rights'&&valid&&typeof name==='string'){
-    db.prepare('UPDATE users SET rank=?,rights=? WHERE name=?').run(rank,rights,name)
-    sessions.revoke(name)
-    for(const p of room)if(p.name===name)p.close(4013)
-    target=name+' / '+rank
+    const updated=db.prepare('UPDATE users SET rank=?,rights=? WHERE name=? AND rank<>?').run(rank,rights,name,rank)
+    if(updated.changes){
+     sessions.revoke(name)
+     for(const p of room)if(p.name===name)p.close(4013)
+     target=name+' / '+rank
+    }
    }else if(action==='revoke'&&Number.isSafeInteger(id)){
     if(db.prepare('UPDATE invites SET used=2 WHERE rowid=? AND used=0').run(id).changes)target='#'+id
    }else if(s.session.expires<=Date.now())return s.close(4011)
@@ -110,10 +112,11 @@ module.exports=function admin(s,addr,room,timer,req){
     if(action!=='restore')sessions.revoke(name)
     if(action!=='restore')for(const p of room)if(p.name===name)p.close(action==='kick'?4011:4009)
     target=name
-   }else if(action!=='list')return s.close(4005)
+   }else if(action==='olderEvents')eventLimit=Math.min(1000,eventLimit+25)
+   else if(action!=='list')return s.close(4005)
    if(target)db.prepare('INSERT INTO events VALUES(?,?,?)').run(Date.now(),action,target)
    clearTimeout(idle);idle=setTimeout(()=>s.close(4012),900000)
-   s.send(JSON.stringify({...state(room),code}))
+   s.send(JSON.stringify({...state(room,eventLimit),code}))
   }catch{s.close(4010)}
  })
 }

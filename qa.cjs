@@ -37,7 +37,7 @@ const url='http://127.0.0.1:8976'
  assert(session.httpOnly&&session.sameSite==='Strict'&&session.expires>Date.now()/1000)
  assert(!(await a.evaluate(()=>document.cookie)).includes(session.name))
  console.log('member refresh and cookie OK')
- await admin.click('#refresh');await admin.locator('#list').getByText(/alpha.*bravo/).waitFor()
+ await admin.click('#refresh');await admin.locator('#list details summary').first().click();await admin.locator('#list .claim').filter({hasText:'alpha'}).waitFor();await admin.locator('#list .claim').filter({hasText:'bravo'}).waitFor()
  console.log('multi invite OK')
  await a.click('#friendsBtn');await a.fill('#friend','bravo');await a.click('#request button');await c.click('#friendsBtn')
  await c.getByText('پذیرش',{exact:true}).click()

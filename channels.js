@@ -43,6 +43,10 @@ const community=(()=>{
    (saved?'چت و پیام‌های آن تا زمان حذف باقی می‌مانند.':'با خروج آخرین نفر از این چت، چت و پیام‌هایش پاک می‌شوند.'):
    (saved?'ویس پس از خالی شدن هم برای تماس بعدی می‌ماند.':'با خروج آخرین نفر، تماس بسته می‌شود.'))
  }
+ $('groupCode').oninput=()=>{
+  const field=$('groupCode'),parsed=inviteCode(field.value)
+  if(/^[a-f0-9]{12}$/i.test(parsed))field.value=parsed.toUpperCase()
+ }
  $('groupSubmit').onsubmit=e=>{
   e.preventDefault()
   request(mode,{permanent:$('groupSubmit').elements.lifetime.value==='saved',title:$('groupTitle').value.trim(),code:digits($('groupCode').value),cap:Number($('groupCap').value)})
@@ -68,7 +72,7 @@ const community=(()=>{
   }
   if(!current.calls.length)list.append(node('p',uiLanguage==='fa'?'هنوز اتاق صوتی وجود ندارد.':'No voice rooms yet.'))
  }
- $('quickVoice').onclick=()=>{voiceOptions();$('voicePicker').showModal()}
+ $('quickVoice').onclick=()=>{voiceOptions();$('switchChoice').hidden=!local.audio?.enabled||!!room?.private;$('pickerMuted').checked=!!soundcheck.settings().switchMuted;$('voicePicker').showModal()}
  $('newVoiceRoom').onclick=()=>{$('voicePicker').close();form('groupVoice')}
  function list(){
   const rail=$('groupRail'),box=$('groupList')
@@ -199,6 +203,7 @@ const community=(()=>{
    box.append(preview)
    if(g.description)box.append(node('p',g.description,'groupDescription'))
   }
+  if(!manager())box.append(node('h4',tr('اختیارات من')),node('p',rights.filter(([bit])=>permits(bit)).map(([,label])=>tr(label)).join(' · ')||tr('بدون اختیار مدیریتی'),'groupDescription'))
   const owner=g.role==='owner'
   const exit=act(owner?tr('حذف کانال'):tr('ترک کانال'),'door-open',()=>{
    if(confirm(g.title+' · '+(owner?tr('کانال، گفت‌وگوها و همهٔ پیام‌ها حذف شوند؟'):tr('از کانال خارج می‌شوی؟'))))
@@ -270,7 +275,7 @@ const community=(()=>{
     const row=node('div',null,'memberRow roleLine'),title=node('div'),dot=node('i')
     dot.style.backgroundColor=item.color
     const count=g.members.filter(p=>item.id?p.badge===item.id:p.role===item.key&&!p.badge).length
-    title.append(node('b',item.title),node('small',item.help?tr(item.help):rights.filter(([bit])=>bit&item.flags).map(([,label])=>tr(label)).join(' · ')||tr('فقط نشان رنگی')))
+    title.append(node('b',item.title),node('small',item.help?tr(item.help):rights.filter(([bit])=>bit&item.flags).map(([,label])=>tr(label)).join(' · ')||tr('بدون اختیار مدیریتی')))
     row.append(dot,title,node('small',number(count)))
     if(item.id)row.append(act(tr('ویرایش'),null,()=>{editing=item.id;panel(true)}))
     box.append(row)
@@ -295,7 +300,13 @@ const community=(()=>{
    if(confirm(tr('نقش حذف شود و دارندگان آن به عضو عادی برگردند؟')))request('groupDeleteRole',{id:role.id})
   },'deleteRole'))
   const save=node('button',tr('ذخیرهٔ تغییرات'),'primary');save.id='saveRole'
-  actions.append(save);form.append(permissions,actions)
+  const effect=node('small',null,'roleEffect')
+  const previewRights=()=>{
+   const selected=rights.filter(([bit])=>permissions.querySelector('input[value="'+bit+'"]').checked)
+   effect.textContent=(selected.map(([,label])=>tr(label)).join(' · ')||tr('بدون اختیار مدیریتی'))+' — '+tr('فقط مالک یا مدیر کانال می‌تواند دارندهٔ نقش را از کانال یا تماس خارج کند.')
+  }
+  permissions.onchange=previewRights;previewRights()
+  actions.append(save);form.append(permissions,effect,actions)
   form.onsubmit=e=>{
    e.preventDefault()
    let flags=0
@@ -308,8 +319,15 @@ const community=(()=>{
   if(permits(2))box.append(node('h4',tr('گفت‌وگوها')))
   for(const t of permits(2)?g.topics:[]){
    const row=node('form',null,'topicForm'),title=input('',t.title,42)
+   row.dataset.topic=t.id
    title.required=true;title.setAttribute('aria-label',tr('نام گفت‌وگو'))
    const save=node('button',tr('ذخیره'),'primary')
+   save.disabled=true
+   title.oninput=()=>{
+    const draft=title.value.trim()
+    save.disabled=!draft||draft===t.title
+    title.setCustomValidity(g.topics.some(other=>other.id!==t.id&&other.title.toLowerCase()===draft.toLowerCase())?tr('نام دیگری انتخاب کن.'):'')
+   }
    row.append(title,save)
    if(!t.permanent||g.topics.filter(x=>x.permanent).length>1){
     const remove=act('','x',()=>{
@@ -317,7 +335,7 @@ const community=(()=>{
     })
     remove.title=tr('حذف');remove.setAttribute('aria-label',remove.title);row.append(remove)
    }
-   row.onsubmit=e=>{e.preventDefault();request('groupRenameText',{id:t.id,title:title.value.trim()})}
+   row.onsubmit=e=>{e.preventDefault();if(!save.disabled)request('groupRenameText',{id:t.id,title:title.value.trim()})}
    box.append(row)
   }
   const saved=g.calls.filter(v=>v.permanent&&(manager()||v.owner===me.name))
@@ -329,6 +347,7 @@ const community=(()=>{
    })
    remove.disabled=!!v.names.length
    if(remove.disabled)remove.title=tr('فقط ویس خالی را می‌توان حذف کرد.')
+   row.dataset.voiceId=v.id
    row.append(node('b',v.title),node('small',v.names.length+'/'+v.cap),remove)
    box.append(row)
   }
@@ -345,10 +364,26 @@ const community=(()=>{
   if(!tabs.some(t=>t[0]===section))section='overview'
   // Don't discard an in-progress edit when someone joins or starts a call.
   const scoped=section==='overview'?[g.description,g.mark,g.accent]:
-   section==='chats'?[g.topics,g.calls.filter(v=>v.permanent).map(v=>[v.id,v.owner,v.names.length])]:section==='roles'&&editing!==null?g.roles.find(r=>r.id===editing):
+   section==='chats'?[g.topics,g.calls.filter(v=>v.permanent).map(v=>[v.id,v.owner,v.title,v.cap])]:section==='roles'&&editing!==null?g.roles.find(r=>r.id===editing):
    [g.code,g.roles,g.members.map(p=>[p.name,p.role,p.badge])]
   const snapshot=JSON.stringify([g.id,g.role,g.flags,g.title,section,editing,scoped])
-  if(!force&&snapshot===signature)return
+  if(!force&&snapshot===signature){
+   if(section==='chats')for(const row of box.querySelectorAll('[data-voice-id]')){
+    const v=g.calls.find(x=>x.id===row.dataset.voiceId)
+    if(v){
+     row.querySelector('small').textContent=v.names.length+'/'+v.cap
+     const del=row.querySelector('button')
+     del.disabled=!!v.names.length;del.title=del.disabled?tr('فقط ویس خالی را می‌توان حذف کرد.'):''
+    }
+   }
+   return
+  }
+  const dirty=new Map()
+  if(!force&&section==='chats')for(const row of box.querySelectorAll('.topicForm')){
+   const field=row.querySelector('input')
+   if(!row.querySelector('button.primary').disabled||document.activeElement===field)
+    dirty.set(row.dataset.topic,{text:field.value,start:field.selectionStart,end:field.selectionEnd,focus:document.activeElement===field})
+  }
   signature=snapshot
   const top=box.scrollTop
   $('groupPanelTitle').textContent=g.title
@@ -361,6 +396,13 @@ const community=(()=>{
    if(id===section)render(box,g)
   }
   if(!dialog.open)dialog.showModal()
+  for(const row of box.querySelectorAll('.topicForm')){
+   const draft=dirty.get(row.dataset.topic)
+   if(!draft)continue
+   const field=row.querySelector('input')
+   field.value=draft.text;field.oninput()
+   if(draft.focus){field.focus({preventScroll:true});field.setSelectionRange(draft.start,draft.end)}
+  }
   box.scrollTop=force?0:top
  }
  $('groupManage').onclick=()=>showSettingsTab('overview')
@@ -386,7 +428,7 @@ const community=(()=>{
   manage.hidden=false;manage.title=g.title+' · '+tr('اعضا و تنظیمات')
   manage.replaceChildren(node('bdi',g.title),symbol('settings'))
   side.append(back,act(tr('پیام‌های خصوصی'),'messages-square',()=>navigate('inbox'),'groupInbox'))
-  if(g.code)side.append(act(tr('دعوت و نقش‌ها'),'user-plus',()=>showSettingsTab('members'),'inviteMembers'))
+  if(g.code)side.append(act(tr(manager()?'دعوت و نقش‌ها':'دعوت اعضا'),'user-plus',()=>showSettingsTab('members'),'inviteMembers'))
   side.append(node('h4',tr('گفت‌وگوها')))
   for(const t of g.topics){
    const button=btn('',()=>request('groupOpen',{id:t.id}))
@@ -395,6 +437,8 @@ const community=(()=>{
   }
   side.append(act(tr('ساخت چت‌روم'),'circle-plus',()=>form('groupText'),'addText'))
   side.append(node('h4',tr('صوتی و تصویری')))
+  const hint=node('small',tr('میکروفونت در اتاق بعدی هم روشن می‌ماند.'))
+  hint.id='switchHint';hint.hidden=!local.audio?.enabled||!!room?.private||soundcheck.settings().switchMuted;side.append(hint)
   for(const v of g.calls){
    const entry=act(v.title,'volume-2',()=>request('groupVoice',{id:v.id}))
    entry.className='voiceLink';entry.classList.toggle('active',v.id===room?.id)
@@ -457,10 +501,10 @@ const community=(()=>{
    return
   }
   if(!current||current.id!==m.gid)return
-  $('groupForm').close()
+  $('groupForm').close();$('find').close()
   first=null;chatPosition.reset();$('messages').replaceChildren();$('older').hidden=true
   if(channel!==m.id){
-   $('text').value='';$('floatFeed').replaceChildren()
+   loadDraft(m.id);$('floatFeed').replaceChildren()
   }
   channel=m.id;dmName=peerCard=null
   $('channel').classList.add('inGroup');$('groupBar').hidden=false

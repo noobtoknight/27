@@ -157,13 +157,13 @@ module.exports=function({live,send,deny,identities,enter,leave,history}){
    if(typeof m.id==='string'){
     const existing=live.get(m.id)||sql('SELECT *,1 AS saved FROM channel_voice WHERE gid=? AND id=?').get(gid,m.id)
     if(!existing||existing.gid!==gid)return deny(s,'اتاق پیدا نشد.')
-    return enter(s,existing,all)
+    return enter(s,existing,all,m.muteOnSwitch)
    }
    if(!title||!Number.isInteger(m.cap)||m.cap<2||m.cap>12)return deny(s,'عنوان یا ظرفیت درست نیست.')
    if(voices(gid).some(r=>r.title.toLowerCase()===title.toLowerCase()))return deny(s,'نام دیگری انتخاب کن.')
    const id=uid('v')
    if(m.permanent)sql('INSERT INTO channel_voice VALUES(?,?,?,?,?)').run(id,gid,title,name,m.cap)
-   return enter(s,{id,title,gid,owner:name,cap:m.cap,saved:!!m.permanent},all)
+   return enter(s,{id,title,gid,owner:name,cap:m.cap,saved:!!m.permanent},all,m.muteOnSwitch)
   }
   if(m.type==='groupDeleteVoice'&&typeof m.id==='string'){
    const v=sql('SELECT owner FROM channel_voice WHERE gid=? AND id=?').get(gid,m.id)

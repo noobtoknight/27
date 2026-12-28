@@ -2,9 +2,13 @@ const peers=new Map(),local={},tiles=new Map()
 let people=[],recording,requesting=false
 function paint(){
  for(const [kind,id,label] of [['audio','mic',tr('میکروفون')],['video','cam',tr('وب‌کم')]]){
-  $(id).textContent=label+(local[kind]?tr(' روشن'):tr(' خاموش'))
-  $(id).title=local[kind]?(kind==='audio'?tr('بی‌صدا کردن'):tr('خاموش کردن دوربین')):(kind==='audio'?tr('روشن کردن میکروفون'):tr('روشن کردن دوربین'))
-  $(id).setAttribute('aria-pressed',String(!!local[kind]));$(id).classList.toggle('on',!!local[kind]);decorate($(id),id==='mic'?(local[kind]?'mic':'mic-off'):(local[kind]?'video':'video-off'))
+  const sharing=id==='cam'&&$('screenShare').classList.contains('on')
+  const on=!!local[kind]&&!sharing
+  const cameraHint=uiLanguage==='fa'?'برای روشن کردن دوربین اشتراک را متوقف کن':'Stop sharing before turning on your camera'
+  $(id).textContent=label+(on?tr(' روشن'):tr(' خاموش'))
+  $(id).title=sharing?cameraHint:on?(kind==='audio'?tr('بی‌صدا کردن'):tr('خاموش کردن دوربین')):(kind==='audio'?tr('روشن کردن میکروفون'):tr('روشن کردن دوربین'))
+  $(id).setAttribute('aria-pressed',String(on));$(id).classList.toggle('on',on)
+  decorate($(id),id==='mic'?(on?'mic':'mic-off'):(on?'video':'video-off'))
  }
  if(me&&tiles.has(me.name)){
   const v=tiles.get(me.name).querySelector('video')
@@ -32,13 +36,20 @@ async function toggle(kind,id,bit){
  }catch{local[kind]?.stop();delete local[kind];toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
  finally{$(id).disabled=false;paint()}
 }
+function canEject(x){
+ return !room.private&&x.name!==me.name&&x.rank!=='Admin'&&
+  (me.admin||(room.gid?community.canRemove(x.name):me.name===room.owner))
+}
+function ejectFromCall(x){
+ const name=displayName(x.name,true)
+ if(canEject(x)&&confirm(uiLanguage==='fa'?'«'+name+'» از تماس خارج شود؟':'Disconnect '+name+' from the call?'))send('eject',{name:x.name})
+}
 function updateEject(tile,x){
  if(!x)return
  const existing=tile.querySelector('.eject')
- const canRemove=me.admin||(room.gid?community.canRemove(x.name):me.name===room.owner)
- if(room.private||!canRemove||x.name===me.name||x.rank==='Admin'){existing?.remove();return}
+ if(!canEject(x)){existing?.remove();return}
  if(!existing){
-  const remove=btn(tr('خارج کردن'),()=>send('eject',{name:x.name}))
+  const remove=btn(tr('خارج کردن'),()=>ejectFromCall(x))
   remove.className='eject';tile.append(remove)
  }
 }

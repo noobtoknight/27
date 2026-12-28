@@ -1,6 +1,6 @@
 // Device preferences belong to the signed-in user and this browser only.
 const soundcheck=(()=>{
- const defaults={noise:true,echo:true,joinMuted:true,ptt:false,inputAudio:'',outputAudio:'',inputCamera:''}
+ const defaults={noise:true,echo:true,joinMuted:true,switchMuted:false,ptt:false,inputAudio:'',outputAudio:'',inputCamera:''}
  let config={...defaults},owner,probe,animation,audio,version=0,videoIntent=null,sharing=null,holding=false
  const box=$('devices')
  const choose=(en,fa)=>uiLanguage==='fa'?fa:en
@@ -65,11 +65,15 @@ const soundcheck=(()=>{
    if(config.ptt){input(local.audio);paint()}
    else toggle('audio','mic',1)
   }
-  stop();update()
+  stop();update();if(room)studio.voice()
+ }
+ $('pickerMuted').onchange=()=>{
+  config.switchMuted=$('pickerMuted').checked
+  update();studio.voice()
  }
  $('openDevices').onclick=()=>{
   settings();stop();$('deviceMessage').textContent=''
-  for(const id of ['noise','echo','joinMuted','ptt'])$(id).checked=config[id]
+  for(const id of ['noise','echo','joinMuted','switchMuted','ptt'])$(id).checked=config[id]
   $('talkHelp').hidden=!config.ptt
   for(const id of ['inputAudio','outputAudio','inputCamera']){
    $(id).replaceChildren(new Option(choose('System default','پیش‌فرض دستگاه'),''))
@@ -148,12 +152,12 @@ const soundcheck=(()=>{
  }
  function resetCall(){
   sharing=null;videoIntent=null;holding=false
-  $('screenShare').classList.remove('on');$('talk').classList.remove('holding');$('talk').hidden=true;screen.title=tr('اشتراک صفحه')
+  $('screenShare').classList.remove('on');$('talk').classList.remove('holding');$('talk').hidden=true;toolIcon(screen,tr('اشتراک صفحه'),'screen')
   $('cam').disabled=false
  }
  function reset(){stop();resetCall();owner=null;config={...defaults}}
  const screen=$('screenShare')
- toolIcon(screen,tr('اشتراک صفحه'),'M3 4H21V17H3ZM8 21H16M12 17V21M9 10L12 7L15 10M12 7V14')
+ toolIcon(screen,tr('اشتراک صفحه'),'screen')
  screen.onclick=async()=>{
   if(!room||screen.disabled||$('cam').disabled&&!sharing)return
   const session=room
@@ -168,11 +172,11 @@ const soundcheck=(()=>{
    track.onended=()=>{
     if(local.video!==track)return
     delete local.video;sharing=null;$('cam').disabled=false;screen.classList.remove('on')
-    screen.title=tr('اشتراک صفحه');screen.hidden=!inCallView()
+    toolIcon(screen,tr('اشتراک صفحه'),'screen');screen.hidden=!inCallView()
     for(const p of peers.values())p.senders.video?.replaceTrack(null).catch(()=>{})
     paint()
    }
-   $('cam').disabled=true;screen.classList.add('on');screen.title=choose('Stop sharing','پایان اشتراک')
+   $('cam').disabled=true;screen.classList.add('on');toolIcon(screen,tr('پایان اشتراک'),'stop-share')
    for(const p of peers.values())p.senders.video?.replaceTrack(track).catch(()=>{})
    paint()
   }catch(e){if(e.name!=='NotAllowedError')toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}

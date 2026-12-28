@@ -126,7 +126,7 @@ function history(s,channel,before=Number.MAX_SAFE_INTEGER){
  const items=sql('SELECT * FROM messages WHERE channel=? AND id<? ORDER BY id DESC LIMIT 60').all(channel,before).reverse()
  send(s,'history',{channel,items,profiles:identities(s,items.map(x=>x.sender)),older:before!==Number.MAX_SAFE_INTEGER})
 }
-function enter(s,row,all){
+function enter(s,row,all,muteOnSwitch=false){
  const previous=s.space
  if(previous?.id===row.id)return
  if(previous&&row.private)return deny(s,'اول از تماس فعلی خارج شوید.')
@@ -135,7 +135,7 @@ function enter(s,row,all){
  if(r.rec)return deny(s,'تا پایان ضبط، ورود بسته است.')
  // Switch only after validating the destination. No awaits between
  // removing this member and adding them to the new room.
- const keepMic=!!(previous&&!previous.private&&s.audio&&allowed(s,1))
+ const keepMic=!!(previous&&muteOnSwitch!==true&&!previous.private&&s.audio&&allowed(s,1))
  if(previous)leave(s,all,true)
  if(!r.private)s.dm=null
  s.audio=keepMic;s.video=false
@@ -253,7 +253,7 @@ async function handle(s,m,all){
    }
    if(s.readyState!==1||s.space!==r)return
    if(!sql('SELECT 1 FROM rooms WHERE id=?').get(row.id))return deny(s,'اتاق پیدا نشد.')
-   enter(s,row,all)
+   enter(s,row,all,m.muteOnSwitch)
   }finally{s.working=false}
   return
  }
@@ -264,7 +264,10 @@ async function handle(s,m,all){
   const u=profile(n)
   if(m.action!=='remove'&&(!u||u.disabled||!(u.rights&32)))return deny(s,'کاربر پیدا نشد یا دوستی فعال نیست.')
   const names=pair(n,s.name)
-  if(m.action==='add')sql('INSERT OR IGNORE INTO friends VALUES(?,?,?,0)').run(...names,s.name)
+  if(m.action==='add'){
+   const added=sql('INSERT OR IGNORE INTO friends VALUES(?,?,?,0)').run(...names,s.name).changes>0
+   send(s,'friendSent',{handle:m.handle,added})
+  }
   if(m.action==='accept')sql('UPDATE friends SET accepted=1 WHERE a=? AND b=? AND initiator=?').run(...names,n)
   if(m.action==='remove'){
    sql('DELETE FROM friends WHERE a=? AND b=?').run(...names)

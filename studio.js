@@ -128,12 +128,28 @@ const studio=(()=>{
  function rooms(){
   highlights()
   const has=me.rooms.length>0
+  $('join').classList.toggle('primary',!has)
+  $('new').classList.toggle('primary',has)
   $('lobby').querySelector('.toolbar').hidden=!has
   if(!has){$('filter').value='';$('lobby').querySelector('.roomLead').hidden=true}
   else $('lobby').querySelector('.roomLead').hidden=false
  }
  function isolate(value){return '\u2068'+value+'\u2069'}
+ let permittedChat=null
+ $('showDuringShare').onclick=()=>{permittedChat=channel;voice();$('text').focus()}
+ $('stopAndRead').onclick=()=>{$('screenShare').click();if($('shareGuard').hidden)$('text').focus()}
  function voice(){
+  const sharing=!!room&&$('screenShare').classList.contains('on')
+  if(!sharing||channel!==permittedChat)permittedChat=null
+  const guard=sharing&&!!dmName&&permittedChat!==channel
+  document.body.classList.toggle('screenLive',sharing)
+  $('shareGuard').hidden=!guard
+  $('chat').classList.toggle('privateMasked',guard)
+  if(guard)closeEmoji()
+  $('screenShare').setAttribute('aria-pressed',String(sharing))
+  const canTransfer=!!room&&!room.private&&!!local.audio?.enabled
+  $('switchChoice').hidden=!canTransfer
+  for(const hint of [$('switchHint'),$('pickerWarning')])if(hint)hint.hidden=!canTransfer||soundcheck.settings().switchMuted
   const target=$('writeTo'),announcement=$('callAnnouncement')
   target.hidden=!room||$('channel').hidden
   if(!room){
@@ -147,7 +163,7 @@ const studio=(()=>{
   const mic=enabled?labels('Mic on','میکروفون روشن'):labels('Mic off','میکروفون خاموش')
   const count=number(people.length)+labels(people.length===1?' person':' people',' نفر')
   const state=path+' · '+count+' · '+mic
-  $('voiceTitle').textContent=path
+  $('voiceTitle').textContent=handset.matches?isolate(title):path
   $('voiceTitle').title=state
   $('liveCount').textContent=number(people.length)+' / '+number(room.cap)
   $('micState').textContent=mic
@@ -164,7 +180,7 @@ const studio=(()=>{
   target.title=target.textContent
   $('call').classList.toggle('solo',people.length<=1&&!people.some(p=>p.video))
   const cam=local.video&&!$('screenShare').classList.contains('on')?labels('Cam on','با تصویر'):labels('Cam off','بی‌تصویر')
-  for(const [id,title] of [['talk',tr('صحبت')],['mic',enabled?labels('Mic on','صدا روشن'):labels('Mic off','بی‌صدا')],['cam',cam],['leave',labels('Leave','خروج')],['screenShare',labels('Screen','صفحه')],['rec',labels('Record','ضبط')],['play',labels('Listen','شنیدن')]]){
+  for(const [id,title] of [['talk',tr('صحبت')],['mic',enabled?labels('Mic on','صدا روشن'):labels('Mic off','بی‌صدا')],['cam',cam],['leave',labels('Leave','خروج')],['screenShare',sharing?labels('Stop','توقف'):labels('Screen','صفحه')],['rec',labels('Record','ضبط')],['play',labels('Listen','شنیدن')]]){
    const el=$(id)
    el.dataset.caption=title
    el.setAttribute('aria-label',(id==='mic'?mic+' · '+path+' · ':id==='cam'?cam+' · ':'')+(el.title||title))
@@ -176,7 +192,7 @@ const studio=(()=>{
   $('pendingBox').hidden=filter==='online'||!$('pendingList').childElementCount
   $('acceptedTitle').hidden=$('pendingBox').hidden||filter!=='all'||!$('contacts').querySelector('.user')
   const q=$('filterThread').value.trim().toLowerCase().replace(/^@/,'')
-  for(const row of $('threadList').querySelectorAll('button'))row.hidden=!row.dataset.key.includes(q)
+  for(const row of $('threadList').querySelectorAll('button[data-key]'))row.hidden=!row.dataset.key.includes(q)
   $('noMatch')?.remove()
   if(me?.friends?.length&&$('pendingBox').hidden&&!$('contacts').querySelector('.user:not([hidden])')){
    const p=node('p',tr('نتیجه‌ای پیدا نشد'));p.id='noMatch';$('contacts').append(p)
@@ -195,7 +211,7 @@ const studio=(()=>{
   $('friendTabs').lastElementChild.textContent=tr('درخواست‌ها')+(pending?' · '+number(pending):'')
   add.hidden=!$('social').hidden
   const list=$('threadList')
-  for(const b of [...list.querySelectorAll('button')].sort((a,b)=>b.dataset.at-a.dataset.at))list.append(b)
+  for(const b of [...list.querySelectorAll('button[data-friend]')].sort((a,b)=>b.dataset.at-a.dataset.at))list.append(b)
   apply()
  }
  function thread(f,b,desc,contact){
@@ -263,7 +279,7 @@ const studio=(()=>{
  }
  function results(m){
   if(m.seq!==seq||!$('profileFind').open)return
-  const hits=$('searchHits'),q=$('searchHandle').value.trim().toLowerCase()
+  const hits=$('searchHits'),q=digits($('searchHandle').value).toLowerCase()
   hits.replaceChildren()
   const row=(type,icon,title,sub,go)=>{
    const b=btn('',()=>{$('profileFind').close();go()}),body=node('span')
@@ -272,9 +288,10 @@ const studio=(()=>{
    body.append(node('bdi',title),detail);b.append(icon,body);hits.append(b)
   }
   for(const n of m.names)row('people',avatar(n),displayName(n),'@'+identity(n).handle,()=>openProfile(n))
-  for(const r of me.rooms.filter(r=>(r.title+' '+r.id).toLowerCase().includes(q)))row('rooms',symbol('volume-2'),r.title,labels('Voice room','اتاق صوتی')+' · '+number(r.count)+' / '+number(r.cap),()=>joinRoom(r))
+  for(const r of me.rooms.filter(r=>digits(r.title+' '+r.id).toLowerCase().includes(q)))row('rooms',symbol('volume-2'),r.title,labels('Voice room','اتاق صوتی')+' · '+number(r.count)+' / '+number(r.cap),()=>joinRoom(r))
   for(const g of groups.filter(g=>g.title.toLowerCase().includes(q)))row('channels',symbol('hash'),g.title,labels('Channel','کانال'),()=>send('groupOpen',{gid:g.id}))
   for(const t of m.topics)row('rooms',symbol('hash'),'#'+t.title,labels('Text chat','چت متنی')+' · '+isolate(t.groupName),()=>send('groupOpen',{gid:t.gid,id:t.id}))
+  if(/^\d{6}$/.test(q)&&!me.rooms.some(r=>r.id===q))row('rooms',symbol('key-round'),tr('ورود با همین کد'),q,()=>openInvite(q))
   for(const hit of m.hits){
    const t=hit.entry
    row('messages',symbol('messages-square'),t.friend?labels('Direct message','پیام خصوصی')+' · '+isolate(displayName(t.friend)):labels('Channel message','پیام کانال')+' · '+isolate(t.groupName)+' · '+isolate('#'+t.title),hit.body,()=>{

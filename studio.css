@@ -569,3 +569,45 @@ html[dir=rtl]{--text-edge:right}
 @media(max-width:360px) and (min-height:630px){
  #dash:not(.fullCall,.shortView) #channel #call #controls{column-gap:6px}
 }
+
+/* Solid glyphs stay bright on dark surfaces. Light actions use their ink. */
+body .ico{color:#fff;fill:currentColor}
+body :is(.primary,.accent,.danger,button.on,button:disabled,button.active,#leave,#sendMsg,#submit,#addRole,.selected,[aria-current],[aria-pressed=true])>.ico,
+#dash #mobileNav button[aria-current] .ico,#dash #deskDock button.active .ico,
+#dash #controls button:is(.on,#leave) .ico,#dash #groupNav .voiceLink.active .ico{color:inherit}
+#dash #channel>.line #callFriend .ico,#dash #channel>.line #fullCall .ico{color:#fff}
+#dash #channel>.line #callBusy .ico{color:var(--sub)}
+#dash #chat.privateMasked,#channel.folded #shareGuard,.screenLive #floatFeed{display:none!important}
+.screenLive #threadList small[data-preview]:before{content:'••••••'}
+.screenLive #searchHits button[data-kind=messages] small{visibility:hidden}
+#shareGuard{flex:1;align-content:center;overflow:auto;text-align:center;padding:16px}
+#shareGuard p{margin:0 auto 12px;max-width:36ch;line-height:1.6}
+#shareGuard button{margin:4px;min-height:44px}
+#switchHint,#pickerWarning,#inviteKind,.roleEffect,#badgeHelp,#eventScope{display:block;color:var(--sub);font-size:14px;line-height:1.6;margin-block:6px 12px}
+#switchHint{padding-inline:10px;font-size:13px}
+#switchHint,#pickerWarning{color:#77f0c3}
+#groupPanel .memberRow>div :is(b,small){text-align:var(--text-edge)}
+#groupPanel .memberRow>div small{direction:ltr}
+#groupPanel .memberRow{gap:8px;padding-block:12px}
+#groupPanel .topicForm .primary:disabled,#panel .row button:disabled{background:var(--raised);color:var(--sub);cursor:default}
+#badgeHelp{grid-column:1/-1}
+#panel .row>div:last-child{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#panel .row button{margin:0;min-width:44px;min-height:44px}
+#panel .row small{font-size:14px;line-height:22px}
+#panel .row details{margin-block:8px}
+#panel .row summary{cursor:pointer;line-height:44px;color:var(--lav)}
+#panel .row .claim{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-block:4px;text-align:start}
+#panel .row .claim.match{outline:1px solid var(--green)}
+#panel .row .sourceLink{margin-block:6px;color:var(--lav)}
+@media(max-width:360px){
+ #dash #call #latency[data-quality=poor] span:after{display:none}
+ #dash #call:has(#latency[data-quality=poor]) #voiceHeading{max-width:calc(100% - 68px)}
+ #dash #channel:not(.inGroup):has(#title.profileLink) #callBusy{min-width:40px;width:40px}
+}
+
+#personList .voiceRoster .disconnectMember{width:44px;height:44px;min-height:44px;border-radius:50%}
+#personList .voiceRoster .disconnectMember .ico{color:#ff879b}
+#personList .voiceRoster .disconnectMember:hover{background:#ff526e22}
+#threadList .empty button.primary{display:inline-flex;justify-content:center;margin-top:12px;width:auto;background:var(--green);color:var(--ink);min-height:46px}
+#dash #lobby .actions #join.primary{min-height:48px}
+@media(max-width:800px){#personList .voiceRoster .person .pinCamera{width:44px;min-height:44px}}

@@ -9,9 +9,9 @@
 <div id="adminBody"><div class="issueSide"><button id="showIssue" aria-expanded="false" aria-controls="issue">دعوت جدید</button><form id="issue"><h2>دعوت جدید</h2><label>نام مهمان (اختیاری)<input id="label" maxlength="40" placeholder="برای شناسایی این دعوت"></label>
 <label>اعتبار (ساعت)<input type="number" inputmode="numeric" id="hours" value="168" min="1" max="8760" required></label>
 <label>تعداد استفاده<input type="number" inputmode="numeric" id="quota" value="1" min="1" max="1000" required></label>
-<div id="defaults"></div><button class="accent">ساخت کد ۱۲ رقمی</button></form>
+<div id="defaults"></div><small id="badgeHelp">نشان حساب فقط برای نمایش است. دسترسی هر کانال را نقش آن کانال تعیین می‌کند.</small><button class="accent">ساخت کد ۱۲ رقمی</button></form>
 <section id="result" hidden><div class="line"><output id="code" dir="ltr"></output><button id="copy">کپی کد</button><button id="hide">پنهان کردن</button></div>
 <small>کدهای جدید از فهرست دعوت‌ها هم قابل کپی هستند.</small></section>
 <p><a target="_blank" rel="noopener" href="/moderator">مشاهدهٔ اتاق‌ها و ورود با نشان مدیر</a></p></div><div class="records"><nav><button data-tab="invites">دعوت‌ها</button><button data-tab="users">کاربران</button><button data-tab="events">فعالیت مدیر</button></nav>
 <div class="line"><input id="search" placeholder="جست‌وجو" aria-label="جست‌وجو"><small id="updated"></small></div>
-<div id="list"></div></div></div></section></main></body></html>
+<small id="eventScope" hidden></small><div id="list"></div><button id="olderEvents" hidden>نمایش سابقهٔ قدیمی‌تر</button></div></div></section></main></body></html>

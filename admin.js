@@ -1,6 +1,12 @@
 const $=id=>document.getElementById(id)
 const titles={create:tr('ساخت دعوت'),rights:tr('نشان حساب'),revoke:tr('لغو دعوت'),kick:tr('پایان نشست'),suspend:tr('تعلیق حساب'),restore:tr('فعال‌سازی')}
 let socket,data,tab='invites'
+const labelFor=(en,fa)=>uiLanguage==='fa'?fa:en
+function jumpTab(section,value){
+ hide();tab=section;$('search').value=value;render()
+ $('list').scrollIntoView({block:'nearest'})
+}
+$('olderEvents').onclick=()=>send('olderEvents')
 const date=t=>t?new Date(t).toLocaleString(uiLocale,{dateStyle:'short',timeStyle:'short'}):'—'
 const state=i=>i.used===1?tr('مصرف شده'):i.used===2?tr('لغو شده'):i.expires&&i.expires<=Date.now()?tr('منقضی'):tr('فعال')
 function send(action,fields={}){
@@ -15,6 +21,9 @@ function render(){
  $('online').textContent=data.users.filter(u=>u.online).length
  $('active').textContent=data.invites.filter(i=>state(i)===tr('فعال')).length
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)))
+ $('eventScope').hidden=tab!=='events'
+ $('eventScope').textContent=labelFor('Searching the latest '+data.events.length+' events','جست‌وجو در '+data.events.length.toLocaleString(uiLocale)+' رویداد آخر')
+ $('olderEvents').hidden=tab!=='events'||!data.moreEvents||data.events.length>=1000
  const list=$('list')
  list.replaceChildren()
  const q=$('search').value.toLowerCase().trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16)
@@ -24,8 +33,10 @@ function render(){
   function action(type,target,fields){
    const b=document.createElement('button')
    b.textContent=titles[type]
-   if(type!=='restore')b.className='danger'
-   b.onclick=()=>{if(confirm(titles[type]+tr(' برای «')+target+tr('» انجام شود؟'))){hide();send(type,fields)}}
+   if(type!=='restore'&&type!=='kick')b.className='danger'
+   const hint=type==='kick'?labelFor('They can immediately sign back in.','کاربر می‌تواند بلافاصله دوباره وارد شود.'):type==='suspend'?labelFor('Sign-in is blocked until you restore the account.','تا فعال‌سازی مجدد، ورود مسدود خواهد بود.'):''
+   if(hint)b.title=hint
+   b.onclick=()=>{if(confirm(titles[type]+tr(' برای «')+target+tr('» انجام شود؟')+(hint?'\n'+hint:''))){hide();send(type,fields)}}
    buttons.append(b)
   }
   if(tab==='users'){
@@ -37,22 +48,46 @@ function render(){
    edit.textContent=tr('نشان حساب')
    edit.onclick=()=>editRole(x)
    buttons.append(edit)
+   const source=data.invites.find(i=>i.claims.some(c=>c.name===x.name))
+   if(source){
+    const from=document.createElement('button')
+    from.textContent=labelFor('Invite #','دعوت شمارهٔ ')+source.id;from.className='sourceLink'
+    from.onclick=()=>jumpTab('invites','#'+source.id+' ·')
+    buttons.append(from)
+   }
    if(x.online)action('kick',x.name,{name:x.name})
    action(x.disabled?'restore':'suspend',x.name,{name:x.name})
   }else if(tab==='invites'){
-   info.textContent='#'+x.id+' · '+(x.label||tr('دعوت'))+' · '+(x.full||'•••• '+(x.suffix||''))+' · '+state(x)
-   sub.textContent=x.rank+' | '+x.uses+tr(' از ')+x.quota+tr(' | انقضا ')+date(x.expires)+tr(' | اعضا ')+(x.claims.map(c=>c.name+' ('+date(c.at)+')').join('، ')||'—')
+   info.textContent='#'+x.id+' · '+(x.label||tr('دعوت'))+' · '+('•••• '+(x.suffix||x.full?.slice(-4)||''))+' · '+state(x)
+   sub.textContent=x.rank+' · '+tr('انقضا ')+date(x.expires)
+   const claims=document.createElement('details'),summary=document.createElement('summary')
+   summary.textContent=tr('اعضا ')+x.uses+tr(' از ')+x.quota
+   claims.append(summary)
+   for(const c of x.claims){
+    const item=document.createElement('button')
+    item.className='claim'
+    const name=document.createElement('bdi'),at=document.createElement('time')
+    name.textContent=c.name;at.textContent=date(c.at)
+    item.append(name,at);item.onclick=()=>jumpTab('users',c.name)
+    if(q&&c.name.toLowerCase().includes(q)){item.classList.add('match');claims.open=true}
+    claims.append(item)
+   }
+   if(x.claims.length)info.append(claims)
+   else sub.textContent+=' · '+summary.textContent
    if(x.full){
+    const reveal=document.createElement('button')
+    reveal.textContent=labelFor('Show code','نمایش کد')
+    reveal.onclick=()=>{$('code').textContent=x.full;$('result').hidden=false;$('result').scrollIntoView({block:'nearest'})}
     const copy=document.createElement('button');copy.textContent=tr('کپی')
     copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.full);copy.textContent=tr('کپی شد')}catch{copy.textContent=tr('کپی دستی')}}
-    buttons.append(copy)
+    buttons.append(reveal,copy)
    }
    if(state(x)===tr('فعال'))action('revoke','#'+x.id,{id:x.id})
   }else{
    info.textContent=titles[x.action]+' · '+x.target;sub.textContent=date(x.at)
   }
   info.append(sub)
-  if(!info.textContent.toLowerCase().includes(q))continue
+  if(!info.textContent.toLowerCase().includes(q)&&!(tab==='invites'&&x.full?.includes(q)))continue
   row.append(info,buttons);list.append(row)
  }
  if(!list.children.length)list.textContent=q?tr('نتیجه‌ای برای این جست‌وجو پیدا نشد.'):tr('هنوز موردی ثبت نشده است.')
@@ -106,7 +141,7 @@ $('hide').onclick=hide
 $('refresh').onclick=()=>send('list')
 $('exit').onclick=()=>{if(parent===window)return signOut();parent.postMessage({closePanel:true},location.origin)}
 $('search').oninput=render
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render();send('list')})
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{hide();tab=b.dataset.tab;$('search').value='';render();send('list')})
 window.addEventListener('pagehide',()=>socket?.close())
 function rolePicker(parent,rank='Member'){
  const select=document.createElement('select');select.setAttribute('aria-label',tr('نشان حساب'))
@@ -122,7 +157,9 @@ function editRole(x){
  const p=document.createElement('p');p.textContent=tr('تغییر نشان باعث خروج کاربر از حساب می‌شود. امکانات همهٔ حساب‌ها یکسان است.')
  const save=document.createElement('button'),cancel=document.createElement('button')
  save.textContent=tr('ثبت تغییرات');cancel.textContent=tr('انصراف')
- save.onclick=()=>{send('rights',{name:x.name,...read()});box.close()}
+ save.disabled=true
+ box.querySelector('select').onchange=()=>save.disabled=read().rank===x.rank
+ save.onclick=()=>{if(read().rank===x.rank)return;send('rights',{name:x.name,...read()});box.close()}
  cancel.onclick=()=>box.close()
  box.append(p,save,cancel);document.body.append(box);box.onclose=()=>box.remove();box.showModal()
 }
