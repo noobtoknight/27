@@ -10,6 +10,7 @@ if ((Test-Path -LiteralPath $link) -and $shortcut.TargetPath -ne $script) {
 $shortcut.TargetPath = $script
 $shortcut.WorkingDirectory = $PSScriptRoot
 $shortcut.IconLocation = (Join-Path $PSScriptRoot '27.ico') + ',0'
-$shortcut.Description = 'Start 27 and open https://151.234.223.193/'
+$shortcut.Description = 'Control the 27 website and new account registration'
+$shortcut.WindowStyle = 7
 $shortcut.Save()
 Write-Output $link

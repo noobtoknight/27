@@ -58,6 +58,10 @@ if(require.main===module){
  console.log('Saved to '+file('invites.txt'))
 }
 const derive=require('node:util').promisify(scrypt)
+// Only the local Run 27 panel writes this setting. Missing or unreadable = invite only.
+function openSignup(){
+ try{return fs.readFileSync(file('registration-mode'),'utf8')==='open'}catch{return false}
+}
 let active=0
 async function auth(m){
  if(typeof m.name!=='string'||typeof m.key!=='string'||!['join','register'].includes(m.type))return 4001
@@ -66,8 +70,8 @@ async function auth(m){
  if(active>=3)return 4003
  const register=m.type==='register'
  if(name==='admin27')return register?4006:4001
- const code=hash(String(m.code))
- if(register&&!db.prepare('SELECT 1 FROM invites WHERE code=? AND used=0').get(code))return 4004
+ const code=register&&m.code?hash(String(m.code)):null
+ if(register&&!(code?db.prepare('SELECT 1 FROM invites WHERE code=? AND used=0').get(code):openSignup()))return 4004
  const user=db.prepare('SELECT * FROM users WHERE name=?').get(name)
  if(register&&(user||db.prepare('SELECT 1 FROM profiles WHERE handle=?').get(name)))return 4006
  const salt=user?.salt||randomBytes(16)
@@ -81,11 +85,12 @@ async function auth(m){
  db.exec('BEGIN IMMEDIATE')
  try{
   if(db.prepare('SELECT 1 FROM profiles WHERE handle=?').get(name)){db.exec('ROLLBACK');return 4006}
-  const inv=db.prepare('UPDATE invites SET uses=uses+1,used=(uses+1>=quota) WHERE code=? AND used=0 AND uses<quota AND (expires IS NULL OR expires>?) RETURNING rank,rights').get(code,Date.now())
-  if(!inv){db.exec('ROLLBACK');return 4004}
-  if(!db.prepare('INSERT OR IGNORE INTO users(name,salt,digest,created,rank,rights) VALUES(?,?,?,?,?,?)').run(name,salt,digest,Date.now(),inv.rank,127).changes){db.exec('ROLLBACK');return 4006}
-  db.prepare('INSERT INTO claims VALUES(?,?,?)').run(code,name,Date.now())
+  // Recheck after the asynchronous password derivation, immediately before inserting.
+  const inv=code?db.prepare('UPDATE invites SET uses=uses+1,used=(uses+1>=quota) WHERE code=? AND used=0 AND uses<quota AND (expires IS NULL OR expires>?) RETURNING rank').get(code,Date.now()):null
+  if(code?!inv:!openSignup()){db.exec('ROLLBACK');return 4004}
+  if(!db.prepare('INSERT OR IGNORE INTO users(name,salt,digest,created,rank,rights) VALUES(?,?,?,?,?,?)').run(name,salt,digest,Date.now(),inv?.rank??'Member',127).changes){db.exec('ROLLBACK');return 4006}
+  if(code)db.prepare('INSERT INTO claims VALUES(?,?,?)').run(code,name,Date.now())
   db.exec('COMMIT');return name
  }catch(e){db.exec('ROLLBACK');throw e}
 }
-module.exports={auth,invite,db,hash,reveal}
+module.exports={auth,invite,db,hash,reveal,openSignup}

@@ -3,6 +3,7 @@ const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.
 const btn=(text,fn,bit)=>{const b=node('button',text);b.type='button';b.onclick=fn;if(bit)b.dataset.bit=bit;return b}
 const digits=t=>t.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16)
 let ws,me,room,dmName,channel,reg=false,toastTimer,first
+let signupOpen=false
 const mod=location.pathname==='/moderator'
 const can=bit=>(me.rights&bit)===bit
 const callEvents=new Set(['media','ice','offer','answer','eject','leave','record','stopRecord','yes'])
@@ -170,7 +171,9 @@ $('roomId').oninput=previewInvite
 $('join').onclick=()=>openInvite()
 $('callBusy').onclick=()=>toast(tr('امکان تماس هم‌زمان وجود ندارد.'))
 function explainInvite(){
- if(location.hash.startsWith('#join/'))$('hint').textContent=uiLanguage==='fa'?'پس از ورود به دعوت کانال برمی‌گردی. کد ۱۲ رقمی ثبت‌نام را جداگانه از مدیر بگیر.':'Your channel invite opens after sign-in. Ask the site admin for a separate 12-digit sign-up code.'
+ if(!location.hash.startsWith('#join/'))return
+ if(signupOpen){$('hint').textContent=tr('پس از ورود به دعوت کانال برمی‌گردی.');return}
+ $('hint').textContent=uiLanguage==='fa'?'پس از ورود به دعوت کانال برمی‌گردی. کد ۱۲ رقمی ثبت‌نام را جداگانه از مدیر بگیر.':'Your channel invite opens after sign-in. Ask the site admin for a separate 12-digit sign-up code.'
 }
 explainInvite()
 document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>b.closest('dialog').close())
@@ -499,14 +502,34 @@ if(mod){
  $('welcome').textContent=tr('ورود مدیر');$('hint').textContent=tr('با حساب مدیریت وارد اتاق‌ها شو.')
  $('mode').hidden=true;$('passwordLabel').textContent=tr('رمز مدیر');$('name').autocomplete='username'
 }
+function renderSignup(open){
+ if(mod)return
+ signupOpen=open===true
+ const needsCode=reg&&!signupOpen
+ $('codeLabel').hidden=!needsCode
+ $('code').required=needsCode
+ $('code').disabled=!needsCode
+ if(!needsCode)$('code').value=''
+ $('mode').textContent=reg?tr('قبلاً ثبت‌نام کرده‌ام'):signupOpen?tr('ثبت‌نام آزاد'):tr('ثبت‌نام با کد دعوت')
+ if(reg)$('hint').textContent=tr('نام بدون فاصله و رمز حداقل ۱۰ کاراکتری انتخاب کن.')
+ explainInvite()
+}
+async function refreshSignup(){
+ if(mod||ws||$('login').hidden||$('submit').disabled)return
+ try{
+  const state=await sessionRequest()
+  if(!ws&&!$('submit').disabled&&state.openSignup!==signupOpen)renderSignup(state.openSignup)
+ }catch{} // Submission still enforces the current server setting.
+}
+window.addEventListener('focus',refreshSignup)
 $('mode').onclick=()=>{
- reg=!reg;$('codeLabel').hidden=!reg;$('code').required=reg
+ reg=!reg
  $('key').autocomplete=reg?'new-password':'current-password'
  $('welcome').textContent=reg?tr('ساخت حساب'):tr('خوش برگشتی')
- $('hint').textContent=reg?tr('نام بدون فاصله و رمز حداقل ۱۰ کاراکتری انتخاب کن.'):tr('با حساب شخصی وارد شو.')
- explainInvite()
+ $('hint').textContent=tr('با حساب شخصی وارد شو.')
  $('submit').textContent=reg?tr('ساخت حساب'):tr('ورود')
- $('mode').textContent=reg?tr('قبلاً ثبت‌نام کرده‌ام'):tr('ثبت‌نام با کد دعوت')
+ renderSignup(signupOpen)
+ if(reg)refreshSignup()
 }
 let queue=Promise.resolve()
 function loginError(code){
@@ -517,15 +540,18 @@ $('login').onsubmit=async e=>{
  e.preventDefault();if(ws||$('submit').disabled)return
  $('submit').disabled=$('mode').disabled=true
  try{
-  const result=await sessionRequest({type:mod?'moderator':reg?'register':'join',name:$('name').value,key:mod?$('key').value.trim():$('key').value,code:digits($('code').value)})
+  const result=await sessionRequest({type:mod?'moderator':reg?'register':'join',name:$('name').value,key:mod?$('key').value.trim():$('key').value,code:reg&&!signupOpen?digits($('code').value):undefined})
   $('mode').disabled=false
-  if(result.registered){$('mode').click();$('code').value='';$('hint').textContent=tr('حساب ساخته شد. ورود را بزن.');return}
+  if(result.error===4004&&result.openSignup!==signupOpen){renderSignup(result.openSignup);$('hint').textContent=tr('روش ثبت‌نام تغییر کرد. فرم را بررسی و دوباره ارسال کن.');return}
+  if(result.registered&&!result.signedIn){$('mode').click();$('code').value='';$('hint').textContent=tr('حساب ساخته شد. ورود را بزن.');return}
   if(!result.signedIn)return loginError(result.error)
+  if(reg)$('mode').click()
   $('key').value=''
   connectAccount()
  }catch{loginError()}finally{$('submit').disabled=$('mode').disabled=false}
 }
 document.addEventListener('DOMContentLoaded',()=>sessionRequest().then(state=>{
+ renderSignup(state.openSignup)
  if(mod?state.admin:state.signedIn)connectAccount()
  else $('login').hidden=false
 }).catch(()=>loginError()),{once:true})

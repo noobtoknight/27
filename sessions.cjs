@@ -1,5 +1,5 @@
 const {randomBytes}=require('node:crypto')
-const {db,hash,auth}=require('./accounts.cjs')
+const {db,hash,auth,openSignup}=require('./accounts.cjs')
 
 db.exec(`CREATE TABLE IF NOT EXISTS sessions (
  digest TEXT PRIMARY KEY, name TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE,
@@ -39,7 +39,7 @@ async function handle(req,res,clients,verify,origins){
  const error=code=>reply({error:code})
  if(req.method==='GET'){
   const session=current(req)
-  return reply({signedIn:!!session,admin:session?.name==='admin27'})
+  return reply({openSignup:openSignup(),signedIn:!!session,admin:session?.name==='admin27'})
  }
  if(req.method!=='POST'||!sameOrigin(req,origins)||req.headers['content-type']!=='application/json')return res.writeHead(403).end()
  const addr=req.socket.remoteAddress
@@ -65,14 +65,16 @@ async function handle(req,res,clients,verify,origins){
   name=await verify('admin27',m.key)?'admin27':4001
  }else if(['register','join'].includes(m?.type))name=await auth(m)
  else return error(4001)
- if(typeof name==='number')return error(name)
- attempts.set(addr,Math.max(0,(attempts.get(addr)||1)-1))
- if(m.type==='register')return reply({registered:true})
+ if(typeof name==='number')return name===4004?reply({error:name,openSignup:openSignup()}):error(name)
+ // Code-free registrations count toward the existing per-IP minute budget.
+ const newMember=m.type==='register'&&!m.code
+ if(!newMember)attempts.set(addr,Math.max(0,(attempts.get(addr)||1)-1))
+ if(m.type==='register'&&!newMember)return reply({registered:true})
  const seconds=(name==='admin27'?1:30)*86400
  const token=randomBytes(32).toString('base64url')
  destroy(current(req),clients)
  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(token),name,Date.now()+seconds*1000)
  setCookie(req,res,token,seconds)
- reply({signedIn:true})
+ reply(newMember?{signedIn:true,registered:true}:{signedIn:true})
 }
 module.exports={handle,current,revoke,sameOrigin}

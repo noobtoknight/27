@@ -1,0 +1,63 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="Run 27" Width="468" SizeToContent="Height" ResizeMode="CanMinimize"
+        Background="#0B0E14" Foreground="#F6F7FF" FontFamily="Segoe UI" FontSize="14"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#272E3D"/>
+   <Setter Property="Foreground" Value="#F6F7FF"/>
+   <Setter Property="Height" Value="42"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border Name="Surface" Background="{TemplateBinding Background}" CornerRadius="12" BorderBrush="Transparent" BorderThickness="1">
+       <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#A7BBCF"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="White"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.76"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <StackPanel Margin="24,22,24,16">
+  <DockPanel Margin="0,0,0,20">
+   <Image Name="Logo" Width="44" Height="44" Margin="0,0,12,0"/>
+   <Button Name="Refresh" DockPanel.Dock="Right" Content="Refresh" Width="84" Height="34"/>
+   <StackPanel>
+    <TextBlock Text="27  /  Website" FontWeight="Bold" FontSize="21"/>
+    <TextBlock Text="https://151.234.223.193/" Foreground="#AEB8CB" FontSize="13"/>
+   </StackPanel>
+  </DockPanel>
+  <Border Background="#161B25" CornerRadius="18" Padding="18">
+   <StackPanel>
+    <DockPanel Margin="0,0,0,14">
+     <TextBlock Name="Status" DockPanel.Dock="Right" FontWeight="Bold" VerticalAlignment="Center"/>
+     <TextBlock Text="Server" FontSize="17" FontWeight="SemiBold"/>
+    </DockPanel>
+    <UniformGrid Columns="2">
+     <Button Name="Start" Content="Turn on" Background="#C6FF3A" Foreground="#0B1105" Margin="0,0,5,0"/>
+     <Button Name="Stop" Content="Turn off" Background="#612E40" Foreground="#FFB5C4" Margin="5,0,0,0"/>
+    </UniformGrid>
+    <Button Name="Visit" Content="Open website" Margin="0,10,0,0"/>
+   </StackPanel>
+  </Border>
+  <Border Background="#161B25" CornerRadius="18" Padding="18" Margin="0,12,0,0">
+   <StackPanel>
+    <TextBlock Text="New accounts" FontSize="17" FontWeight="SemiBold"/>
+    <UniformGrid Columns="2" Margin="0,14,0,10">
+     <Button Name="Invite" Margin="0,0,5,0"/>
+     <Button Name="Open" Margin="5,0,0,0"/>
+    </UniformGrid>
+    <TextBlock Name="Detail" MinHeight="42" Foreground="#C3CCDD" TextWrapping="Wrap" LineHeight="21"/>
+   </StackPanel>
+  </Border>
+  <TextBlock Name="Feedback" Margin="4,12,4,0" MinHeight="36" FontSize="13" Foreground="#B9C4D5" TextWrapping="Wrap" Text="Closing this window leaves the server as it is."/>
+ </StackPanel>
+</Window>
