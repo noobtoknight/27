@@ -1,0 +1,14 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="27  /  Call diagnostics" Width="940" Height="610" MinWidth="420" MinHeight="300"
+        Background="#0B0E14" Foreground="#F6F7FF" FontFamily="Segoe UI" FontSize="14"
+        WindowStartupLocation="CenterOwner">
+ <DockPanel Margin="20">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+   <Button Name="Reload" DockPanel.Dock="Right" Content="Refresh" Width="86" Height="34" Background="#C6FF3A" BorderThickness="0" Foreground="#0B1105"/>
+   <Button Name="Copy" DockPanel.Dock="Right" Content="Copy report" Width="112" Height="34" Margin="0,0,10,0" Background="#272E3D" BorderThickness="0" Foreground="White"/>
+   <TextBlock FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Text="Call diagnostics"/>
+  </DockPanel>
+  <TextBlock Name="Info" DockPanel.Dock="Bottom" Margin="0,10,0,0" Foreground="#B9C4D5" TextWrapping="Wrap" Text="Stored on this PC. Audio, video and messages are not included."/>
+  <TextBox Name="Report" Background="#151A24" Foreground="#E8EEF9" BorderThickness="0" Padding="12" IsReadOnly="True" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
+ </DockPanel>
+</Window>

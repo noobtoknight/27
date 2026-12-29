@@ -48,6 +48,35 @@ const url='http://127.0.0.1:8976'
  for(const p of [a,c]){await p.click('#mic');await p.click('#cam')}
  const checkMedia=async p=>{await p.waitForFunction(()=>[...document.querySelectorAll('video')].some(v=>!v.muted&&v.videoWidth>0));console.log('media',await p.evaluate(async()=>Array.from((await [...peers.values()][0].getStats()).values()).filter(s=>s.type==='inbound-rtp').map(s=>[s.kind,s.bytesReceived])))}
  await checkMedia(a);await checkMedia(c)
+ // Wait for a bidirectional sample and verify the host-only log, including a failed camera.
+ const audit=new (require('node:sqlite').DatabaseSync)(path.join(dir,'RelayPrivate','call-diagnostics.sqlite'),{readOnly:true})
+ const rows=()=>audit.prepare('SELECT * FROM log ORDER BY id').all().map(row=>({...row,data:JSON.parse(row.data)}))
+ const healthy=r=>r.event==='sample'&&r.data.videoIn>0&&r.data.audioIn>0&&r.data.videoOut>0&&r.data.audioOut>0&&r.data.framesIn>0
+ for(let n=0;n<75&&new Set(rows().filter(healthy).map(r=>r.side)).size<2;n++)await new Promise(r=>setTimeout(r,200))
+ const samples=rows().filter(healthy)
+ assert.equal(new Set(samples.map(r=>r.side)).size,2)
+ assert.equal(new Set(samples.map(r=>r.callId)).size,1)
+ assert(samples.every(r=>r.peer&&r.side!==r.peer))
+ assert(rows().some(r=>r.event==='connection'&&r.data.state==='connected'))
+ assert(rows().some(r=>r.event==='forward'&&r.data.phase==='answer'))
+ await a.click('#cam');await a.waitForSelector('#cam:not(.on)')
+ await a.evaluate(async()=>{
+  const real=navigator.mediaDevices.getUserMedia
+  try{
+   navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('secret-fixture','NotAllowedError')}
+   await toggle('video','cam',2)
+   send('callLog',{trace:room.trace,event:'error',error:'secret-fixture',message:'secret-fixture',ip:'127.0.0.1'})
+   send('callLog',{trace:'expired',event:'iceError',code:9999})
+  }finally{navigator.mediaDevices.getUserMedia=real}
+ })
+ await new Promise(r=>setTimeout(r,900))
+ const events=rows()
+ assert(events.some(r=>r.event==='error'&&r.data.phase==='capture'&&r.data.error==='NotAllowedError'&&r.data.kind==='video'))
+ assert(!events.some(r=>r.data.code===9999))
+ assert(!/secret-fixture|127\\.0\\.0\\.1|alpha|bravo|candidate:|fake-password|hi friend/.test(JSON.stringify(events)))
+ assert.equal((await fetch(url+'/call-diagnostics.sqlite')).status,404)
+ audit.close()
+ console.log('Both sides, audio/video bytes, frames, capture failure, filtering and local-only logs OK')
  await a.click('#leave');await c.waitForSelector('#lobby')
  await a.click('#new');await a.fill('#roomName','temporary call');await a.fill('#pass','testsecret');assert.equal(await a.locator('#perm').count(),0);await a.click('#create button.primary')
  await a.waitForSelector('#call');const id=(await a.innerText('#title')).match(/\d{6}/)[0]

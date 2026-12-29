@@ -542,12 +542,13 @@ const voicePing=(()=>{
   const results=await Promise.all([...peers.values()].map(async p=>{
    try{
     const stats=await p.getStats()
+    try{callLog.sample(p,stats)}catch{}
     for(const entry of stats.values())if(entry.type==='transport'&&entry.selectedCandidatePairId){
      const rtt=stats.get(entry.selectedCandidatePairId)?.currentRoundTripTime
      if(Number.isFinite(rtt))return 1000*rtt
     }
     for(const entry of stats.values())if(entry.type==='candidate-pair'&&entry.nominated&&entry.state==='succeeded'&&Number.isFinite(entry.currentRoundTripTime))return 1000*entry.currentRoundTripTime
-   }catch{}
+   }catch(e){if(room&&id===seq)callLog.error('stats',e)}
   }))
   if(!room||id!==seq)return
   const times=results.filter(Number.isFinite).sort((a,b)=>a-b),n=times.length

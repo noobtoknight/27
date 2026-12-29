@@ -466,7 +466,7 @@ function receive(m){
   if(m.switched)paint()
   if(m.gid)community.voice(true)
   else openChannel(m)
-  soundcheck.entered(m);voicePing.start();renderPeer();break
+  callLog.start();soundcheck.entered(m);voicePing.start();renderPeer();break
  case 'left':{
   if(!room.private&&!room.gid)drafts.delete(room.id)
   const keep=!inCallView()||community.active()

@@ -35,6 +35,7 @@ function paint(){
  }
  $('talk').hidden=deafened||!soundcheck.ptt()
  if(room)send('media',{audio:!!local.audio?.enabled,video:!!local.video})
+ if(room)callLog.devices()
  speech.listen(local.audio)
  studio.voice()
 }
@@ -43,18 +44,22 @@ async function toggle(kind,id,bit){
  if(!room||!can(bit)||kind==='audio'&&(micPending||deafened&&!local.audio))return
  if(kind==='audio'){micPending=true;$('deafen').disabled=true}
  const session=room
+ let phase='capture'
  if(kind==='audio'&&!local.audio)speech.prepare()
  $(id).disabled=true
  try{
-  if(local[kind]){local[kind].stop();delete local[kind]}
+  if(local[kind]){local[kind].stop();delete local[kind];callLog.event('stopped',{kind})}
   else{
    const stream=await soundcheck.capture(kind)
    const t=stream.getTracks()[0]
    if(room!==session){t.stop();return}
-   local[kind]=t;if(kind==='audio')soundcheck.input(t);t.onended=()=>{if(local[kind]===t){delete local[kind];paint()}}
+   local[kind]=t;if(kind==='audio')soundcheck.input(t)
+   callLog.event('capture',{kind,enabled:t.enabled,muted:t.muted})
+   t.onended=()=>{if(local[kind]===t){callLog.event('ended',{kind});delete local[kind];paint()}}
   }
+  phase='replace'
   await Promise.all([...peers.values()].map(p=>p.senders[kind]?.replaceTrack(local[kind]||null)))
- }catch{local[kind]?.stop();delete local[kind];toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
+ }catch(e){if(room!==session)return;callLog.error(phase,e,undefined,kind);local[kind]?.stop();delete local[kind];toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
  finally{if(kind==='audio')micPending=false;$(id).disabled=false;paint()}
 }
 function canEject(x){
@@ -91,14 +96,16 @@ async function connect(x){
  const name=x.name
  const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]})
  peers.set(name,p);p.senders={};p.stream=new MediaStream();p.rights=x.rights
+ callLog.observe(p,name)
  p.onicecandidate=e=>{if(e.candidate&&peers.get(name)===p)send('ice',{name,value:e.candidate})}
  p.ontrack=e=>{
   if(peers.get(name)!==p||!(x.rights&(e.track.kind==='audio'?1:2))){e.track.stop();return}
   p.stream.addTrack(e.track)
   const v=tiles.get(name).querySelector('video')
   if(v.srcObject!==p.stream){v.srcObject=p.stream;soundcheck.route(v)}
-  v.play().catch(()=>{
-   if(peers.get(name)===p&&v.paused)$('play').hidden=false
+  v.onplaying=()=>{if(peers.get(name)===p)callLog.event('playing',{muted:v.muted},name)}
+  v.play().catch(err=>{
+   if(peers.get(name)===p&&v.paused){callLog.error('play',err,name);$('play').hidden=false}
   })
  }
  p.onconnectionstatechange=()=>{if(p.connectionState==='failed')toast(tr('ارتباط مستقیم با ')+displayName(name,true)+tr(' برقرار نشد.'))}
@@ -136,6 +143,13 @@ function mediaReset(keepMic=false,switching=false){
  for(const [id,t] of [['mic',tr('میکروفون')],['cam',tr('وب‌کم')]]){$(id).textContent=t+tr(' خاموش');$(id).classList.remove('on');decorate($(id),id==='mic'?'mic-off':'video-off')}
 }
 async function mediaReceive(m){
+ const session=room
+ try{return await processMedia(m)}catch(e){
+  if(room===session)callLog.error(m.type==='members'?'setup':m.type,e,m.name)
+  throw e
+ }
+}
+async function processMedia(m){
  if(m.type==='members'){
   people=m.people;directory()
   for(const [n,t] of tiles)if(!people.some(x=>x.name===n)){
@@ -167,7 +181,10 @@ async function mediaReceive(m){
   return
  }
  const p=peers.get(m.name)
- if(!p)return
+ if(!p){
+  if(['offer','answer','ice'].includes(m.type))callLog.event('error',{phase:m.type,error:'InvalidStateError'})
+  return
+ }
  if(m.type==='ice')return p.addIceCandidate(m.value)
  if(m.type==='offer'||m.type==='answer'){
   await p.setRemoteDescription(m.value)
@@ -224,7 +241,15 @@ async function capture(){
  draw();rec.start(1000);draw()
 }
 document.addEventListener('DOMContentLoaded',()=>{
- $('play').onclick=()=>{for(const t of tiles.values())t.querySelector('video').play().catch(()=>{});$('play').hidden=true}
+ $('play').onclick=()=>{
+  $('play').hidden=true
+  for(const [name,tile] of tiles){
+   const v=tile.querySelector('video')
+   if(name!==me.name&&v.srcObject)v.play().catch(err=>{
+    if(tiles.get(name)===tile&&v.paused){callLog.error('play',err,name);$('play').hidden=false}
+   })
+  }
+ }
  $('deafen').onclick=()=>setDeafened(!deafened)
  $('mic').onclick=()=>toggle('audio','mic',1);$('cam').onclick=()=>toggle('video','cam',2)
  $('rec').onclick=()=>send('record');$('yes').onclick=()=>{send('yes');$('yes').hidden=true;$('question').textContent=tr('در انتظار رضایت دیگران')}

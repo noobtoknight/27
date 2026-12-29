@@ -71,6 +71,31 @@ if ($Action -ne 'Panel') {
 }
 
 Add-Type -AssemblyName PresentationFramework
+function Update-27Report {
+    try {
+        $lines=& (Get-Command node.exe).Source (Join-Path $PSScriptRoot 'diagnostics.cjs')
+        if ($LASTEXITCODE) {throw 'Cannot read local call data.'}
+        $report.Text=$lines -join [Environment]::NewLine
+        $report.ScrollToHome()
+        $info.Text='Updated ' + (Get-Date -Format 'HH:mm:ss') + ' on this PC. No audio, video or messages.'
+    } catch { $info.Text=$_.Exception.Message }
+}
+function Show-27Report {
+    $viewer=[Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'call-report.xaml')))
+    $viewer.Owner=$panel
+    $viewer.Icon=$panel.Icon
+    $report=$viewer.FindName('Report')
+    $info=$viewer.FindName('Info')
+    $viewer.FindName('Reload').Add_Click({Update-27Report})
+    $viewer.FindName('Copy').Add_Click({
+        try {
+            [Windows.Clipboard]::SetText($report.Text)
+            $info.Text='Copied to clipboard.'
+        } catch { $info.Text='Clipboard unavailable. Select the text and press Ctrl+C.' }
+    })
+    Update-27Report
+    [void]$viewer.ShowDialog()
+}
 function Show-27State($State) {
     $on=$State.Server -eq 'On'
     $off=$State.Server -eq 'Off'
@@ -114,13 +139,14 @@ try {
     $panel=[Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'run27.xaml')))
     $panel.Icon=Join-Path $PSScriptRoot '27.ico'
     $ui=@{}
-    foreach ($id in 'Status','Start','Stop','Invite','Open','Detail','Refresh','Visit','Feedback','Logo') {
+    foreach ($id in 'Status','Start','Stop','Invite','Open','Detail','Refresh','Visit','Feedback','Logo','Logs') {
         $ui[$id]=$panel.FindName($id)
     }
     $ui.Logo.Source=$panel.Icon
     foreach ($id in 'Start','Stop','Invite','Open','Refresh') {
         $ui[$id].Add_Click({ param($sender,$eventArgs) Invoke-27PanelAction $sender.Name })
     }
+    $ui.Logs.Add_Click({Show-27Report})
     $ui.Visit.Add_Click({Start-Process -FilePath $site})
     Show-27State (Get-27State)
     if ($MyInvocation.InvocationName -eq '.') { return }

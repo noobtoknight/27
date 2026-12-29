@@ -19,7 +19,7 @@ const soundcheck=(()=>{
  async function route(el){
   const id=settings().outputAudio
   if(!el.setSinkId||el.sinkId===id)return
-  try{await el.setSinkId(id)}catch{if(box.open)$('deviceMessage').textContent=tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.')}
+  try{await el.setSinkId(id)}catch(e){if(room)callLog.error('output',e);if(box.open)$('deviceMessage').textContent=tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.')}
  }
  async function capture(kind){
   const c=settings(),constraints=kind==='video'?videoSettings():{echoCancellation:c.echo,noiseSuppression:c.noise}
@@ -179,7 +179,7 @@ const soundcheck=(()=>{
    $('cam').disabled=true;screen.classList.add('on');toolIcon(screen,tr('پایان اشتراک'),'stop-share')
    for(const p of peers.values())p.senders.video?.replaceTrack(track).catch(()=>{})
    paint()
-  }catch(e){if(e.name!=='NotAllowedError')toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
+  }catch(e){if(room===session)callLog.error('share',e,undefined,'screen');if(e.name!=='NotAllowedError')toast(tr('اتصال دستگاه و مجوز مرورگر را بررسی کن.'))}
   finally{screen.disabled=false}
  }
  return {settings,capture,route,input,entered,dial,resetCall,reset,ptt:()=>config.ptt&&!!local.audio}

@@ -58,6 +58,7 @@
     <TextBlock Name="Detail" MinHeight="42" Foreground="#C3CCDD" TextWrapping="Wrap" LineHeight="21"/>
    </StackPanel>
   </Border>
+  <Button Name="Logs" Margin="0,12,0,0" Content="Call diagnostics"/>
   <TextBlock Name="Feedback" Margin="4,12,4,0" MinHeight="36" FontSize="13" Foreground="#B9C4D5" TextWrapping="Wrap" Text="Closing this window leaves the server as it is."/>
  </StackPanel>
 </Window>

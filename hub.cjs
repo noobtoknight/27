@@ -1,4 +1,5 @@
 const crypto=require('node:crypto')
+const diagnostics=require('./diagnostics.cjs')
 const {db}=require('./accounts.cjs')
 const profiles=require('./profiles.cjs')
 function identities(s,names,scope=''){
@@ -104,12 +105,14 @@ function leave(s,all,switching=false){
  const r=s.space
  if(!r)return
  setSpeaking(s,all,false)
+ diagnostics.leave(s,switching?'switch':s.readyState===1?'exit':'socket-closed')
  clearRing(r);cancel(r);r.members.delete(s);s.space=null;s.audio=s.video=false
  if(r.private&&s.dm&&dm(s.name,s.dm)===r.id)s.dm=null
  if(!switching)send(s,'left',{gid:s.gid,topic:s.topic})
  if(r.private&&r.members.size===1){
   const remaining=[...r.members][0]
   setSpeaking(remaining,all,false)
+  diagnostics.leave(remaining,'other-left')
   r.members.clear();remaining.space=null;remaining.audio=remaining.video=false
   if(remaining.dm&&dm(remaining.name,remaining.dm)===r.id)remaining.dm=null
   send(remaining,'left');deny(remaining,'تماس پایان یافت.')
@@ -143,7 +146,8 @@ function enter(s,row,all,muteOnSwitch=false){
  clearRing(r)
  if(!r.gid)groups.clear(s,all)
  live.set(r.id,r);s.space=r;r.members.add(s)
- send(s,'entered',{switched:!!previous,keepMic,id:r.id,title:r.private?s.dm:r.title,owner:r.owner,gid:r.gid,topic:s.topic,private:!!r.private,cap:r.cap})
+ const trace=diagnostics.join(s)
+ send(s,'entered',{trace,switched:!!previous,keepMic,id:r.id,title:r.private?s.dm:r.title,owner:r.owner,gid:r.gid,topic:s.topic,private:!!r.private,cap:r.cap})
  members(r)
  if(allowed(s,4)){
   if(r.gid)groups.update(r.gid,all)
@@ -202,6 +206,7 @@ async function handle(s,m,all){
   return profiles.handle(s,m,all,refresh)
  }
  const r=s.space,n=m.type==='friend'&&m.action==='add'&&m.handle!==undefined?profiles.resolve(m.handle):m.name,peer=typeof n==='string'?byName(all,n):null
+ if(m.type==='callLog')return diagnostics.receive(s,m,peer)
  if(m.type==='latency'&&r&&Number.isSafeInteger(m.seq))return send(s,'latency',{seq:m.seq})
  // Ignore stale room clicks and media events from an earlier connection.
  if(['create','enter','groupVoice'].includes(m.type)&&m.switchFrom!==r?.id)return
@@ -337,7 +342,10 @@ async function handle(s,m,all){
   members(r);return
  }
  if(['offer','answer','ice'].includes(m.type)&&peer&&peer!==s&&peer.space===r){
-  if(m.type!=='ice'&&!validSdp(s,m))return deny(s)
+  if(m.type!=='ice'){
+   if(!validSdp(s,m)){diagnostics.record(s,'rejected',{phase:m.type},peer);return deny(s)}
+   diagnostics.record(s,'forward',{phase:m.type},peer)
+  }
   return send(peer,m.type,{name:s.name,value:m.value})
  }
  if(m.type==='record'&&s.admin&&!r.private&&!r.rec&&r.members.size>=1){
